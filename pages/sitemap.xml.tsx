@@ -48,7 +48,6 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     '/starter',
     '/flagship',
     '/self-study',
-    '/monthly',
     // Niche focused plans (Phase 5): founding-list pages are public
     // and indexable — they are demand tests, so search traffic is the
     // point.

@@ -10,7 +10,6 @@ import {
   FaBookOpen,
   FaDumbbell,
   FaLaptop,
-  FaSyncAlt,
   FaHammer,
 } from "react-icons/fa";
 import { NICHE_PROGRAMS } from "@/lib/nichePrograms";
@@ -100,22 +99,6 @@ const PROGRAMS: Program[] = [
     cta: "See Self-Study",
     href: "/self-study",
   },
-  {
-    icon: <FaSyncAlt />,
-    step: "Keep going",
-    name: "Independent for Life Monthly",
-    price: "$97–$197",
-    priceNote: "per month",
-    blurb:
-      "The 6 weeks got you strong. Monthly keeps you strong. New training every month, a coach in your corner, and a community doing it with you.",
-    points: [
-      "A new training block every month",
-      "Quarterly retesting — your numbers, tracked over time",
-      "Three tiers, from community support to 1:1 text access",
-    ],
-    cta: "See Monthly",
-    href: "/monthly",
-  },
 ];
 
 type FormState = "idle" | "submitting" | "success" | "error";
@@ -155,7 +138,7 @@ export default function PlansPage() {
     <Layout>
       <SEO
         title="Independent for Life Programs | FL Best Trainer"
-        description="Fixed programs for adults 50+ — a free 7-day guide, the $37 4-Week Starter, the $497 Independent for Life flagship, self-study, and monthly coaching. No gym. No getting hurt."
+        description="Fixed programs for adults 50+ — a free 7-day guide, the $37 4-Week Starter, the $497 Independent for Life flagship, and self-study. No gym. No getting hurt."
         keywords="strength program over 50, independent for life, senior fitness program, balance training at home, FL Best Trainer"
         url="/plans"
       />
