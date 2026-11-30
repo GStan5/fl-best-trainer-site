@@ -272,6 +272,7 @@ export default function YourNumbers() {
       setEnergy("");
       setRpe("");
       await load();
+      window.dispatchEvent(new Event("flbt:tracker-updated"));
     } catch {
       setFlash("Could not save the session. Try again.");
     } finally {
@@ -288,6 +289,7 @@ export default function YourNumbers() {
     });
     setWeight("");
     await load();
+    window.dispatchEvent(new Event("flbt:tracker-updated"));
   };
 
   const submitMeasurement = async () => {
@@ -303,6 +305,7 @@ export default function YourNumbers() {
     });
     setMeasureValue("");
     await load();
+    window.dispatchEvent(new Event("flbt:tracker-updated"));
   };
 
   const submitMacros = async () => {
@@ -319,6 +322,7 @@ export default function YourNumbers() {
     setMacroC("");
     setMacroF("");
     await load();
+    window.dispatchEvent(new Event("flbt:tracker-updated"));
   };
 
   const claimConsistency = async () => {
@@ -332,6 +336,7 @@ export default function YourNumbers() {
           : json.message || json.error || "Nothing to claim right now."
       );
       await load();
+      window.dispatchEvent(new Event("flbt:tracker-updated"));
     } finally {
       setClaiming(false);
     }

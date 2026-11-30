@@ -942,3 +942,764 @@ export function buildTrackerCsv(input: {
     ),
   ].join("\n\n");
 }
+
+// ---------------------------------------------------------------------------
+// Tenure bonus "Train 12, Get 4 Free" — banked-weeks counter (U2), the
+// progress reveal (U3), the next-up line (U4), the annual horizon (U5),
+// the display-only streak (C4) and the tracker copy fixes
+// (U8–U19, C6–C8) — evaluation
+// `tenure-bonus-train-12-improvement-evaluation-DRAFT.md`, design
+// `tenure-bonus-program-design-DRAFT.md` §2.1/§3.2, implementation
+// plan Part 1 rows 4–7, 12, 14.
+//
+// PURE logic, same rule as the rest of this file: computed from the
+// member's own logs at render, $0, no new table. The tracker routes
+// (503 TRACKER_NOT_READY until the tables exist) call these with
+// the rows they read; the tests call them with in-memory arrays.
+// Nothing here writes, grants, or pays anything — the counter
+// DISPLAYS banked weeks; the payout (free weeks landing) is the
+// tenure job's, gated on top-tier + Flagship ownership at
+// collection (§2.3).
+//
+// U2 is OPEN (built to the plan's recommendation, flagged as such
+// in the ledger — never presented as decided).
+// ---------------------------------------------------------------------------
+
+/** Complete weeks per earn: 12 complete weeks earn 4 free weeks. */
+export const TENURE_EARN_WEEKS = 12;
+/** Free weeks per earn. */
+export const TENURE_FREE_WEEKS_PER_EARN = 4;
+/** Maximum earns per calendar year (16 free weeks). In practice the
+ *  cap cannot bind: a year holds at most 52 complete weeks, and
+ *  5 earns would need 60 — the min() below is a guard, not a rule. */
+export const TENURE_MAX_EARNS_PER_YEAR = 4;
+/** Ladder rungs that ship (evaluation U1, cadence DECIDED
+ *  2026-11-30). The 48-week rung is NOT in this list: it is gated
+ *  on CA6 (the lifetime bonus is undefined) and does not ship until
+ *  CA6 is named. */
+export const TENURE_LADDER_RUNGS = [6, 12, 18, 24, 30, 36, 42] as const;
+/** What each rung gives. null = the reward is OPEN (a reward is
+ *  owed at every 6-week rung; the rewards at 18, 30 and 42 weeks
+ *  are not named yet) — the counter names the rung, never an
+ *  invented reward. */
+export const TENURE_RUNG_REWARDS: Record<number, string | null> = {
+  6: "your bonus block",
+  12: "4 free weeks + 1 free Written Fix",
+  18: null,
+  24: "4 free weeks + a label upgrade",
+  30: null,
+  36: "4 free weeks",
+  42: null,
+};
+/** Program display names, plain words (evaluation U15). */
+export const TENURE_PROGRAM_NAMES: Record<string, string> = {
+  guide: "guide",
+  starter: "Starter",
+  flagship: "Flagship",
+  monthly: "Flagship",
+};
+/** Programs whose weeks can bank (design §2.1 rule 4): the guide,
+ *  the Starter, the Flagship, and the $249 side plans (niche-*).
+ *  "monthly" (a membership-block session) is not a program of its
+ *  own — a block session is part of the Flagship week, so it is
+ *  normalised to "flagship" before judging. Anything else
+ *  (e.g. "self-study") neither banks nor blocks a week. */
+export function tenureBankingProgram(program: string): string | null {
+  if (program === "monthly") return "flagship";
+  if (
+    program === "guide" ||
+    program === "starter" ||
+    program === "flagship" ||
+    program.startsWith("niche-")
+  ) {
+    return program;
+  }
+  return null;
+}
+
+export interface BankedWeekSession {
+  program: string;
+  logged_at: string; // ISO timestamp
+  /** Judged by isFullSession (the entire workout logged, every
+   *  set with reps AND weight). */
+  full: boolean;
+  session_label: string | null;
+}
+
+export interface ComputeBankedWeeksInput {
+  sessions: BankedWeekSession[];
+  /** Dates (YYYY-MM-DD) the member weighed in. */
+  weightDays: string[];
+  /** Prescribed session labels per program, in order (from the
+   *  planner templates). A program with no template falls back
+   *  to a session count (see below). */
+  templatesByProgram: Map<string, string[]>;
+  /** Date (YYYY-MM-DD) the member first owned the Flagship, or
+   *  null when never owned. */
+  flagshipOwnedSinceDay: string | null;
+  nowDay: string; // YYYY-MM-DD
+}
+
+export interface TenureEarn {
+  earnNumber: number;
+  /** Sunday of the 12th banked week — the moment the week closes
+   *  and the free weeks land (design §2.3: automatic, no claim). */
+  earnDate: string;
+  freeWeeks: number;
+}
+
+export interface BankedWeeksResult {
+  /** Cumulative complete weeks banked, from day one, any tier
+   *  (branch A, DECIDED 2026-11-30). Never resets (design §2.5). */
+  bankedWeeks: number;
+  /** Mondays of the banked weeks, ascending. */
+  bankedWeekMondays: string[];
+  /** Weeks toward the NEXT earn (banked % 12; 12 in the week an
+   *  earn lands). */
+  weeksTowardNextEarn: number;
+  /** Weeks to the next earn (12 − weeksTowardNextEarn, or 0 in
+   *  the week an earn lands). */
+  weeksToNextEarn: number;
+  earns: TenureEarn[];
+  /** Free weeks earned in the current calendar year (×4 per
+   *  earn, capped at 16). */
+  freeWeeksEarnedThisYear: number;
+  currentYear: number;
+  /** Banked weeks that predate Flagship ownership — the weeks a
+   *  Flagship purchase unlocks (evaluation U10). */
+  bankedBeforeFlagship: number;
+  /** Next ladder rung, or the next earn once the shipped rungs
+   *  run out (the 48-week rung is gated on CA6). */
+  nextRung: {
+    weeks: number;
+    weeksAway: number;
+    reward: string | null;
+  } | null;
+}
+
+/** A week is BANKED when it is logged complete (design §2.1):
+ *  every prescribed session that week for every program the member
+ *  trained that week, logged full — plus ≥1 weigh-in that week
+ *  (AQ2 DECIDED 2026-11-30: the weigh-in gate STAYS).
+ *
+ *  Two readings the design leaves open, settled here to the plan's
+ *  recommendation (U2 is OPEN — see the ledger):
+ *  (a) "every program they own" cannot mean every program ever
+ *  owned, every week — a Flagship week would then demand the
+ *  Starter's sessions too, and branch A's own math (guide 1 +
+ *  Starter 6 = 7 banked) would be impossible. A program counts
+ *  for a week when the member trained it that week. Once the
+ *  member owns the Flagship, only Flagship weeks count toward
+ *  the remaining weeks (design §2.1) — so from the first full
+ *  week after the Flagship purchase, the Flagship is required
+ *  every week (plus any side plan trained that week).
+ *  (b) The guide's session count: the build confirms the guide's
+ *  session template before the banking rule is written (design
+ *  §2.1). Until a guide template exists, a guide week banks on
+ *  ≥1 full guide session. */
+export function computeBankedWeeks(input: ComputeBankedWeeksInput): BankedWeeksResult {
+  const { sessions, weightDays, templatesByProgram, flagshipOwnedSinceDay, nowDay } = input;
+  const weightWeeks = new Set(weightDays.map(weekKey));
+  const flagshipRuleFromMonday =
+    flagshipOwnedSinceDay === null
+      ? null
+      : addDays(mondayOf(flagshipOwnedSinceDay), 7);
+
+  // Full sessions per (week, program): labels logged full, and count.
+  const fullLabels = new Map<string, Set<string>>(); // `${week}|${program}` -> labels
+  const fullCounts = new Map<string, number>();
+  const trained = new Map<string, Set<string>>(); // week -> programs trained
+  let firstWeek: string | null = null;
+  for (const s of sessions) {
+    const program = tenureBankingProgram(s.program);
+    if (program === null) continue;
+    const day = dayOf(s.logged_at);
+    if (day > nowDay) continue; // never count the future
+    const week = weekKey(day);
+    if (firstWeek === null || week < firstWeek) firstWeek = week;
+    if (!trained.has(week)) trained.set(week, new Set());
+    trained.get(week)!.add(program);
+    if (!s.full) continue;
+    const key = `${week}|${program}`;
+    if (!fullLabels.has(key)) fullLabels.set(key, new Set());
+    if (s.session_label) fullLabels.get(key)!.add(s.session_label);
+    fullCounts.set(key, (fullCounts.get(key) ?? 0) + 1);
+  }
+
+  function programCompleteInWeek(program: string, week: string): boolean {
+    const template = templatesByProgram.get(program);
+    if (template && template.length > 0) {
+      const labels = fullLabels.get(`${week}|${program}`) ?? new Set<string>();
+      return template.every((label) => labels.has(label));
+    }
+    // No template authored: the guide banks on ≥1 full session
+    // (its session count is an open build detail — see above);
+    // every other program banks on the 3×/week target.
+    const count = fullCounts.get(`${week}|${program}`) ?? 0;
+    return program === "guide" ? count >= 1 : count >= WEEKLY_SESSION_TARGET;
+  }
+
+  const bankedWeekMondays: string[] = [];
+  if (firstWeek !== null) {
+    let week = firstWeek;
+    const thisMonday = mondayOf(nowDay);
+    while (week <= thisMonday) {
+      const programsTrained = trained.get(week) ?? new Set<string>();
+      let complete = weightWeeks.has(week) && programsTrained.size > 0;
+      if (complete) {
+        if (flagshipRuleFromMonday !== null && week >= flagshipRuleFromMonday) {
+          // Flagship weeks only: the Flagship must be complete,
+          // plus any side plan trained that week.
+          if (!programsTrained.has("flagship") || !programCompleteInWeek("flagship", week)) {
+            complete = false;
+          } else {
+            for (const p of programsTrained) {
+              if (p === "flagship") continue;
+              if (!programCompleteInWeek(p, week)) complete = false;
+            }
+          }
+        } else {
+          for (const p of programsTrained) {
+            if (!programCompleteInWeek(p, week)) complete = false;
+          }
+        }
+      }
+      if (complete) bankedWeekMondays.push(week);
+      week = addDays(week, 7);
+    }
+  }
+
+  const bankedWeeks = bankedWeekMondays.length;
+  const weeksTowardNextEarn =
+    bankedWeeks === 0 ? 0 : bankedWeeks % TENURE_EARN_WEEKS === 0 ? TENURE_EARN_WEEKS : bankedWeeks % TENURE_EARN_WEEKS;
+  const weeksToNextEarn =
+    bankedWeeks % TENURE_EARN_WEEKS === 0 ? 0 : TENURE_EARN_WEEKS - (bankedWeeks % TENURE_EARN_WEEKS);
+
+  const earns: TenureEarn[] = [];
+  const earnCount = Math.floor(bankedWeeks / TENURE_EARN_WEEKS);
+  for (let i = 1; i <= earnCount; i++) {
+    const twelfthMonday = bankedWeekMondays[i * TENURE_EARN_WEEKS - 1];
+    earns.push({
+      earnNumber: i,
+      earnDate: addDays(twelfthMonday, 6), // the Sunday the week closes
+      freeWeeks: TENURE_FREE_WEEKS_PER_EARN,
+    });
+  }
+  const currentYear = parseDay(nowDay).getUTCFullYear();
+  const earnsThisYear = earns.filter(
+    (e) => parseDay(e.earnDate).getUTCFullYear() === currentYear
+  ).length;
+  const freeWeeksEarnedThisYear =
+    Math.min(earnsThisYear, TENURE_MAX_EARNS_PER_YEAR) * TENURE_FREE_WEEKS_PER_EARN;
+
+  const bankedBeforeFlagship =
+    flagshipOwnedSinceDay === null
+      ? 0
+      : bankedWeekMondays.filter((w) => w <= mondayOf(flagshipOwnedSinceDay)).length;
+
+  // Next rung: the smallest shipped rung above the banked count;
+  // past the last shipped rung, the next earn (the 48-week rung is
+  // gated on CA6, but the 4-free-weeks earn at 48 still lands).
+  let nextRung: BankedWeeksResult["nextRung"] = null;
+  const rung = TENURE_LADDER_RUNGS.find((r) => r > bankedWeeks);
+  if (rung !== undefined) {
+    nextRung = { weeks: rung, weeksAway: rung - bankedWeeks, reward: TENURE_RUNG_REWARDS[rung] };
+  } else {
+    const nextEarnWeek = (earnCount + 1) * TENURE_EARN_WEEKS;
+    nextRung = {
+      weeks: nextEarnWeek,
+      weeksAway: nextEarnWeek - bankedWeeks,
+      reward: `${TENURE_FREE_WEEKS_PER_EARN} free weeks`,
+    };
+  }
+
+  return {
+    bankedWeeks,
+    bankedWeekMondays,
+    weeksTowardNextEarn,
+    weeksToNextEarn,
+    earns,
+    freeWeeksEarnedThisYear,
+    currentYear,
+    bankedBeforeFlagship,
+    nextRung,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Counter copy (U2, U7, U8, U10, U11, U12, U14 — plain words, U15)
+// ---------------------------------------------------------------------------
+
+/** The counter line — first line on the account home (evaluation
+ *  U2). The payout gate is IN the same line (U8 headline
+ *  qualifier): a member who is not yet eligible is never shown a
+ *  count without the gate. */
+export function bankedWeeksCounterLine(
+  banked: BankedWeeksResult,
+  canCollect: boolean
+): string {
+  if (canCollect) {
+    if (banked.bankedWeeks > 0 && banked.weeksToNextEarn === 0) {
+      return (
+        `Train 12, Get 4 Free — ${banked.weeksTowardNextEarn} of 12 weeks done. ` +
+        `Your free month is on its way — it lands at the end of your paid period.`
+      );
+    }
+    const away = banked.weeksToNextEarn;
+    return (
+      `Train 12, Get 4 Free — ${banked.weeksTowardNextEarn} of 12 weeks toward your next free month. ` +
+      `${away} more week${away === 1 ? "" : "s"} to go.`
+    );
+  }
+  if (banked.bankedWeeks <= TENURE_EARN_WEEKS) {
+    return (
+      `${banked.bankedWeeks} of 12 weeks banked. ` +
+      `Top-tier + Flagship unlocks the 4 free weeks.`
+    );
+  }
+  return (
+    `${banked.bankedWeeks} weeks banked. ` +
+    `Top-tier + Flagship unlocks the 4 free weeks.`
+  );
+}
+
+/** The next-rung line (U7 — the counter names the next rung). The
+ *  ladder names the rung, not the block (C8: the surprise is the
+ *  WHICH). OPEN rungs (18/30/42) are named without an invented
+ *  reward. */
+export function nextRungLine(banked: BankedWeeksResult): string | null {
+  const rung = banked.nextRung;
+  if (!rung) return null;
+  const away = rung.weeksAway === 1 ? "1 week" : `${rung.weeksAway} weeks`;
+  if (rung.reward === null) {
+    return `Next reward in ${away} — ${rung.weeks} weeks trained.`;
+  }
+  return `Next: ${rung.reward} in ${away}.`;
+}
+
+/** The annual horizon (U5): the counter shows the free weeks the
+ *  member has earned this year. Null before the first earn — the
+ *  guard is the honest number: never show a projected number as
+ *  earned, and the counter line already carries "N more weeks to
+ *  go" until then. */
+export function annualHorizonLine(banked: BankedWeeksResult): string | null {
+  if (banked.freeWeeksEarnedThisYear === 0) return null;
+  const n = banked.freeWeeksEarnedThisYear;
+  return `This year: ${n} free week${n === 1 ? "" : "s"} earned.`;
+}
+
+/** The Flagship purchase moment (U10): the banked weeks the
+ *  purchase just unlocked. Shown while the member holds banked
+ *  weeks from before Flagship ownership. */
+export function purchaseMomentLine(banked: BankedWeeksResult, canCollect: boolean): string | null {
+  if (!canCollect || banked.bankedBeforeFlagship === 0) return null;
+  const n = banked.bankedBeforeFlagship;
+  return `Your ${n} banked week${n === 1 ? "" : "s"} now count${n === 1 ? "s" : ""} toward your free month.`;
+}
+
+/** The first month's value, unmissable (U11). The $37 first month
+ *  banks weeks from day one (branch A) — each banked week is
+ *  $196/12 of future free time (design §2.7: 4 weeks in the $37
+ *  month = $65.33). Only for a top-tier member in their first
+ *  cycle. */
+export function firstMonthValueLine(
+  banked: BankedWeeksResult,
+  isFirstCycle: boolean,
+  tier: TrackerTier
+): string | null {
+  if (!isFirstCycle || tier !== "top" || banked.bankedWeeks === 0) return null;
+  const value = Math.round((banked.bankedWeeks / TENURE_EARN_WEEKS) * 196 * 100) / 100;
+  return (
+    `Your first month is already earning: ${banked.bankedWeeks} week${banked.bankedWeeks === 1 ? "" : "s"} ` +
+    `banked is $${value.toFixed(2)} of future free time.`
+  );
+}
+
+/** The 6/12-cycle line (U12, way 20): one line under the counter.
+ *  Only the 6-cycle half ships — the 12-cycle lifetime bonus is
+ *  undefined (CA6), so the line must not name it until it is
+ *  defined. */
+export const TENURE_CYCLE_LINE =
+  "At 6 cycles: a free Written Fix and a discount step.";
+
+/** The land-vs-start rule (U14, n-m1): the 4 free weeks land at
+ *  the end of the paid period; they do not start a new free period. */
+export const TENURE_LAND_LINE =
+  "Free weeks land at the end of your paid period — they extend it, they don't start a new free period.";
+
+/** The full rules, in plain words (U15, n-m5) — on the account
+ *  page, not in jargon. */
+export const TENURE_PLAIN_RULES: string[] = [
+  "Work out 12 weeks, get 4 weeks free.",
+  "A complete week is all 3 workouts done and logged in full, plus one weigh-in that week.",
+  "Weeks you bank before joining the top tier still count.",
+  "The free weeks arrive by themselves — no claim, no form.",
+  "Train 12 weeks, get 4 weeks free — on the top tier, with the Flagship program.",
+];
+
+/** The annual welcome email line (U13, way 15): one line, in the
+ *  annual buyer's welcome email. Copy only — it must not precede
+ *  the +28-day extension mechanism (design §2.3 / evaluation Q5,
+ *  both recs: yes). */
+export const TENURE_ANNUAL_WELCOME_LINE =
+  "Your free weeks extend your paid-through date.";
+
+/** The cancellation-page label line (U16, n-m7): design §2.5
+ *  verbatim, with AQ6 DECIDED 2026-11-30 (the earned label
+ *  survives lapse) and Q3 both-recs-kept (the counter is kept). */
+export const TENURE_CANCELLATION_LINE =
+  "Your training weeks toward your free month stay on your account, and your Free Month Earner label stays too. Your founding price, your tenure streak, and your earned discounts do not.";
+
+/** The guide PDF line (U17, H1): one line in the guide PDF
+ *  pointing to the in-app logging surface, so the guide week can
+ *  bank. Folded into U2 — without it, branch A's first banked
+ *  week has no on-ramp. */
+export const TENURE_GUIDE_PDF_LINE =
+  "Log your sessions in the app — your weeks count toward a free month.";
+
+/** The design §8 metrics (U18, n-m4): all nine monthly-review
+ *  metrics as named slots. The threshold is null on every one —
+ *  numbers are set at the first monthly review after the first
+ *  earn data exists. None invented. */
+export const TENURE_METRIC_THRESHOLDS: Array<{
+  metric: string;
+  threshold: number | null;
+}> = [
+  { metric: "Earn rate", threshold: null },
+  { metric: "Data completeness", threshold: null },
+  { metric: "Analytics engagement", threshold: null },
+  { metric: "Weigh-in coverage", threshold: null },
+  { metric: "Weeks-to-earn distribution", threshold: null },
+  { metric: "Retention by earn status", threshold: null },
+  { metric: "Grants delivered vs grants earned", threshold: null },
+  { metric: "First-month-to-paid conversion", threshold: null },
+  { metric: "Founding holders still active", threshold: null },
+];
+
+// --- U19 cleanups (audit #1 m2/m3/m6) ------------------------------------
+
+/** A session logged across two days counts on the day it started
+ *  (m3). A session's day is the day its first set was logged, not
+ *  the day the log was finished. */
+export function sessionDayFromTimestamp(timestamp: string): string {
+  return dayOf(timestamp);
+}
+
+/** The form-check cap, corrected (m6): 5/week — see
+ *  FORM_CHECK_WEEKLY_CAP in lib/flagship.ts, the single source.
+ *  Free Written Fix redemptions are capped separately at 2/week
+ *  (DECIDED 2026-11-28: max 2 free Written Fix redemptions/week
+ *  if free crowds out paid). */
+export const FREE_WRITTEN_FIX_CAP_PER_WEEK = 2;
+
+/** Labels the member has earned — one label family, not two (C7:
+ *  the Starter-completion label must not duplicate the ladder's
+ *  6-week label). The "Free Month Earner" label survives lapse
+ *  (AQ6, DECIDED 2026-11-30) — it is derived from banked weeks,
+ *  which are kept on lapse (design §2.5), so it survives by
+ *  construction. */
+export function tenureLabels(bankedWeeks: number, totalFullSessions: number): string[] {
+  const labels: string[] = [];
+  if (bankedWeeks >= 6) labels.push("Earning");
+  if (totalFullSessions >= STARTER_SESSION_COUNT) labels.push("Starter Finisher");
+  if (bankedWeeks >= TENURE_EARN_WEEKS) labels.push("Free Month Earner");
+  return labels;
+}
+
+/** The share line at the earn (C3, folded with C6 the referral ask
+ *  at the success moment — evaluation way 5, approved copy from
+ *  PP email 3's P.P.S.). The referral LINK waits for B3 (the
+ *  referral system) — the line ships without it, never with an
+ *  invented link. Returns null except in the week an earn lands. */
+export function earnShareLine(bankedWeeks: number): string | null {
+  if (bankedWeeks === 0 || bankedWeeks % TENURE_EARN_WEEKS !== 0) return null;
+  return (
+    `I trained 12 weeks and earned a free month — Independent for Life. ` +
+    `Know someone over 50 who could use this? Send them the free guide.`
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Display-only streak (C4)
+// ---------------------------------------------------------------------------
+
+/** The streak is shown ONLY while it is alive (current streak ≥2
+ *  weeks at target). When it breaks, it disappears — the cumulative
+ *  count (U2) is what the member sees. Never a gate, never a loss. */
+export function displayStreakWeeks(currentStreakWeeks: number): number | null {
+  return currentStreakWeeks >= 2 ? currentStreakWeeks : null;
+}
+
+/** Consecutive BANKED (complete) weeks ending this week — or last
+ *  week, when this week is still open. Same alive rule as
+ *  computeThisWeek: the streak is alive until the week closes
+ *  without a banked week. 0 when the last banked week is older
+ *  than last week (the streak has broken). */
+export function computeBankedStreak(
+  bankedWeekMondays: string[],
+  nowDay: string
+): number {
+  if (bankedWeekMondays.length === 0) return 0;
+  const banked = new Set(bankedWeekMondays);
+  const thisMonday = mondayOf(nowDay);
+  let week = banked.has(thisMonday) ? thisMonday : addDays(thisMonday, -7);
+  let streak = 0;
+  while (banked.has(week)) {
+    streak += 1;
+    week = addDays(week, -7);
+  }
+  return streak;
+}
+
+/** The streak line (C4): "5 weeks in a row." Null when the streak
+ *  is 0 or 1 — the line does not render, and the member is never
+ *  shown a broken streak. */
+export function bankedStreakLine(
+  bankedWeekMondays: string[],
+  nowDay: string
+): string | null {
+  const shown = displayStreakWeeks(computeBankedStreak(bankedWeekMondays, nowDay));
+  if (shown === null) return null;
+  return `${shown} weeks in a row.`;
+}
+
+// ---------------------------------------------------------------------------
+// Next-up line (U4)
+// ---------------------------------------------------------------------------
+
+export interface ComputeNextUpInput {
+  /** The program the member is training now (Flagship if owned,
+   *  else Starter, else the guide). */
+  currentProgram: string;
+  /** Prescribed session labels for the current program, in order. */
+  templateLabels: string[];
+  /** Session labels logged FULL this week for the current program. */
+  thisWeekFullLabels: string[];
+  bankedWeeks: number;
+  /** Full-session dates (YYYY-MM-DD), for the member's usual
+   *  training weekdays. */
+  fullDates: string[];
+  /** A weigh-in is logged this week (the week banks only with it). */
+  hasWeighInThisWeek: boolean;
+  nowDay: string;
+}
+
+export interface NextUpResult {
+  sessionLabel: string | null;
+  /** Next training day (e.g. "Tuesday"), or null when the member
+   *  has no regular pattern yet. */
+  dayName: string | null;
+  /** True when this is the first session of next week (this
+   *  week's workouts are done). */
+  nextWeek: boolean;
+  /** True when logging this session completes the week. */
+  completesWeek: boolean;
+  line: string;
+}
+
+const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** The member's usual training weekdays (weekdays with ≥2 full
+ *  sessions in their history), as UTC day numbers. */
+function usualTrainingWeekdays(fullDates: string[]): number[] {
+  const counts = new Map<number, number>();
+  for (const d of fullDates) {
+    const dow = parseDay(d).getUTCDay();
+    counts.set(dow, (counts.get(dow) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .filter(([, n]) => n >= 2)
+    .map(([dow]) => dow)
+    .sort((a, b) => a - b);
+}
+
+export function computeNextUp(input: ComputeNextUpInput): NextUpResult {
+  const { currentProgram, templateLabels, thisWeekFullLabels, bankedWeeks, fullDates, hasWeighInThisWeek, nowDay } =
+    input;
+  const programName = TENURE_PROGRAM_NAMES[currentProgram] ?? currentProgram;
+  const generic: NextUpResult = {
+    sessionLabel: null,
+    dayName: null,
+    nextWeek: false,
+    completesWeek: false,
+    line: `Your next workout: log your next ${programName} session — ${bankedWeeks} of 12.`,
+  };
+  if (templateLabels.length === 0) return generic;
+
+  const done = new Set(thisWeekFullLabels);
+  let sessionLabel = templateLabels.find((l) => !done.has(l)) ?? null;
+  let nextWeek = false;
+  if (sessionLabel === null) {
+    sessionLabel = templateLabels[0];
+    nextWeek = true;
+  }
+  // Logging this session completes the week when it is the last
+  // prescribed session still missing and the weigh-in is in.
+  const remainingAfterThis = templateLabels.filter((l) => l !== sessionLabel && !done.has(l)).length;
+  const completesWeek = !nextWeek && remainingAfterThis === 0 && hasWeighInThisWeek;
+
+  // The day: the member's own pattern — the next usual training
+  // weekday after today. No pattern yet, no day named (never
+  // invented).
+  let dayName: string | null = null;
+  const usual = usualTrainingWeekdays(fullDates);
+  if (usual.length > 0) {
+    const todayDow = parseDay(nowDay).getUTCDay();
+    for (let ahead = nextWeek ? 1 : 0; ahead <= 7; ahead++) {
+      const dow = (todayDow + ahead) % 7;
+      if (usual.includes(dow)) {
+        dayName = WEEKDAY_NAMES[dow];
+        break;
+      }
+    }
+  }
+
+  const dayPart = dayName ? ` — ${dayName}` : "";
+  let line: string;
+  if (nextWeek) {
+    line = `This week's workouts are done — your next workout is ${sessionLabel}${dayPart}.`;
+  } else if (completesWeek) {
+    line = `Your next workout is ${sessionLabel}${dayPart}. Log it and you're ${bankedWeeks + 1} of 12.`;
+  } else {
+    line = `Your next workout is ${sessionLabel}${dayPart}. Log it — ${remainingAfterThis + 1} more session${remainingAfterThis + 1 === 1 ? "" : "s"} to finish this week.`;
+  }
+  return { sessionLabel, dayName, nextWeek, completesWeek, line };
+}
+
+// ---------------------------------------------------------------------------
+// Progress reveal (U3)
+// ---------------------------------------------------------------------------
+
+export interface ProgressReveal {
+  /** The rung this reveal is for (6, 12, 18, 24, 30, 36, 42). */
+  rungWeeks: number;
+  sessionsTrained: number;
+  firstWeekMonday: string;
+  latestWeekMonday: string;
+  firstWeekVolumeLb: number | null;
+  latestWeekVolumeLb: number | null;
+  firstWeightLb: number | null;
+  latestWeightLb: number | null;
+  /** Before/after best sets, up to 3, in the member's own numbers:
+   *  "Week 1 you squatted 40 lb for 8. Now you squat 65 lb for 10." */
+  improvements: Array<{
+    exercise: string;
+    firstWeightLb: number;
+    firstReps: number;
+    bestWeightLb: number;
+    bestReps: number;
+  }>;
+}
+
+/** At each rung, the software shows the member what their training
+ *  bought them, in their own numbers (evaluation U3). The reveal is
+ *  the existing analytics shown at the moment — a LOG view of the
+ *  member's own before/after numbers, not the trend views that
+ *  stay top-tier (option (ii)): free members see the reveal for
+ *  their own banked weeks. Null below the first rung — a rung only
+ *  arrives after complete weeks exist, so the reveal is never
+ *  empty. */
+export function buildProgressReveal(input: {
+  sets: Array<{
+    exercise_id: string;
+    exercise: string;
+    reps: number | null;
+    weight_lb: number | null;
+    sessionDate: string;
+  }>;
+  weights: Array<{ date: string; weight_lb: number }>;
+  fullDates: string[];
+  bankedWeeks: number;
+  nowDay: string;
+}): ProgressReveal | null {
+  const { sets, weights, fullDates, bankedWeeks, nowDay } = input;
+  if (bankedWeeks < TENURE_LADDER_RUNGS[0]) return null;
+  if (fullDates.length === 0) return null;
+  const rungWeeks =
+    [...TENURE_LADDER_RUNGS].reverse().find((r) => r <= bankedWeeks) ?? TENURE_LADDER_RUNGS[0];
+  const done = fullDates.filter((d) => d <= nowDay);
+  const firstWeekMonday = mondayOf(done[0]);
+  const latestWeekMonday = mondayOf(done[done.length - 1]);
+  const volumes = computeWeeklyVolume(
+    sets.map((s) => ({ sessionDate: s.sessionDate, reps: s.reps, weight_lb: s.weight_lb }))
+  );
+  const volumeByWeek = new Map(volumes.map((v) => [v.weekMonday, v.volumeLb]));
+  const firstWeekVolumeLb = volumeByWeek.get(firstWeekMonday) ?? null;
+  const latestWeekVolumeLb = volumeByWeek.get(latestWeekMonday) ?? null;
+
+  const sortedWeights = [...weights].sort((a, b) => (a.date < b.date ? -1 : 1));
+  const firstWeightLb = sortedWeights.length > 0 ? sortedWeights[0].weight_lb : null;
+  const latestWeightLb = sortedWeights.length > 0 ? sortedWeights[sortedWeights.length - 1].weight_lb : null;
+
+  // First-week best per exercise vs current personal record.
+  const firstWeekBest = new Map<string, { exercise: string; weight: number; reps: number }>();
+  const records = computePersonalRecords(sets);
+  for (const s of sets) {
+    if (s.reps === null || s.weight_lb === null) continue;
+    if (weekKey(s.sessionDate) !== firstWeekMonday) continue;
+    const score = s.reps * s.weight_lb;
+    const cur = firstWeekBest.get(s.exercise_id);
+    if (!cur || score > cur.weight * cur.reps) {
+      firstWeekBest.set(s.exercise_id, { exercise: s.exercise, weight: s.weight_lb, reps: s.reps });
+    }
+  }
+  const improvements = records
+    .map((pr) => {
+      const first = firstWeekBest.get(pr.exercise_id);
+      if (!first) return null;
+      if (pr.bestWeightLb * pr.bestReps <= first.weight * first.reps) return null;
+      return {
+        exercise: pr.exercise,
+        firstWeightLb: first.weight,
+        firstReps: first.reps,
+        bestWeightLb: pr.bestWeightLb,
+        bestReps: pr.bestReps,
+      };
+    })
+    .filter((x): x is NonNullable<typeof x> => x !== null)
+    .sort(
+      (a, b) =>
+        b.bestWeightLb * b.bestReps - b.firstWeightLb * b.firstReps -
+        (a.bestWeightLb * a.bestReps - a.firstWeightLb * a.firstReps)
+    )
+    .slice(0, 3);
+
+  return {
+    rungWeeks,
+    sessionsTrained: done.length,
+    firstWeekMonday,
+    latestWeekMonday,
+    firstWeekVolumeLb,
+    latestWeekVolumeLb,
+    firstWeightLb,
+    latestWeightLb,
+    improvements,
+  };
+}
+
+/** The reveal, in words (U3): the lines the account shows at the
+ *  rung, in the member's own numbers. The exercise line states the
+ *  before/after plainly ("Squat: 40 lb × 8 in week 1 → 65 lb × 10
+ *  now") — no verb is invented for an exercise name. The weight
+ *  line appears only when the weight actually moved. Null when
+ *  there is no reveal. */
+export function progressRevealLines(reveal: ProgressReveal | null): string[] | null {
+  if (reveal === null) return null;
+  const lines: string[] = [
+    `Your progress at ${reveal.rungWeeks} weeks trained — what your training bought you:`,
+    `You trained ${reveal.sessionsTrained} times.`,
+  ];
+  for (const imp of reveal.improvements) {
+    lines.push(
+      `${imp.exercise}: ${imp.firstWeightLb} lb × ${imp.firstReps} in week 1 → ${imp.bestWeightLb} lb × ${imp.bestReps} now.`
+    );
+  }
+  if (
+    reveal.firstWeightLb !== null &&
+    reveal.latestWeightLb !== null &&
+    reveal.latestWeightLb !== reveal.firstWeightLb
+  ) {
+    lines.push(`Your weight: ${reveal.firstWeightLb} lb → ${reveal.latestWeightLb} lb.`);
+  }
+  return lines;
+}

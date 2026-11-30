@@ -24,6 +24,7 @@ import {
   FaGoogle,
 } from "react-icons/fa";
 import AddToHomeScreenButton from "../components/AddToHomeScreenButton";
+import BankedWeeks from "../components/tracker/BankedWeeks";
 import YourNumbers from "../components/tracker/YourNumbers";
 import ChoiceScreen from "../components/completion/ChoiceScreen";
 
@@ -324,6 +325,12 @@ export default function Account() {
               )}
             </div>
           </motion.div>
+
+          {/* "Train 12, Get 4 Free" — the banked-weeks counter
+              (tracker upgrades, rows 4–7, 12, 14). FIRST line on the
+              account home, for any tier (branch A banks from day
+              one). Renders nothing until the tracker tables exist. */}
+          <BankedWeeks />
 
           {/* Your Numbers — member health tracker (Build 5c).
               Free tier sees nothing (the component renders null);
