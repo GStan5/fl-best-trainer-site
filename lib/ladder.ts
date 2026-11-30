@@ -22,6 +22,19 @@
 // instead of a pitch, and so does a buyer of a product we don't
 // recognise (an unknown product must never cause a pitch DOWN the
 // ladder — no pitch at all is the safe side).
+//
+// GRID (Build 1, 2026-11-29 — offer-grid-design.md §2/§4.6, §5.3
+// step 1): this file IS the grid config. The program rows below are
+// the grid's program axis, unchanged in shape — the grid wraps the
+// ladder, it does not replace it. Each grid row carries the Money
+// Models role, the states it serves, and the need it answers, so a
+// new offer is one row, never a code change. The kit, gift, and help
+// rows arrive with their builds (kit: named by Gavin, Q14–15; gift:
+// Build 11; help page: Build 6) — they are NOT in B1, and no row is
+// invented for them here. The resolver is gridOptionsFor: it returns
+// the ranked options (primary + up to 2 secondaries) for a reader;
+// the weekly uses the primary only, so nothing the reader sees
+// changes in B1.
 
 export const SITE = "https://www.flbesttrainer.com";
 
@@ -214,6 +227,181 @@ export function weeklyDealForProducts(products: string[]): WeeklyDeal {
     url: next.url,
     line: next.dealLine,
   };
+}
+
+// ---------------------------------------------------------------------------
+// The grid (Build 1, 2026-11-29 — offer-grid-design.md §2, §4.6).
+// ---------------------------------------------------------------------------
+//
+// One config module holds every offer row. A row is the offer's
+// facts (name, price, link, Money Models role, the states it serves,
+// the need it answers) — the words stay in the approved copy, and
+// the grid config never holds copy that Gavin has not approved.
+//
+// GRID_VERSION: the config version (plan §3.2 — the monthly review's
+// kill/keep comparison is by version). The `grid_version` column on
+// `email_sends` and the stamp in the send path are NOT part of B1:
+// they need a database change, and database changes are blocked
+// awaiting Gavin (his 2026-11-29 standing safety rule — never touch
+// the database or in-person data). When the column exists, the send
+// path stamps this version on every send row; until then the version
+// lives here only, and nothing reads it from the database.
+
+/** Config version, stamped on sends once the email_sends column exists (BLOCKED — see above). */
+export const GRID_VERSION = "1";
+
+/** Money Models role of a grid row (grid doc §6). */
+export type GridRole =
+  | "attraction"
+  | "upsell"
+  | "downsell"
+  | "continuity"
+  | "gift"
+  | "referral"
+  | "retention";
+
+/** Client states (grid doc §2.1, axis 1). */
+export type GridState = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+
+/** Needs (grid doc §2.1, axis 2). */
+export type GridNeed =
+  | "start"
+  | "safety"
+  | "proof"
+  | "next-step"
+  | "gear"
+  | "stuck"
+  | "share";
+
+/**
+ * One grid row: an offer's facts. Program rows are the LADDER rows
+ * above, unchanged — a grid row wraps a rung, it does not replace
+ * it. Zero-price rows (the referral ask) have no product slug and
+ * no price.
+ */
+export interface GridRow {
+  /** Key for the row, used by the resolver's answers. */
+  key: string;
+  name: string;
+  priceLabel: string;
+  url: string;
+  role: GridRole;
+  /** States this row serves (grid doc §2.1). */
+  states: GridState[];
+  /** The need this row answers (grid doc §2.1). */
+  needs: GridNeed[];
+  /** The ladder rung this row wraps, if any. Null = a non-program row. */
+  rung: LadderRung | null;
+  /** Deal label + line, when the row has approved deal copy. Absent on rows that are never pitched (the guide). */
+  dealLabel?: string;
+  dealLine?: string;
+}
+
+/**
+ * The grid config: one row per offer. Program rows are built from
+ * LADDER (same rank, product, price, link, deal copy — unchanged),
+ * so the grid and the ladder can never drift apart. The referral
+ * ask is the zero-price row (grid doc §2.2 — the top cell for a
+ * buyer who owns everything, and for an unrecognised product).
+ * NOT in B1: the kit row (Gavin names it, Q14–15), the gift row
+ * (Build 11), the help-page row (Build 6) — each arrives with its
+ * build, as one row, never a code change.
+ */
+export const GRID_CONFIG: GridRow[] = [
+  ...LADDER.map((rung): GridRow => {
+    const role: GridRole =
+      rung.rank === 0
+        ? "attraction"
+        : rung.rank === LADDER.length - 1
+          ? "continuity"
+          : "upsell";
+    return {
+      key: rung.product ?? "guide",
+      name: rung.name,
+      priceLabel: rung.priceLabel,
+      url: rung.url,
+      role,
+      states: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+      needs: rung.rank === 0 ? ["start"] : ["next-step"],
+      rung,
+      dealLabel: rung.dealLabel,
+      dealLine: rung.dealLine,
+    };
+  }),
+  {
+    key: "referral",
+    name: "Referral ask",
+    priceLabel: "$0",
+    url: REFERRAL_ASK.url,
+    role: "referral",
+    states: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    needs: ["share"],
+    rung: null,
+    dealLabel: REFERRAL_ASK.label,
+    dealLine: REFERRAL_ASK.line,
+  },
+];
+
+/**
+ * The client state for a reader, derived from what they own (grid
+ * doc §3.1 input 1 — the state is what they already own). The
+ * weekly goes to subscribers, so a reader who owns nothing is state
+ * 3 (email subscriber), not state 0/1. Self-Study (rank 2) has no
+ * grid state of its own — it is a Starter-family buy, so it reads
+ * as state 4 (Starter buyer). An unrecognised product reads as
+ * state 7 (owns everything) — the safe side is the referral ask,
+ * never a pitch down.
+ */
+export function stateForProducts(products: string[]): GridState {
+  const owned = highestOwnedRank(products);
+  if (owned >= TOP_RANK) return 7;
+  if (owned === 3) return 6;
+  if (owned >= 1) return 4;
+  return 3;
+}
+
+/** Ranked grid options for a reader: the primary + up to 2 secondaries. */
+export interface GridOptions {
+  primary: WeeklyDeal;
+  secondaries: WeeklyDeal[];
+}
+
+/**
+ * The grid resolver (Build 1 — grid doc §5.1). Pure function,
+ * unit-testable without a DB, like the old resolver.
+ *
+ * The primary is EXACTLY today's weekly deal
+ * (weeklyDealForProducts) — the next rung up, or the referral ask
+ * at the top. The weekly uses the primary only, so nothing the
+ * reader sees changes in B1.
+ *
+ * The secondaries are the safety net (grid doc §3.2): the Share
+ * cell for the reader's state (grid doc §2.3) — the referral ask
+ * for a buyer (states 4–7). They never contradict the primary:
+ * never the same offer, never something owned, never two rungs up.
+ * Only rows that exist in the config with approved deal copy can
+ * be a secondary — which in B1 is the referral ask only. The kit,
+ * gift, and help rows will add secondaries when they land; until
+ * then a reader who owns nothing has no secondary, and that is
+ * correct (the guide is the base they already own, not a pitch).
+ *
+ * `state` is the reader's grid state (§2.1). When omitted it is
+ * derived from what they own (stateForProducts).
+ */
+export function gridOptionsFor(
+  products: string[],
+  state?: GridState
+): GridOptions {
+  const primary = weeklyDealForProducts(products);
+  const readerState = state ?? stateForProducts(products);
+  const secondaries: WeeklyDeal[] = [];
+  if (primary.key !== "referral" && readerState >= 4 && readerState <= 7) {
+    // Share cell (§2.3): states 4–7 get the referral ask beside the
+    // primary. The primary is a program rung here, so the referral
+    // ask is never a duplicate and never something owned.
+    secondaries.push(REFERRAL_ASK);
+  }
+  return { primary, secondaries: secondaries.slice(0, 2) };
 }
 
 // ---------------------------------------------------------------------------
