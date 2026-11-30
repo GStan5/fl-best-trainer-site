@@ -217,6 +217,23 @@ export function weeklyDealForProducts(products: string[]): WeeklyDeal {
 }
 
 // ---------------------------------------------------------------------------
+// GRID_VERSION — the offer-grid config version (plan §3.2: the monthly
+// review's kill/keep comparison is by version). Fix 7 (2026-11-30):
+// the `grid_version` column on `email_sends` (defined, NOT applied —
+// lib/grid-version-migration.sql, blocked awaiting Gavin) and the
+// stamp in lib/newsletter.ts `logEmailSend` read this value, so every
+// send row records which grid version the customer saw.
+//
+// The value "2" is the current grid version per Build 10a (the
+// Flagship package rows joined the grid config in v2). The B1 grid
+// config owns the version: when B1 lands, it defines this same
+// constant — reconcile the duplicate at that merge, do not ship two
+// sources of truth. Bump this value whenever the grid rows change;
+// the stamp follows it automatically, no send-path change needed.
+/** Config version, stamped on every email_sends row once the column exists (BLOCKED — see above). v2 (Build 10a, 2026-11-30): the Flagship package rows joined the grid config. */
+export const GRID_VERSION = "2";
+
+// ---------------------------------------------------------------------------
 // Send gate (Gavin 2026-11-23) — who may receive marketing email at all.
 // ---------------------------------------------------------------------------
 //

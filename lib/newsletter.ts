@@ -24,6 +24,7 @@ import {
 } from "./emailTemplate";
 import {
   SITE,
+  GRID_VERSION,
   ladderRank,
   highestOwnedRank,
   nextRungAfterProducts,
@@ -1251,13 +1252,25 @@ export async function logEmailSend(
     // only channel today — every existing caller omits it and gets
     // 'email'. A future SMS sender passes 'sms'.
     channel?: string;
+    // Fix 7 (2026-11-30): the grid version stamped on the row, so
+    // the monthly review can compare sends by which grid the
+    // customer saw. Defaults to the current GRID_VERSION from
+    // lib/ladder.ts — every existing caller omits it and gets the
+    // current version. *** REQUIRES THE MIGRATION FIRST ***: the
+    // `grid_version` column does not exist yet (defined, NOT
+    // applied — lib/grid-version-migration.sql, blocked awaiting
+    // Gavin). Until that column lands, this INSERT fails on every
+    // send; the catch below keeps the send itself going, but the
+    // audit row is lost and the error is logged. Do not deploy this
+    // branch before the migration lands.
+    gridVersion?: string;
   }
 ): Promise<void> {
   if (!sql) return; // no DB (e.g. guide signup without DATABASE_URL) — skip the log
   try {
     await sql`
-      INSERT INTO email_sends (email, kind, subject, status, channel)
-      VALUES (${normalizeEmail(opts.email)}, ${opts.kind}, ${opts.subject}, ${opts.status}, ${opts.channel ?? "email"})
+      INSERT INTO email_sends (email, kind, subject, status, channel, grid_version)
+      VALUES (${normalizeEmail(opts.email)}, ${opts.kind}, ${opts.subject}, ${opts.status}, ${opts.channel ?? "email"}, ${opts.gridVersion ?? GRID_VERSION})
     `;
   } catch (err) {
     // The audit log must never break a send.

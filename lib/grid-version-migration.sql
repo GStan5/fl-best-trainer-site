@@ -1,0 +1,58 @@
+-- The `grid_version` column on `email_sends` (Fix 7, plan row 24,
+-- 2026-11-30).
+--
+-- *** BLOCKED — DO NOT APPLY YET. ***
+-- The statement below is a DATABASE CHANGE. Under Gavin's standing
+-- safety rule (2026-11-29, extra cautious: never touch the database
+-- or in-person data), this build defines the column as a file ONLY.
+-- It does not run it, does not write any row, and does not touch any
+-- live data. The column lands only on Gavin's explicit approval,
+-- by hand, with a dry run first. Until then no send row carries a
+-- grid version — which is correct: nothing is stamped until the
+-- column exists to hold it.
+--
+-- What Fix 7 defines:
+--
+-- 1. One additive column on `email_sends`, so every send row records
+--    which offer-grid version the customer saw (plan §3.2 — the
+--    monthly review's kill/keep comparison is by version). The
+--    stamp is lib/newsletter.ts `logEmailSend`: every send path
+--    (sequence, weekly, post-purchase, winback, live test sends —
+--    every caller of `logEmailSend`) stamps the current
+--    GRID_VERSION from lib/ladder.ts (currently "2" — Build 10a,
+--    the Flagship package rows joined the grid config in v2).
+--    No caller passes a version; the default covers all of them.
+--
+-- 2. The column is `text`, NOT NULL-constrained and with NO
+--    default: rows written before this column lands keep NULL
+--    (unknown version — honest, not invented), and the stamp code
+--    always supplies the value, so no default is needed. ADD COLUMN
+--    IF NOT EXISTS so re-running the file is safe.
+--
+-- *** DEPLOY ORDER — READ THIS BEFORE MERGING THE CODE BRANCH ***
+-- The stamp code in lib/newsletter.ts REQUIRES this column. Until
+-- it lands, the log INSERT in `logEmailSend` fails on every send:
+-- the catch keeps the send itself going (the email still goes out),
+-- but the audit row is lost and "[newsletter] email_sends log
+-- failed" is logged on every send. So: land this column FIRST (on
+-- Gavin's approval, dry run first), THEN merge + deploy the
+-- build-email-fixes branch. Never deploy the branch before the
+-- column exists.
+--
+-- Apply (only on Gavin's approval, dry run first):
+--
+--    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+--      -f lib/grid-version-migration.sql
+--
+-- Dry run first: run the same statement inside a transaction and
+-- roll it back, or against a copy of the table, and read back the
+-- column definition before committing. Verify after applying:
+--
+--    SELECT column_name, data_type, is_nullable
+--    FROM information_schema.columns
+--    WHERE table_name = 'email_sends' AND column_name = 'grid_version';
+--
+-- No other table is created or changed by this file.
+
+ALTER TABLE email_sends
+ADD COLUMN IF NOT EXISTS grid_version text;
