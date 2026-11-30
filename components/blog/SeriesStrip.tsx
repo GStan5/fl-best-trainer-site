@@ -29,7 +29,7 @@ export default function SeriesStrip({
             {seriesName}
           </h2>
           <p className="text-white/70 text-sm sm:text-base mt-1">
-            A new post from Gavin every day — form-first strength training for
+            New posts from Gavin — form-first strength training for
             adults over 50.{" "}
             {count > 0 && (
               <span className="text-white/50">
