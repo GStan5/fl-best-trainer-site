@@ -97,8 +97,8 @@ export const LADDER: LadderRung[] = [
     rank: 2,
     product: "flagship",
     name: "Flagship",
-    priceLabel: "$497",
-    priceCents: 49700,
+    priceLabel: "$1,200",
+    priceCents: 120000,
     url: `${SITE}/flagship`,
     // WAITLIST, not a purchase (verified 2026-11-23 in
     // pages/flagship.tsx): the founding cohort is not yet enrolling,
@@ -106,14 +106,14 @@ export const LADDER: LadderRung[] = [
     // product for flagship. Gavin (2026-11-23) has NOT decided how
     // to build the program system yet — for now people can only sign
     // up to reserve spots, probably run in groups with limited spots.
-    // The price is real ($497 one time, 3x$185 on the page as the
-    // offer description) — so the deal names the price and the action
-    // is joining the waitlist, never a buy that doesn't exist. And
-    // joining the waitlist costs nothing today: reserve only, pay
+    // The price is real ($1,200 list, decided plan §2.10 Q60 — the old
+    // $497 waitlist price is superseded) — so the deal names the price
+    // and the action is joining the waitlist, never a buy that doesn't
+    // exist. And joining the waitlist costs nothing today: reserve
     // nothing until the cohort opens (Gavin's words, confirmed
     // 2026-11-23 ~15:15). When the cohort opens, this label becomes
     // a buy label; the rung, price, and link stay the same.
-    dealLabel: "Join the Flagship waitlist — $497",
+    dealLabel: "Join the Flagship waitlist — $1,200",
     dealLine: "Reserve your spot for FREE today.",
   },
   {
