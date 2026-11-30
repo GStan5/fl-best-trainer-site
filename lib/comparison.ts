@@ -215,7 +215,7 @@ export function ourTiers(): OurTier[] {
         },
         "every-plan-has-a-test": {
           value: "yes",
-          note: "Every plan ships with a measurable test — Starter Day 1 vs Day 28, Flagship Day 1 vs Day 42, side plans retest at 8 weeks.",
+          note: "Every plan ships with a measurable test — Starter Day 1 vs Day 42, Flagship Day 1 vs Day 42, side plans retest at 8 weeks.",
           source: "Guarantee + retest shapes DECIDED 2026-11-28",
         },
       },
@@ -243,7 +243,7 @@ export function ourTiers(): OurTier[] {
         },
         "every-plan-has-a-test": {
           value: "yes",
-          note: "Every plan ships with a measurable test — Starter Day 1 vs Day 28, Flagship Day 1 vs Day 42, side plans retest at 8 weeks.",
+          note: "Every plan ships with a measurable test — Starter Day 1 vs Day 42, Flagship Day 1 vs Day 42, side plans retest at 8 weeks.",
           source: "Guarantee + retest shapes DECIDED 2026-11-28",
         },
       },
@@ -271,7 +271,7 @@ export function ourTiers(): OurTier[] {
         },
         "every-plan-has-a-test": {
           value: "yes",
-          note: "Every plan ships with a measurable test — Starter Day 1 vs Day 28, Flagship Day 1 vs Day 42, side plans retest at 8 weeks.",
+          note: "Every plan ships with a measurable test — Starter Day 1 vs Day 42, Flagship Day 1 vs Day 42, side plans retest at 8 weeks.",
           source: "Guarantee + retest shapes DECIDED 2026-11-28",
         },
       },
