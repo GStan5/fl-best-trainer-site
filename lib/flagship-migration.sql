@@ -1,0 +1,75 @@
+-- The Flagship package writes (Build 10a, plan §2.10).
+--
+-- *** BLOCKED — DO NOT APPLY YET. ***
+-- Every statement below is a DATABASE CHANGE. Under Gavin's standing
+-- safety rule (2026-11-29, extra cautious: never touch the database or
+-- in-person data), this build defines the writes as a file ONLY. It
+-- does not run them, does not write any row, and does not touch any
+-- live data. The writes happen only on Gavin's explicit approval,
+-- by hand, with a dry run first. Until then the package has no
+-- checkout (no Stripe product exists for it) and no grant can write
+-- — which is correct: nothing is sold until the whole model is
+-- perfect, and a grant that cannot write cannot be promised.
+--
+-- What B10a defines (the writes, in order):
+--
+-- 1. The `flagship-package` grant — Stripe subscription metadata,
+--    NOT a database table. Written ONLY on completer PACKAGE
+--    purchases (a direct package buy by a Starter completer, or a
+--    completer program-only -> package upgrade — the upgrade IS the
+--    package purchase, in two steps). A program-only purchase writes
+--    NO grant, a block purchase writes none, a list-price checkout
+--    writes none. The grant does NOT count toward the 20 cohort
+--    spots (Q48 — same as Grand Slam: unlimited, never stated
+--    publicly). Holds while active; lost on cancel/lapse (the same
+--    lock rule, plan §6.3A). The record shape is lib/flagship.ts
+--    `grantForPurchase` — the checkout writes what it returns.
+--    Stripe metadata payload (set at checkout, on the subscription):
+--      flagship_grant_source = 'flagship-package'
+--      flagship_granted_on   = 'package-purchase' | 'program-only-upgrade'
+--      flagship_granted_at   = <ISO timestamp of the purchase>
+--
+-- 2. The free-year membership row — the write that makes the tracker
+--    see the buyer as top tier (B5c open question 4). The tracker
+--    resolves tier from `purchase_emails` (status 'sent'), so the
+--    free year writes one membership row there: 13 cycles from the
+--    package purchase, top tier (an upgrade for the year if they hold
+--    core). After the year, membership bills at the founder rate
+--    ($92/cycle) while active. Free years do NOT stack. If the buyer
+--    is mid-first-month, the free year absorbs the first month's
+--    remaining time — 13 free cycles from purchase, not
+--    13-plus-the-remainder; the $37 already paid is not refunded.
+--    The record shape is lib/flagship.ts `freeYearGrantForPurchase`.
+--    The INSERT below is written with a psql variable for the product
+--    slug on purpose: the monthly product aliases in code still say
+--    147/197 (pre-reprice — the decided top price is $196/cycle), so
+--    the slug is OWED until the Phase 1 cleanup re-checks the aliases
+--    against the decided $196 price. Do NOT fill it in with 147/197
+--    at apply time without that re-check.
+--
+--    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+--      -v top_tier_product='<TOP-TIER PRODUCT SLUG — owed, see above>' \
+--      -v buyer_email='<buyer email>' \
+--      -v granted_at='<ISO timestamp of the package purchase>' \
+--      -f lib/flagship-migration.sql
+--
+--    INSERT INTO purchase_emails (email, product, status, created_at)
+--    VALUES (:'buyer_email', :'top_tier_product', 'sent', :'granted_at');
+--    -- The free year is 13 cycles; the row above is the membership
+--    -- the tracker reads. The 13-cycle span is carried in
+--    -- lib/flagship.ts (FREE_YEAR_CYCLES), not in a second row.
+--
+-- 3. The 4 video credits — the grant interface is code-only
+--    (lib/flagship.ts `videoCreditGrantsForPurchase`: 4 grants,
+--    6-month expiry from issue, one exercise per video, ~10 minutes,
+--    3 sets x 3 angles). Persistence is W1/F1's table: the credits
+--    redeem in the form-check queue when it exists, and the queue
+--    does not exist yet (PARKED). No table is invented here — F1
+--    defines the queue table, and the credit rows land in it when
+--    the queue exists. Until then no credit can be redeemed, and
+--    the package must not promise a redemption date.
+--
+-- Apply (only on Gavin's approval, dry run first): the two writes
+-- above, in order (grant metadata first, membership row second),
+-- each verified by reading back what was written. No other table
+-- is created by this file.
