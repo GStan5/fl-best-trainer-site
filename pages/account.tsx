@@ -24,6 +24,7 @@ import {
   FaGoogle,
 } from "react-icons/fa";
 import AddToHomeScreenButton from "../components/AddToHomeScreenButton";
+import YourNumbers from "../components/tracker/YourNumbers";
 
 interface UserData {
   id: string;
@@ -322,6 +323,12 @@ export default function Account() {
               )}
             </div>
           </motion.div>
+
+          {/* Your Numbers — member health tracker (Build 5c).
+              Free tier sees nothing (the component renders null);
+              core sees the inputs + this-week view; top sees the
+              full analytics. */}
+          <YourNumbers />
 
           {/* Review Section - Integrated */}
           <motion.div
