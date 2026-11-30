@@ -21,10 +21,12 @@ import { slowDownFormFirst } from "./posts/slowDownFormFirst";
 import { farmerCarriesEveryClass } from "./posts/farmerCarriesEveryClass";
 import { osteoporosisWeightLifting } from "./posts/osteoporosisWeightLifting";
 import { walkingWeightLifting } from "./posts/walkingWeightLifting";
+import { tooLateToStart } from "./posts/tooLateToStart";
 
 // Import more posts as you add them
 
 export const blogPosts = [
+  tooLateToStart,
   walkingWeightLifting,
   osteoporosisWeightLifting,
   farmerCarriesEveryClass,
