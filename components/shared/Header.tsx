@@ -116,6 +116,11 @@ export default function Header() {
       highlight: true,
       special: "Remote",
     },
+    {
+      name: "Membership",
+      path: "/monthly",
+      icon: <FaDumbbell className="mr-1.5" />,
+    },
     { name: "Free Guide", path: "/start", icon: <FaBookOpen className="mr-1.5" /> },
     { name: "Blog", path: "/blog", icon: <FaBlog className="mr-1.5" /> },
     { name: "About", path: "/about", icon: <FaUserAlt className="mr-1.5" /> },

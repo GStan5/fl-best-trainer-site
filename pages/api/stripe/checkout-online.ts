@@ -33,12 +33,38 @@ const PRODUCTS = {
   },
   // Phase 3: continuity subscriptions (PAGE_COPY PAGE 7). The only
   // recurring products in the online ladder; same guard applies.
+  // B8 (tiers page): the monthly-97 description states decided
+  // inclusions only — the old "new training block every month / weekly
+  // group Q&A / quarterly retesting" wording is superseded (the
+  // per-cycle delivery is PROPOSED, not decided; Q&A is gone; retesting
+  // is every 3 cycles). monthly-196 / monthly-92 are the top tier and
+  // the founding price (DECIDED $196 / $92 per 4-week cycle).
   "monthly-97": {
-    name: "Independent for Life Monthly",
+    name: "Independent for Life — 4-Week Membership (Keep Building)",
     description:
-      "A new training block every month, weekly group Q&A, quarterly retesting, member community, and The Steady Letter.",
-    amount: 9700, // $97.00/mo in cents
+      "The Steady Letter weekly, retesting every 3 cycles, the member community, and the filmed form-demo library.",
+    amount: 9700, // $97.00 per 4-week cycle in cents
     metadataProduct: "monthly-97",
+    successPath: "/monthly?checkout=success",
+    cancelPath: "/monthly?checkout=cancelled",
+    mode: "subscription",
+  },
+  "monthly-196": {
+    name: "Independent for Life — 4-Week Membership (Never Miss a Block)",
+    description:
+      "Everything in Keep Building, plus a third track every cycle, the full archive, new blocks a week early, the full tracker, and Train 12, Get 4 Free.",
+    amount: 19600, // $196.00 per 4-week cycle in cents
+    metadataProduct: "monthly-196",
+    successPath: "/monthly?checkout=success",
+    cancelPath: "/monthly?checkout=cancelled",
+    mode: "subscription",
+  },
+  "monthly-92": {
+    name: "Independent for Life — 4-Week Membership, Founding (Never Miss a Block)",
+    description:
+      "Everything in Never Miss a Block at the founding price of $92 per 4-week cycle, locked while active — first 20 members.",
+    amount: 9200, // $92.00 per 4-week cycle in cents
+    metadataProduct: "monthly-92",
     successPath: "/monthly?checkout=success",
     cancelPath: "/monthly?checkout=cancelled",
     mode: "subscription",

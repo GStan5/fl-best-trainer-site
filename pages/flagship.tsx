@@ -1,10 +1,11 @@
 import { useState } from "react";
 import Layout from "../components/shared/Layout";
 import SEO from "@/components/shared/SEO";
+import PlanBadges from "@/components/shared/PlanBadges";
+import PlanGuarantee from "@/components/shared/PlanGuarantee";
 import {
   FaCheckCircle,
   FaEnvelope,
-  FaShieldAlt,
   FaArrowRight,
 } from "react-icons/fa";
 
@@ -113,6 +114,9 @@ export default function FlagshipPage() {
               18 sessions. A coach watching your form. Three abilities
               guaranteed — or your money back.
             </p>
+            <div className="mt-6">
+              <PlanBadges plan="flagship" />
+            </div>
           </div>
         </div>
       </section>
@@ -140,14 +144,13 @@ export default function FlagshipPage() {
                 </div>
               ))}
             </div>
-            <div className="flex items-start bg-white/[0.04] border border-white/10 rounded-xl p-5 mb-12 max-w-3xl">
-              <FaShieldAlt className="text-royal text-2xl mr-4 mt-1 flex-shrink-0" />
-              <p className="text-white/85 text-base md:text-lg leading-relaxed">
-                Test on Day 1. Test on Day 42. If you complete all 18 sessions,
-                complete your weekly self-check, and don't hit all three — full
-                refund.
-              </p>
-            </div>
+            {/* Guarantee — decided shape (plan §2.10, Q62 first-block
+                guarantee): finish the first 4-week block, retest Day 42,
+                refund the price paid. The old box demanded all 18
+                sessions + the weekly self-check; the decided shape does
+                not. Hero/SEO "three abilities guaranteed" wording is
+                owned by the Flagship rebuild track. */}
+            <PlanGuarantee plan="flagship" />
 
             {/* How the program works */}
             <h2 className="font-heading text-2xl md:text-3xl font-bold text-white mb-5">

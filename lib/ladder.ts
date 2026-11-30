@@ -138,7 +138,11 @@ export const LADDER: LadderRung[] = [
     url: `${SITE}/monthly`,
     dealLabel: "Keep going with Monthly — $97/mo",
     dealLine:
-      "The 6 weeks got you strong. Monthly keeps you strong — a new training block every month, weekly group Q&A, and a coach in your corner. $97 a month.",
+      "The 6 weeks got you strong. Membership keeps you strong — the program, the Steady Letter weekly, your numbers retested every 3 cycles, the community, and one new focus every cycle. $97 per 4-week cycle.",
+    // Fix 1 (2026-11-30): the old line promised "a new training block
+    // every month, weekly group Q&A, and a coach in your corner" — all
+    // three superseded (no per-cycle block; no Q&A; no 1-to-1). The
+    // per-cycle delivery is the PROPOSED G23 definition, not decided.
   },
 ];
 

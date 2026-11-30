@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import Layout from "../components/shared/Layout";
 import SEO from "@/components/shared/SEO";
+import PlanBadges from "@/components/shared/PlanBadges";
+import PlanGuarantee from "@/components/shared/PlanGuarantee";
 import {
   FaCheckCircle,
   FaTimesCircle,
-  FaShieldAlt,
   FaCreditCard,
 } from "react-icons/fa";
 
@@ -126,6 +127,9 @@ export default function StarterPage() {
               trainer-written program that takes you from "I should do
               something" to measurably stronger in 4 weeks.
             </p>
+            <div className="mt-6">
+              <PlanBadges plan="starter" />
+            </div>
           </div>
         </div>
       </section>
@@ -233,14 +237,12 @@ export default function StarterPage() {
               <p className="text-white/75 text-base md:text-lg mb-6">
                 $37 one time. Yours forever, including future updates.
               </p>
-              <div className="flex items-start text-left bg-white/[0.04] border border-white/10 rounded-xl p-5 mb-8 max-w-xl mx-auto">
-                <FaShieldAlt className="text-royal text-2xl mr-4 mt-1 flex-shrink-0" />
-                <p className="text-white/85 text-base md:text-lg leading-relaxed">
-                  <span className="font-semibold text-white">The guarantee:</span>{" "}
-                  Finish all 12 sessions and retest on Day 28. If your numbers
-                  didn't improve, email us for a full $37 refund.
-                </p>
-              </div>
+              {/* Guarantee — decided shape (plan §2.10): finish all 18
+                  sessions, retest Day 42, refund the price paid. The
+                  page's 12-session / Day 28 body copy above is stale —
+                  the 6-week Starter revision is owed; the guarantee box
+                  carries the decided shape now, not the old one. */}
+              <PlanGuarantee plan="starter" />
               {buyError && (
                 <p className="text-amber-300 text-base mb-4" role="alert">
                   {buyError}{" "}
