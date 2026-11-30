@@ -112,7 +112,7 @@ test("an explicit state overrides the derived state", () => {
 });
 
 test("GRID_CONFIG wraps the ladder without changing it", () => {
-  assert.equal(GRID_VERSION, "1");
+  assert.equal(GRID_VERSION, "2");
   const programRows = GRID_CONFIG.filter((r) => r.rung !== null);
   assert.equal(programRows.length, LADDER.length);
   programRows.forEach((row, i) => {
@@ -135,4 +135,39 @@ test("GRID_CONFIG wraps the ladder without changing it", () => {
   assert.equal(GRID_CONFIG.find((r) => r.key === "kit"), undefined);
   assert.equal(GRID_CONFIG.find((r) => r.key === "gift"), undefined);
   assert.equal(GRID_CONFIG.find((r) => r.key === "help"), undefined);
+});
+
+test("Flagship package rows (Build 10a): grid rows, not ladder rungs", () => {
+  // The package, program-only, and block are grid rows with rung
+  // null — adding them as rungs would change the weekly deal, and
+  // the weekly deal stays exactly today's deal until the program
+  // opens (the Flagship ladder rung is still the $497 waitlist rung).
+  const pkg = GRID_CONFIG.find((r) => r.key === "flagship-package");
+  const programOnly = GRID_CONFIG.find((r) => r.key === "flagship-program-only");
+  const block = GRID_CONFIG.find((r) => r.key === "flagship-block");
+  assert.ok(pkg && programOnly && block, "all three Flagship rows exist");
+  assert.equal(pkg.name, "Flagship package");
+  assert.equal(pkg.priceLabel, "$1,200");
+  assert.equal(pkg.url, "https://www.flbesttrainer.com/flagship");
+  assert.equal(pkg.role, "upsell");
+  assert.equal(pkg.rung, null);
+  assert.equal(programOnly.priceLabel, "$900");
+  assert.equal(programOnly.role, "downsell");
+  assert.equal(programOnly.rung, null);
+  assert.equal(block.priceLabel, "$147");
+  assert.equal(block.role, "downsell");
+  assert.equal(block.rung, null);
+  // No deal copy: the grid never holds copy Gavin has not approved,
+  // and no weekly-deal copy exists for the package.
+  assert.equal(pkg.dealLabel, undefined);
+  assert.equal(pkg.dealLine, undefined);
+  assert.equal(programOnly.dealLabel, undefined);
+  assert.equal(block.dealLabel, undefined);
+  // All three serve the Starter-buyer state, answering next-step.
+  for (const row of [pkg, programOnly, block]) {
+    assert.deepEqual(row.states, [4]);
+    assert.deepEqual(row.needs, ["next-step"]);
+  }
+  // The LADDER itself is unchanged by B10a — same rungs, same prices.
+  assert.equal(LADDER.find((r) => r.product === "flagship")?.priceCents, 49700);
 });

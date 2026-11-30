@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test lib/ladder.test.ts"
+    "test": "node --test lib/ladder.test.ts lib/flagship.test.ts"
   },
   "dependencies": {
     "@clerk/clerk-react": "^5.31.4",

@@ -247,8 +247,10 @@ export function weeklyDealForProducts(products: string[]): WeeklyDeal {
 // path stamps this version on every send row; until then the version
 // lives here only, and nothing reads it from the database.
 
-/** Config version, stamped on sends once the email_sends column exists (BLOCKED — see above). */
-export const GRID_VERSION = "1";
+/** Config version, stamped on sends once the email_sends column exists (BLOCKED — see above).
+ *  v2 (Build 10a, 2026-11-30): the Flagship package rows below joined
+ *  the config. */
+export const GRID_VERSION = "2";
 
 /** Money Models role of a grid row (grid doc §6). */
 export type GridRole =
@@ -306,6 +308,24 @@ export interface GridRow {
  * NOT in B1: the kit row (Gavin names it, Q14–15), the gift row
  * (Build 11), the help-page row (Build 6) — each arrives with its
  * build, as one row, never a code change.
+ *
+ * Flagship rows (Build 10a, 2026-11-30 — plan §2.10, grid doc §2.3):
+ * the package, the program-only, and the first block are grid rows,
+ * NOT ladder rungs. The block is a slice of the Flagship rung (Q69)
+ * and the program-only is a variant of the same rung (Q68) — adding
+ * them as rungs would change the weekly deal, and the weekly deal
+ * stays exactly today's deal until the program opens (the Flagship
+ * rung above is still the $497 waitlist rung). These rows have no
+ * deal copy: the grid config never holds copy Gavin has not
+ * approved, and no weekly-deal copy exists for the package (the
+ * audit's one-sentence pitch is not approved deal copy). The
+ * chooser (B4) and the completion choice screen (B10b) read these
+ * rows directly; the weekly never pitches them. Buyer-specific
+ * prices (completer $763/$463, block upgrades $616/$316, the Q52
+ * lock, the Q70(a) upgrade) live in lib/flagship.ts — the row
+ * carries the list price, the functions carry the buyer's price.
+ * Working name "The Finisher's Flagship" is PROPOSED (plan Q51 —
+ * Gavin names it); the row name stays "Flagship package" until then.
  */
 export const GRID_CONFIG: GridRow[] = [
   ...LADDER.map((rung): GridRow => {
@@ -339,6 +359,43 @@ export const GRID_CONFIG: GridRow[] = [
     rung: null,
     dealLabel: REFERRAL_ASK.label,
     dealLine: REFERRAL_ASK.line,
+  },
+  // Flagship package rows (Build 10a — plan §2.10, grid doc §2.3).
+  // State 4 is the Starter-buyer family; the "Starter completer"
+  // (grid doc state 4b — 18 full sessions logged) is state 4 plus
+  // the tracker proof, not a new axis value (see lib/flagship.ts
+  // isStarterCompleter). The block is offered to anyone (Q70(b)),
+  // but the grid offers it to the Starter buyer — a stranger's
+  // first step is Starter, not the block.
+  {
+    key: "flagship-package",
+    name: "Flagship package",
+    priceLabel: "$1,200",
+    url: `${SITE}/flagship`,
+    role: "upsell",
+    states: [4],
+    needs: ["next-step"],
+    rung: null,
+  },
+  {
+    key: "flagship-program-only",
+    name: "Flagship program-only",
+    priceLabel: "$900",
+    url: `${SITE}/flagship`,
+    role: "downsell",
+    states: [4],
+    needs: ["next-step"],
+    rung: null,
+  },
+  {
+    key: "flagship-block",
+    name: "Flagship first block",
+    priceLabel: "$147",
+    url: `${SITE}/flagship`,
+    role: "downsell",
+    states: [4],
+    needs: ["next-step"],
+    rung: null,
   },
 ];
 
