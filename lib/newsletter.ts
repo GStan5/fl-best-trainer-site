@@ -28,15 +28,18 @@ import {
   highestOwnedRank,
   nextRungAfterProducts,
   weeklyDealForProducts,
+  gridOptionsFor,
   marketingSendAllowed,
   priceCentsForProduct,
   type WeeklyDeal,
+  type GridOptions,
+  type GridState,
 } from "./ladder";
 // Re-exported so existing import sites keep working: the ladder is
 // the single source of truth, this file just passes it through.
 export { SITE } from "./ladder";
-export type { WeeklyDeal } from "./ladder";
-export { ladderRank, weeklyDealForProducts } from "./ladder";
+export type { WeeklyDeal, GridOptions, GridState } from "./ladder";
+export { ladderRank, weeklyDealForProducts, gridOptionsFor } from "./ladder";
 import {
   postPurchaseEmailForStep,
   postPurchaseDueInDays,
@@ -645,13 +648,14 @@ export function textToHtml(body: string): string {
 // four-block decision.
 // The draft carries blocks 1–3 only. The deal is never in the draft.
 //
-// The deal comes from lib/ladder.ts — the Value Ladder, ONLINE
-// PROGRAMS ONLY (guide → Starter → Self-Study → Flagship → Monthly).
-// The resolver below reads the ladder; nothing in this file names a
-// rung, a price, or a deal. A buyer who owns the top rung, or a
-// product we don't recognise, gets the referral ask instead of a
-// pitch. A failed purchase lookup falls back to Starter (non-buyer
-// default) — never to no deal, never to a wrong-rung pitch.
+// The deal comes from lib/ladder.ts — the grid config (Build 1),
+// ONLINE PROGRAMS ONLY (guide → Starter → Self-Study → Flagship →
+// Monthly). The resolver below reads the grid (gridOptionsFor);
+// nothing in this file names a rung, a price, or a deal. A buyer
+// who owns the top rung, or a product we don't recognise, gets the
+// referral ask instead of a pitch. A failed purchase lookup falls
+// back to Starter (non-buyer default) — never to no deal, never to
+// a wrong-rung pitch.
 // Known limit: purchase_emails only sees ONLINE buys. Someone who
 // bought classes or training in person (never through Stripe) reads
 // as a non-buyer and gets the Starter deal until their purchase is
@@ -661,6 +665,26 @@ export async function resolveWeeklyDeal(
   sql: SqlTag,
   email: string
 ): Promise<WeeklyDeal> {
+  // Build 1: the deal is the grid resolver's primary
+  // (gridOptionsFor) — the same single deal as before, so nothing
+  // the reader sees changes. The full ranked options are in
+  // resolveGridOptions below, for the surfaces that can carry
+  // secondaries (the chooser, pick pages, post-purchase emails).
+  const options = await resolveGridOptions(sql, email);
+  return options.primary;
+}
+
+/**
+ * The grid options for a reader: primary + up to 2 secondaries,
+ * resolved per recipient at send time from purchase_emails. Same
+ * read as resolveWeeklyDeal, same fallback (a failed purchase
+ * lookup falls back to Starter — the non-buyer default — never to
+ * no deal, never to a wrong-rung pitch).
+ */
+export async function resolveGridOptions(
+  sql: SqlTag,
+  email: string
+): Promise<GridOptions> {
   try {
     // lower() on the stored side: purchase_emails is written by the
     // Stripe webhook, whose addresses arrive as the customer typed
@@ -670,15 +694,15 @@ export async function resolveWeeklyDeal(
       SELECT product FROM purchase_emails
       WHERE lower(email) = ${normalizeEmail(email)} AND status = 'sent'
     `) as unknown as Array<{ product: string }>;
-    return weeklyDealForProducts(rows.map((r) => r.product));
+    return gridOptionsFor(rows.map((r) => r.product));
   } catch (err) {
     console.error(
-      "[newsletter] resolveWeeklyDeal failed (Starter fallback):",
+      "[newsletter] resolveGridOptions failed (Starter fallback):",
       err
     );
-    // Non-buyer deal — the ladder's first rung, read from the
+    // Non-buyer options — the ladder's first rung, read from the
     // config, not a literal.
-    return weeklyDealForProducts([]);
+    return gridOptionsFor([]);
   }
 }
 
