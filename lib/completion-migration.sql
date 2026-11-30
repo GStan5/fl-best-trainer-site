@@ -1,0 +1,40 @@
+-- The Starter-completion email send record (Build 10b, plan §2.10).
+--
+-- DEFINED ONLY — NOT APPLIED. No statement in this file may be run
+-- until Gavin explicitly approves the send path (his 2026-11-29
+-- standing safety rule — never touch the database or in-person
+-- data; and no email is ever SENT by the B10b build — the send
+-- wiring is a later build, gated the same way).
+--
+-- No new table is needed: the completion email's send record is a
+-- row in the existing `email_sends` table (id, email, kind,
+-- subject, sent_at, status, channel), written by
+-- lib/completion.ts completionEmailSendRecord():
+--
+--   INSERT INTO email_sends (email, kind, subject, status, channel)
+--   VALUES ('<member email>', 'starter-completion',
+--           'You finished Starter', 'pending', 'resend');
+--
+-- Dedupe (one completion email per member, ever): the send path
+-- checks for an existing row with the same (email, kind) before
+-- writing — a member who already got the email never gets a
+-- second one, even if the milestone fires again (the milestone
+-- itself is idempotent: B5c's "starter-finished" fires once, first
+-- completion wins).
+--
+-- Prerequisites (both BLOCKED themselves until approved):
+--   1. The tracker tables (lib/tracker-migration.sql, B5c) — the
+--      completion event IS the tracker's "starter-finished"
+--      milestone row in `milestone_events`. No tracker tables, no
+--      completion event, no email.
+--   2. The Resend mailer (branch resend-mailer) — account + DNS
+--      deferred per Gavin, so the channel is named here ('resend')
+--      and not used here.
+--
+-- What the send path does when it lands (a later build, gated):
+-- on the "starter-finished" firing, build the email with
+-- lib/completion.ts buildCompletionEmail(), send it through the
+-- Resend mailer, then update the row to status 'sent' with
+-- sent_at. While the newsletter send gate is ON, the completion
+-- email goes only to the allowlist (lib/ladder.ts
+-- NEWSLETTER_ALLOWLIST) — the same gate as every marketing send.

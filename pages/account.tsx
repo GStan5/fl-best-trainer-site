@@ -25,6 +25,7 @@ import {
 } from "react-icons/fa";
 import AddToHomeScreenButton from "../components/AddToHomeScreenButton";
 import YourNumbers from "../components/tracker/YourNumbers";
+import ChoiceScreen from "../components/completion/ChoiceScreen";
 
 interface UserData {
   id: string;
@@ -329,6 +330,14 @@ export default function Account() {
               core sees the inputs + this-week view; top sees the
               full analytics. */}
           <YourNumbers />
+
+          {/* Starter-completer choice screen (Build 10b). Renders
+              only for a Starter completer (18 full session logs):
+              the package, program-only, first block, and
+              Independent for Life, with the prices they earned.
+              Anyone else sees nothing — no pitch before the 18th
+              full log. */}
+          <ChoiceScreen />
 
           {/* Review Section - Integrated */}
           <motion.div

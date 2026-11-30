@@ -21,6 +21,7 @@ import {
   writeMilestoneEvents,
 } from "../../../lib/tracker-server";
 import { dayOf, fullSessionDates, isFullSession, trackerScopeForTier } from "../../../lib/tracker";
+import { completionEventFor } from "../../../lib/completion";
 
 interface SetBody {
   exercise_id: string;
@@ -146,11 +147,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const fires = detectAllMilestones(email, logs, fullDates, tier !== "free");
   if (fires.length > 0) await writeMilestoneEvents(sql, email, fires);
 
+  // The completion event (Build 10b): the "starter-finished"
+  // milestone firing on this log is the trigger for the "You
+  // finished Starter" email. This response FLAGS it only — no
+  // email is sent here, and no send row is written here (the send
+  // record is BLOCKED, lib/completion-migration.sql; the send
+  // wiring is a later build, gated the same way). The milestone
+  // fires once (first completion wins), so this flag is true
+  // exactly once; the send path dedupes on (email, kind) on top.
+  const completionEmail = completionEventFor({
+    milestonesFired: fires.map((f) => f.milestone),
+    fullSessionDates: fullDates,
+    alreadySent: false,
+  });
+
   return res.status(200).json({
     sessionId,
     logged_at: loggedAt,
     full,
     milestonesFired: fires,
+    completionEmail,
     note: full
       ? undefined
       : "Logged, but not a complete session for milestones — every set needs reps and weight, and every exercise in the plan needs a logged set.",
