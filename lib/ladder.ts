@@ -10,14 +10,14 @@
 //
 // NO HARDCODING (Principle 25, re-affirmed 2026-11-23 — the rule
 // covers all of Gavin's systems, not just the game): adding a plan
-// past Monthly is ONE ROW here — no code change anywhere. The weekly
+// past the 4-Week Membership is ONE ROW here — no code change anywhere. The weekly
 // deal resolver, the post-purchase nudge check, and the sequence
 // buyer checks all read this file. Nothing else in the newsletter
 // code names a rung, a price, or a deal.
 //
 // A rung is pitched to the reader exactly one rung below it, so each
-// rung's deal line is written for that reader ("You finished
-// Starter..." on the Self-Study rung, and so on). The top rung has no
+// rung's deal line is written for that reader (the Flagship rung is
+// written for a Starter buyer, and so on). The top rung has no
 // next rung — a buyer who owns everything gets the referral ask
 // instead of a pitch, and so does a buyer of a product we don't
 // recognise (an unknown product must never cause a pitch DOWN the
@@ -46,13 +46,13 @@ export interface LadderRung {
   /** Extra slugs that count as the same rung (the monthly tiers). */
   productAliases?: string[];
   name: string;
-  /** Price as shown in a deal button, e.g. "$37", "$97/mo". */
+  /** Price as shown in a deal button, e.g. "$37", "$97 per 4 weeks". */
   priceLabel: string;
   /**
    * Price in cents for the revenue math (analytics, 2026-11-24).
-   * One-time price for Starter / Self-Study / Flagship; for Monthly
-   * it is the first month's payment — a monthly buyer pays this once
-   * inside the first 30 days. The Flagship rung is waitlist-only
+   * One-time price for Starter / Flagship; for the 4-Week Membership
+   * it is the first cycle's payment — a member pays this once inside
+   * the first 28 days. The Flagship rung is waitlist-only
    * today (no Stripe product), so no flagship rows exist yet; the
    * figure is the real one-time price for when it opens.
    */
@@ -91,21 +91,10 @@ export const LADDER: LadderRung[] = [
     url: `${SITE}/starter`,
     dealLabel: "Start the Starter plan — $37",
     dealLine:
-      "The Starter plan is $37, one time, less than one session with me ($160). Four weeks, 12 sessions. Finish all 12, retest on Day 28, and if your numbers didn't improve, email me for a full $37 refund.",
+      "The Starter plan is $37, one time, less than one session with me ($160). Six weeks, 18 sessions. Finish all 18, retest on Day 42, and if your numbers didn't improve, email me for a full $37 refund.",
   },
   {
     rank: 2,
-    product: "self-study",
-    name: "Self-Study",
-    priceLabel: "$197",
-    priceCents: 19700,
-    url: `${SITE}/self-study`,
-    dealLabel: "Get the Self-Study plan — $197",
-    dealLine:
-      "You finished Starter. Self-Study is the full 6 weeks — the same sessions, on your own schedule, $197 once.",
-  },
-  {
-    rank: 3,
     product: "flagship",
     name: "Flagship",
     priceLabel: "$497",
@@ -128,17 +117,21 @@ export const LADDER: LadderRung[] = [
     dealLine: "Reserve your spot for FREE today.",
   },
   {
-    rank: 4,
+    rank: 3,
     product: "monthly-97",
     productAliases: ["monthly-147", "monthly-197"],
-    name: "Monthly",
-    priceLabel: "$97/mo",
+    name: "4-Week Membership",
+    priceLabel: "$97 per 4 weeks",
     priceCents: 9700,
     aliasPriceCents: { "monthly-147": 14700, "monthly-197": 19700 },
     url: `${SITE}/monthly`,
-    dealLabel: "Keep going with Monthly — $97/mo",
+    dealLabel: "Keep going with the 4-Week Membership — $97 per 4 weeks",
     dealLine:
-      "The 6 weeks got you strong. Monthly keeps you strong — a new training block every month, weekly group Q&A, and a coach in your corner. $97 a month.",
+      "The 6 weeks got you strong. Membership keeps you strong — the program, the Steady Letter weekly, your numbers retested every 3 cycles, the community, and one new focus every cycle. $97 per 4-week cycle.",
+    // Fix 1 (2026-11-30): the old line promised "a new training block
+    // every month, weekly group Q&A, and a coach in your corner" — all
+    // three superseded (no per-cycle block; no Q&A; no 1-to-1). The
+    // per-cycle delivery is the PROPOSED G23 definition, not decided.
   },
 ];
 
@@ -147,7 +140,7 @@ export const LADDER: LadderRung[] = [
 // is the approved post-purchase email 4 copy (Gavin 2026-11-23
 // ~14:32), reused word for word — no new copy invented here.
 export interface WeeklyDeal {
-  key: "starter-plan" | "self-study" | "flagship" | "monthly-97" | "referral";
+  key: "starter-plan" | "flagship" | "monthly-97" | "referral";
   label: string;
   url: string;
   line: string;
@@ -346,16 +339,14 @@ export const GRID_CONFIG: GridRow[] = [
  * The client state for a reader, derived from what they own (grid
  * doc §3.1 input 1 — the state is what they already own). The
  * weekly goes to subscribers, so a reader who owns nothing is state
- * 3 (email subscriber), not state 0/1. Self-Study (rank 2) has no
- * grid state of its own — it is a Starter-family buy, so it reads
- * as state 4 (Starter buyer). An unrecognised product reads as
+ * 3 (email subscriber), not state 0/1. An unrecognised product reads as
  * state 7 (owns everything) — the safe side is the referral ask,
  * never a pitch down.
  */
 export function stateForProducts(products: string[]): GridState {
   const owned = highestOwnedRank(products);
   if (owned >= TOP_RANK) return 7;
-  if (owned === 3) return 6;
+  if (owned === 2) return 6;
   if (owned >= 1) return 4;
   return 3;
 }

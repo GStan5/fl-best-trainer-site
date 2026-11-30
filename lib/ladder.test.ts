@@ -17,7 +17,6 @@ import {
 
 const KNOWN_PRODUCTS = [
   "starter-plan",
-  "self-study",
   "flagship",
   "monthly-97",
   "monthly-147",
@@ -48,10 +47,8 @@ test("primary + secondaries for each ownership state", () => {
     primary: expectStarter(),
     secondaries: [],
   });
-  assert.deepEqual(gridOptionsFor(["starter-plan"]).primary.key, "self-study");
+  assert.deepEqual(gridOptionsFor(["starter-plan"]).primary.key, "flagship");
   assert.deepEqual(gridOptionsFor(["starter-plan"]).secondaries, [REFERRAL_ASK]);
-  assert.deepEqual(gridOptionsFor(["self-study"]).primary.key, "flagship");
-  assert.deepEqual(gridOptionsFor(["self-study"]).secondaries, [REFERRAL_ASK]);
   assert.deepEqual(gridOptionsFor(["flagship"]).primary.key, "monthly-97");
   assert.deepEqual(gridOptionsFor(["flagship"]).secondaries, [REFERRAL_ASK]);
   assert.deepEqual(gridOptionsFor(["monthly-97"]).primary, REFERRAL_ASK);
@@ -62,9 +59,13 @@ test("primary + secondaries for each ownership state", () => {
   assert.deepEqual(gridOptionsFor(["unknown-product"]).secondaries, []);
   // Highest owned rung wins.
   assert.deepEqual(
-    gridOptionsFor(["starter-plan", "self-study"]).primary.key,
-    "flagship"
+    gridOptionsFor(["starter-plan", "flagship"]).primary.key,
+    "monthly-97"
   );
+  // A removed product reads as unrecognised: the safe side is the
+  // referral ask, never a pitch down the ladder.
+  assert.deepEqual(gridOptionsFor(["self-study"]).primary, REFERRAL_ASK);
+  assert.deepEqual(gridOptionsFor(["self-study"]).secondaries, []);
 });
 
 function expectStarter() {
@@ -97,7 +98,6 @@ test("secondaries never contradict the primary", () => {
 test("stateForProducts derives the grid state from what they own", () => {
   assert.equal(stateForProducts([]), 3);
   assert.equal(stateForProducts(["starter-plan"]), 4);
-  assert.equal(stateForProducts(["self-study"]), 4);
   assert.equal(stateForProducts(["flagship"]), 6);
   assert.equal(stateForProducts(["monthly-97"]), 7);
   assert.equal(stateForProducts(["monthly-147"]), 7);
