@@ -72,7 +72,6 @@ export default function Footer() {
   const footerLinks = {
     services: [
       { name: "In-Home Personal Training", href: "/training" },
-      { name: "Custom Workout Plans", href: "/plans" },
       { name: "Classes", href: "/classes" },
     ],
     company: [

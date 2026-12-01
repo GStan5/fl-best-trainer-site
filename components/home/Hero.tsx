@@ -239,13 +239,6 @@ export default function Hero({ nameBackgroundOpacity }: HeroProps) {
                 <FaArrowRight className="ml-2 opacity-70 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
               </Link>
               <Link
-                href="/plans"
-                className="group bg-white/10 hover:bg-white/20 px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg text-white text-sm sm:text-base font-medium border border-royal/30 transition-colors flex items-center justify-center sm:justify-start"
-              >
-                <span>Get Custom Plan</span>
-                <FaArrowRight className="ml-2 opacity-70 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
-              </Link>
-              <Link
                 href="/about"
                 className="bg-white/10 hover:bg-white/20 px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg text-white text-sm sm:text-base font-medium border border-white/20 transition-colors flex items-center justify-center sm:justify-start"
               >

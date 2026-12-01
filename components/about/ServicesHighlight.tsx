@@ -29,7 +29,7 @@ export default function ServicesHighlight() {
       title: "Custom Workout Plans",
       description:
         "Tailored workout programs designed specifically for your goals and preferences.",
-      link: "/plans",
+      link: "/training",
     },
     {
       icon: <FaAppleAlt className="w-7 h-7 text-royal" />,

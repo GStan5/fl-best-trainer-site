@@ -5,7 +5,6 @@ import { useSession, signOut } from "next-auth/react";
 import {
   FaBars,
   FaTimes,
-  FaDumbbell,
   FaPhone,
   FaHome,
   FaRunning,
@@ -110,13 +109,7 @@ export default function Header() {
       special: "popular",
     },
     {
-      name: "Online Programs",
-      path: "/plans",
-      icon: <FaDumbbell className="mr-1.5" />,
-      highlight: true,
-      special: "Remote",
-    },
-    { name: "Free Guide", path: "/start", icon: <FaBookOpen className="mr-1.5" /> },
+      name: "Free Guide", path: "/start", icon: <FaBookOpen className="mr-1.5" /> },
     { name: "Blog", path: "/blog", icon: <FaBlog className="mr-1.5" /> },
     { name: "About", path: "/about", icon: <FaUserAlt className="mr-1.5" /> },
   ];

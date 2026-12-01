@@ -33,7 +33,6 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     '/',
     '/about',
     '/training',
-    '/plans',
     '/blog',
     '/blog/start-here',
     ...postPages,
@@ -48,15 +47,6 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     '/starter',
     '/flagship',
     '/self-study',
-    // Niche focused plans (Phase 5): founding-list pages are public
-    // and indexable — they are demand tests, so search traffic is the
-    // point.
-    '/plans/back-pain',
-    '/plans/balance',
-    '/plans/bone-density',
-    '/plans/knee-friendly',
-    '/plans/chair-based',
-    '/plans/push-pull-legs'
   ];
 
   // Generate the XML sitemap with the pages data

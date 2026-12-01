@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FaPhone, FaCalendarAlt, FaDumbbell } from "react-icons/fa";
+import { FaPhone, FaCalendarAlt } from "react-icons/fa";
 
 export default function CTASection() {
   return (
@@ -31,14 +31,6 @@ export default function CTASection() {
           >
             <FaCalendarAlt className="mr-2" />
             Schedule Consultation
-          </Link>
-
-          <Link
-            href="/plans"
-            className="flex items-center px-8 py-3 bg-gradient-to-r from-royal to-royal-light text-white rounded-xl font-medium hover:from-royal-light hover:to-royal transition-all duration-300"
-          >
-            <FaDumbbell className="mr-2" />
-            Purchase Workout Plan
           </Link>
         </div>
       </div>
