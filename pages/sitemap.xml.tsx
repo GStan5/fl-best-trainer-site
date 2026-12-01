@@ -44,9 +44,6 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
     // /thank-you-starter and /form-check stay out: member-only /
     // post-purchase pages, noindexed on the pages themselves.
     '/start',
-    '/starter',
-    '/flagship',
-    '/self-study',
   ];
 
   // Generate the XML sitemap with the pages data

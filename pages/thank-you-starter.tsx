@@ -1,17 +1,17 @@
 import Head from "next/head";
 import Layout from "../components/shared/Layout";
 import SEO from "@/components/shared/SEO";
-import { FaCheckCircle, FaDownload, FaArrowRight } from "react-icons/fa";
+import { FaCheckCircle, FaDownload } from "react-icons/fa";
 
-// Independent for Life — starter purchase thank-you + flagship upsell
-// (Phase 2). Copy: PAGE_COPY.md PAGE 3, verbatim for the delivery half.
-// Documented adaptations: (1) the "Upgrade Me — $460" button links to
-// /flagship instead of a checkout, because flagship enrollment is
-// waitlist-only right now; the credit-honored line under it keeps the
-// offer honest. (2) Access model changed by Gavin 2026-10-08: no
-// emailed library passwords — buyers sign in on the site with a free
-// account (Google sign-in) when the library opens, so the body text
-// says exactly that instead of the old password line.
+// Independent for Life — starter purchase thank-you (Phase 2).
+// Copy: PAGE_COPY.md PAGE 3, verbatim for the delivery half.
+// Documented adaptations: (1) Access model changed by Gavin
+// 2026-10-08: no emailed library passwords — buyers sign in on the
+// site with a free account (Google sign-in) when the library opens,
+// so the body text says exactly that instead of the old password
+// line. (2) 2026-12-01: the flagship upsell section was removed when
+// /flagship came off the live site — its only action was the
+// /flagship link.
 
 export default function ThankYouStarterPage() {
   return (
@@ -50,56 +50,6 @@ export default function ThankYouStarterPage() {
               <FaDownload className="mr-3" />
               Download My Plan
             </a>
-          </div>
-        </div>
-      </section>
-
-      {/* Upsell */}
-      <section className="py-14 bg-[#0A0A0A]">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl mx-auto">
-            <div className="bg-gradient-to-b from-navy to-[#0A0A0A] border border-royal/40 rounded-2xl p-8 shadow-xl shadow-black/50">
-              <h2 className="font-heading text-3xl md:text-4xl font-bold text-white mb-5 text-center">
-                Want the full 6-week coached program instead?
-              </h2>
-              <p className="text-white/80 text-lg leading-relaxed mb-8 max-w-2xl mx-auto">
-                The Starter Plan builds your foundation. The 6-Week Strength
-                Foundations program is the next level — the same system, with a
-                coach in your corner: weekly form checks, text access to
-                Gavin, and a guarantee on three concrete abilities (5
-                unassisted chair stands, a 20-lb carry, a 30-second
-                single-leg stand).
-              </p>
-              <p className="text-white/90 text-lg text-center mb-8">
-                Your $37 comes off today:{" "}
-                <span className="text-white/60 line-through">$497</span>{" "}
-                <span className="text-royal font-heading text-3xl font-bold align-middle">
-                  $460
-                </span>{" "}
-                on this page only.
-              </p>
-              <div className="text-center">
-                <a
-                  href="/flagship"
-                  className="inline-flex items-center justify-center bg-royal hover:bg-royal-dark text-white font-heading font-bold text-lg py-4 px-10 rounded-xl transition min-h-[56px]"
-                >
-                  Upgrade Me — $460 (was $497)
-                </a>
-                <p className="text-white/60 text-sm mt-4 max-w-xl mx-auto leading-relaxed">
-                  Founding cohort enrollment isn't open yet — join the waitlist
-                  and your $37 credit is honored when it opens.
-                </p>
-                <p className="mt-8">
-                  <a
-                    href="/downloads/independent-for-life-starter-plan.pdf"
-                    className="text-royal-light underline text-base inline-flex items-center"
-                  >
-                    No thanks, take me to my plan
-                    <FaArrowRight className="ml-2" />
-                  </a>
-                </p>
-              </div>
-            </div>
           </div>
         </div>
       </section>
