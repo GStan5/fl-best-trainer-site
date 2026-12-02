@@ -54,7 +54,7 @@ export default function Blog({ posts }) {
         description="Expert fitness advice, workout tips, and training strategies from Southwest Florida's premier personal trainer. Learn about nutrition, exercise, and wellness."
         keywords="fitness blog, workout tips, personal training advice, Southwest Florida fitness, nutrition tips, strength training, wellness advice, exercise guides"
         url="/blog"
-        ogImage="/images/blog-header.jpg"
+        ogImage="/images/blog-og.jpg"
         schema={schema}
         isArticle={false} // This is a blog index, not a single article
       />

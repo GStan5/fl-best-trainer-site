@@ -32,7 +32,6 @@ Your doctor already told you what to do. The question is just how you start doin
 
 **Start safe, at home.** My free 7-day guide walks you through the fundamentals the right way: slow, controlled, 10 minutes a day, with just a chair, a wall, and water bottles. [Get the free guide →](/start)
 `,
-  image: "/images/brandphoto16.jpg",
   date: "November 15, 2026",
   readTime: "3 min read",
   featured: false,

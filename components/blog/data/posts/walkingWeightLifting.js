@@ -20,9 +20,8 @@ That's how you stay strong enough to keep doing what you want to do.
 
 ---
 
-**Start lifting the right way.** Want to start lifting and do it right? My Starter program is $37. Form first, slow and controlled. [Start the Starter program →](/start)
+**Start lifting the right way.** Get the free 7-day guide. Form first, slow and controlled. [Get the free guide →](/start)
 `,
-  image: "/images/brandphoto17.jpg",
   date: "November 20, 2026",
   readTime: "2 min read",
   featured: false,

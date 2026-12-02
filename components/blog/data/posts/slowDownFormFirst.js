@@ -42,7 +42,6 @@ Strength after 50 isn't built by finishing the workout faster. It's built rep by
 
 **Start with form, not weight.** My free 7-day starter guide teaches you the fundamentals the right way — 10 minutes a day, just a chair, a wall, and water bottles. [Get the free guide →](/start)
 `,
-  image: "/images/brandphoto13.jpg",
   date: "November 12, 2026",
   readTime: "4 min read",
   featured: false,

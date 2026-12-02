@@ -12,57 +12,16 @@ const TOPICS = [
     blurb:
       "New to lifting, or coming back after years off. Start here.",
     ids: [
-      "strength-training-after-50",
+      "too-late-to-start",
       "slow-down-form-first-after-50",
       "osteoporosis-weight-lifting",
       "walking-weight-lifting",
-      "fitness-as-a-lifestyle-over-40",
-      "5-essential-training-tips-for-beginners",
     ],
   },
   {
     title: "Form and the exercises",
     blurb: "How to move right, and the exercises Gavin leans on most.",
-    ids: [
-      "importance-of-proper-form-over-40",
-      "farmer-carries-every-class",
-      "farmer-carries-benefits",
-      "push-pull-legs-workout-routine",
-      "best-core-exercises-over-40",
-      "best-3-daily-exercises",
-    ],
-  },
-  {
-    title: "Joints, pain and recovery",
-    blurb: "Sore knees, stiff backs, and how to train around them.",
-    ids: [
-      "recovery-techniques-for-active-aging",
-      "science-of-training-after-40",
-    ],
-  },
-  {
-    title: "Mindset and staying with it",
-    blurb: "The hard part is rarely the exercise. It is showing up.",
-    ids: [
-      "overcoming-mental-obstacles-fitness-journey",
-      "mindset-barriers-in-home-training-benefits",
-      "mental-health-benefits-of-exercise",
-      "mental-benefits-workout-consistency",
-    ],
-  },
-  {
-    title: "Food and lifestyle",
-    blurb: "Eating well and living well around the training.",
-    ids: [
-      "understanding-macronutrients",
-      "healthy-fulfilling-lifestyle-balance",
-      "wellness-lifestyle-balance-sarasota",
-    ],
-  },
-  {
-    title: "Training at home and gear",
-    blurb: "In-home training, and the gear worth having at home.",
-    ids: ["in-home-training-vs-public-gym", "beyond-power-voltra-1-review"],
+    ids: ["farmer-carries-every-class"],
   },
 ];
 
@@ -71,10 +30,10 @@ export default function BlogStartHere({ groups, ungrouped }) {
     <Layout>
       <SEO
         title="Start Here | FL Best Trainer Blog"
-        description="New to the FL Best Trainer blog? Find the right post for where you are: starting after 50, form and exercises, joints and recovery, mindset, food, or training at home."
+        description="New to the FL Best Trainer blog? Start with plain answers on starting after 50, form, walking, bone health, and farmer carries."
         keywords="strength training after 50, beginner workout, form, osteoporosis exercise, balance, in-home training"
         url="/blog/start-here"
-        ogImage="/images/blog-header.jpg"
+        ogImage="/images/blog-og.jpg"
         isArticle={false}
       />
 
