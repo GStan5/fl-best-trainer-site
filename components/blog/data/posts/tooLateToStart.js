@@ -1,28 +1,26 @@
 export const tooLateToStart = {
   id: "too-late-to-start",
-  title: "Too late to start?",
+  title: "Can I start lifting weights in my 70s?",
   category: "Training",
   series: "The Daily Rep",
   excerpt:
-    "No, it's not too late. Clients in their 70s make noticeable progress in 2 to 3 months, but only when they're consistent.",
+    "Yes. Clients in their 70s make noticeable progress in two to three months, but only when they're consistent.",
   content: `
-# Too late to start?
+# Can I start lifting weights in my 70s?
 
-No, it's not too late.
+Yes. I've had a lot of clients in their 70s start working out with me, and they make noticeable progress fast.
 
-I've had a lot of clients in their 70s start working out with me. And they make noticeable progress fast. 2 to 3 months in they're stronger and normal day to day stuff is easier. Carrying groceries. More energy. Better balance. Stronger grip.
+Two to three months in they're stronger and normal day to day stuff is easier, like carrying groceries.
 
-But only when they're consistent. That's why we made Independent for Life. To keep people consistent and honest and motivated to keep working out 3 days a week. So they actually get to their goals.
+But only when they're consistent. That's the whole thing. Showing up three days a week, staying honest and motivated to keep working out, is what gets them to their goals. Starting and stopping doesn't.
 
-70 isn't too late to start. It's just a good time to start.
-
-Want to start the right way? Get the free 7-day guide. It'll show you how to lift safe at home with barely any equipment.
+70 isn't too late to start.
 
 ---
 
-**Start the right way.** Get the free 7-day guide. It'll show you how to lift safe at home with barely any equipment. [Get the free guide →](/start)
+[Get the free 7-day guide →](/start)
 `,
   date: "November 30, 2026",
-  readTime: "2 min read",
+  readTime: "1 min read",
   featured: false,
 };

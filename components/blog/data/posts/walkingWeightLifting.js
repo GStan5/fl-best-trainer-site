@@ -1,28 +1,30 @@
 export const walkingWeightLifting = {
   id: "walking-weight-lifting",
-  title: "Walking Is Great. But It's Not Enough on Its Own.",
+  title: "Is walking enough exercise after 50?",
   category: "Training",
   series: "The Daily Rep",
   excerpt:
-    "Walking is good for you. But to get the real benefits, it needs weight lifting alongside it.",
+    "No. Walking is good for you, but by itself it's not enough. You still need to lift.",
   content: `
-# Walking Is Great. But It's Not Enough on Its Own.
+# Is walking enough exercise after 50?
 
-Walking is good for you. Gets you moving, gets you outside. If you walk every day, you're doing better than most people.
+No. Walking is good for you, but by itself it's not enough.
 
-But walking doesn't make you stronger. It doesn't build muscle and it doesn't load your bones. And it won't do much for your balance when you trip.
+Walking gets you moving and gets you outside. If you walk every day, you're doing better than most people. Keep doing it.
+
+But walking doesn't make you stronger or load your bones, and it won't do much for your balance when you trip.
 
 After 50, you lose muscle every year. Walking doesn't stop that. Lifting does.
 
-So walk every day, lift two or three times a week. Start light, form first, slow movements. Add a little weight when you're ready. You don't have to lift heavy. You just have to lift.
+So walk every day and lift two or three times a week. Start light. Form first, slow movements. Add a little weight when you're ready. That's how you stay strong enough to keep doing what you want to do.
 
-That's how you stay strong enough to keep doing what you want to do.
+Stop and get checked if you have sharp pain, swelling, locking, giving way, dizziness, chest pain, or unusual shortness of breath.
 
 ---
 
-**Start lifting the right way.** Get the free 7-day guide. Form first, slow and controlled. [Get the free guide →](/start)
+[Get the free 7-day guide →](/start)
 `,
   date: "November 20, 2026",
-  readTime: "2 min read",
+  readTime: "1 min read",
   featured: false,
 };

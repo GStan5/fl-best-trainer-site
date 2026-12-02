@@ -12,6 +12,7 @@ const TOPICS = [
     blurb:
       "New to lifting, or coming back after years off. Start here.",
     ids: [
+      "how-many-days-a-week-lift-weights-over-50",
       "too-late-to-start",
       "slow-down-form-first-after-50",
       "osteoporosis-weight-lifting",
