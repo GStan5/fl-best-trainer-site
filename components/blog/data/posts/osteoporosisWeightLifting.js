@@ -26,5 +26,7 @@ This is general information, not medical advice for your situation. If you have 
 `,
   date: "November 15, 2026",
   readTime: "1 min read",
+  cluster: "safety_permission",
+  related: ["too-late-to-start", "walking-weight-lifting", "farmer-carries-every-class"],
   featured: false,
 };

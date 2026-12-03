@@ -15,6 +15,7 @@ import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import BlogImage from "./BlogImage"; // Import the BlogImage component
+import { getRelatedPosts } from "./data/blogPosts";
 import Head from "next/head";
 import { useEffect, useState } from "react";
 
@@ -268,6 +269,37 @@ export default function BlogPostView({
                 </div>
               )}
             </div>
+
+            {/* Related posts — internal links to sibling questions
+                (traffic system 2026-12-03). Rendered outside the
+                approved body; body/CTA/boundary wording untouched. */}
+            {getRelatedPosts(selectedPost).length > 0 && (
+              <nav aria-label="Related posts" className="mt-10">
+                <h2 className="text-xl font-bold mb-3 text-white/90">
+                  Keep reading
+                </h2>
+                <ul className="space-y-2">
+                  {getRelatedPosts(selectedPost).map((related) => (
+                    <li key={related.id}>
+                      <a
+                        href={`/blog/${related.id}`}
+                        className="text-royal-light hover:text-royal hover:underline"
+                      >
+                        {related.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3">
+                  <a
+                    href="/blog/start-here"
+                    className="text-royal-light hover:text-royal hover:underline"
+                  >
+                    Start here: questions in order
+                  </a>
+                </p>
+              </nav>
+            )}
 
             {/* Social sharing buttons */}
             <div className="flex space-x-4 my-6">

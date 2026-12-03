@@ -24,5 +24,7 @@ When the grocery trip starts feeling easy, that's your training working.
 `,
   date: "November 13, 2026",
   readTime: "1 min read",
+  cluster: "independence_problem",
+  related: ["slow-down-form-first-after-50", "walking-weight-lifting", "osteoporosis-weight-lifting"],
   featured: false,
 };

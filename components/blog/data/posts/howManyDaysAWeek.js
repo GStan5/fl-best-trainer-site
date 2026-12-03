@@ -26,5 +26,7 @@ Stop and get checked if you have sharp pain, swelling, locking, giving way, dizz
 `,
   date: "December 2, 2026",
   readTime: "1 min read",
+  cluster: "dose",
+  related: ["never-lifted-weights-where-to-start", "slow-down-form-first-after-50", "walking-weight-lifting"],
   featured: false,
 };

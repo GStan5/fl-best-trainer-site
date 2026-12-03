@@ -22,5 +22,7 @@ But only when they're consistent. That's the whole thing. Showing up three days 
 `,
   date: "November 30, 2026",
   readTime: "1 min read",
+  cluster: "starting_point",
+  related: ["never-lifted-weights-where-to-start", "osteoporosis-weight-lifting", "walking-weight-lifting"],
   featured: false,
 };
