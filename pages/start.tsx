@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import Layout from "../components/shared/Layout";
 import SEO from "@/components/shared/SEO";
 import { FaCheckCircle, FaDownload, FaEnvelope } from "react-icons/fa";
+import { START_ANGLE_TAGS, deriveCoreFourCell } from "../lib/angleTags";
 
 // Independent for Life — free 7-day guide opt-in (Phase 1).
 // Copy: PAGE_COPY.md PAGE 1, verbatim.
@@ -59,6 +60,17 @@ export default function StartPage() {
           utm_source: attribution.utm_source || undefined,
           utm_medium: attribution.utm_medium || undefined,
           utm_campaign: attribution.utm_campaign || undefined,
+          // What-Who-When angle tags (lib/angleTags.ts): which
+          // headline/angle this lead saw, and the Core Four cell
+          // their attribution derives to (omitted when unknown —
+          // the API stores null, never a faked cell).
+          headline_variant_id: START_ANGLE_TAGS.headline_variant_id,
+          angle_tag: START_ANGLE_TAGS.angle_tag,
+          core_four_cell:
+            deriveCoreFourCell({
+              postId: attribution.postId,
+              utm_source: attribution.utm_source,
+            }) || undefined,
         }),
       });
       const data = await res.json().catch(() => ({}));
