@@ -42,6 +42,7 @@ export type CoreFourCell = (typeof CORE_FOUR_CELLS)[number];
 const UTM_SOURCE_TO_CORE_FOUR_CELL: Record<string, CoreFourCell> = {
   partner: "cold_1_to_1",
   search: "cold_1_to_many",
+  google: "cold_1_to_many",
   blog: "cold_1_to_many",
   email: "warm_1_to_many",
   referral: "warm_1_to_1",

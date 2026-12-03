@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { FaTimes, FaDownload, FaEnvelope } from "react-icons/fa";
+import { trackGuideDownload } from "../lib/measurementClient";
 
 // Independent for Life — polite free-guide popup (Phase 4, Gavin's spec
 // 2026-10-08). Behavior, exactly as specified:
@@ -127,6 +128,7 @@ export default function GuidePopup() {
           </p>
           <a
             href="/downloads/independent-for-life-guide.pdf"
+            onClick={() => trackGuideDownload("guide_popup")}
             className="inline-flex items-center justify-center bg-royal hover:bg-royal-dark text-white font-heading font-bold text-base py-3 px-6 rounded-xl transition min-h-[52px] w-full mb-3"
           >
             <FaDownload className="mr-2" />

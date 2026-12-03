@@ -60,6 +60,10 @@ export async function ensureProgramTables(sql: SqlTag): Promise<void> {
   await sql`ALTER TABLE leads ADD COLUMN IF NOT EXISTS utm_source text`;
   await sql`ALTER TABLE leads ADD COLUMN IF NOT EXISTS utm_medium text`;
   await sql`ALTER TABLE leads ADD COLUMN IF NOT EXISTS utm_campaign text`;
+  // Angle tags (2026-12-03 — same columns as guide-signup saveLead).
+  await sql`ALTER TABLE leads ADD COLUMN IF NOT EXISTS headline_variant text`;
+  await sql`ALTER TABLE leads ADD COLUMN IF NOT EXISTS angle_tag text`;
+  await sql`ALTER TABLE leads ADD COLUMN IF NOT EXISTS core_four_cell text`;
   await sql`
     CREATE TABLE IF NOT EXISTS events (
       id serial primary key,
@@ -68,6 +72,15 @@ export async function ensureProgramTables(sql: SqlTag): Promise<void> {
       created_at timestamptz default now()
     )
   `;
+  // Measurement tags (2026-12-03, lib/measurement.ts): additive only —
+  // existing event rows keep null tags (unknown), nothing is rewritten.
+  await sql`ALTER TABLE events ADD COLUMN IF NOT EXISTS source text`;
+  await sql`ALTER TABLE events ADD COLUMN IF NOT EXISTS angle_tag text`;
+  await sql`ALTER TABLE events ADD COLUMN IF NOT EXISTS headline_variant text`;
+  await sql`ALTER TABLE events ADD COLUMN IF NOT EXISTS core_four_cell text`;
+  await sql`ALTER TABLE events ADD COLUMN IF NOT EXISTS post_id text`;
+  await sql`ALTER TABLE events ADD COLUMN IF NOT EXISTS utm_source text`;
+  await sql`ALTER TABLE events ADD COLUMN IF NOT EXISTS surface text`;
   await sql`
     CREATE TABLE IF NOT EXISTS form_checks (
       id serial primary key,

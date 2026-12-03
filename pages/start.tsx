@@ -4,6 +4,7 @@ import Layout from "../components/shared/Layout";
 import SEO from "@/components/shared/SEO";
 import { FaCheckCircle, FaDownload, FaEnvelope } from "react-icons/fa";
 import { START_ANGLE_TAGS, deriveCoreFourCell } from "../lib/angleTags";
+import { trackGuideDownload } from "../lib/measurementClient";
 
 // Independent for Life — free 7-day guide opt-in (Phase 1).
 // Copy: PAGE_COPY.md PAGE 1, verbatim.
@@ -153,6 +154,15 @@ export default function StartPage() {
                   </p>
                   <a
                     href="/downloads/independent-for-life-guide.pdf"
+                    onClick={() =>
+                      trackGuideDownload("start_success", {
+                        postId: attribution.postId || undefined,
+                        utm_source: attribution.utm_source || undefined,
+                        angle_tag: START_ANGLE_TAGS.angle_tag,
+                        headline_variant_id:
+                          START_ANGLE_TAGS.headline_variant_id,
+                      })
+                    }
                     className="inline-flex items-center justify-center bg-royal hover:bg-royal-dark text-white font-heading font-bold text-lg py-4 px-8 rounded-xl transition min-h-[56px]"
                   >
                     <FaDownload className="mr-3" />

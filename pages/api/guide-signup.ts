@@ -13,6 +13,7 @@ import {
   normalizeHeadlineVariant,
   normalizeAngleTag,
   normalizeCoreFourCell,
+  deriveCoreFourCell,
 } from "../../lib/angleTags";
 import { getPostById } from "../../utils/markdown";
 
@@ -267,19 +268,25 @@ export default async function handler(
   // reader (?from= on the /start link, added by the blog post view)
   // and the UTM channel (ad URLs carry utm_source=facebook /
   // instagram / google). Validated, never trusted raw.
+  const postId = normalizePostId(req.body?.postId);
+  const utmSource = normalizeUtm(req.body?.utm_source);
   const attribution = {
-    postId: normalizePostId(req.body?.postId),
-    utmSource: normalizeUtm(req.body?.utm_source),
+    postId,
+    utmSource,
     utmMedium: normalizeUtm(req.body?.utm_medium),
     utmCampaign: normalizeUtm(req.body?.utm_campaign),
     // What-Who-When angle tags (2026-12-03): allowlist-validated
     // against lib/angleTags.ts — off-list values store as null,
-    // never rejected and never trusted raw.
+    // never rejected and never trusted raw. The Core Four cell is
+    // derived server-side from validated attribution; an allowlisted
+    // client cell is only a fallback, unknown stays null.
     headlineVariant: normalizeHeadlineVariant(
       req.body?.headline_variant_id ?? req.body?.headline_variant
     ),
     angleTag: normalizeAngleTag(req.body?.angle_tag),
-    coreFourCell: normalizeCoreFourCell(req.body?.core_four_cell),
+    coreFourCell:
+      deriveCoreFourCell({ postId, utm_source: utmSource }) ??
+      normalizeCoreFourCell(req.body?.core_four_cell),
   };
 
   if (!firstName || !email || !isValidEmail(email)) {

@@ -4,6 +4,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/router";
 import Layout from "../../components/Layout";
 import AdminNav from "../../components/admin/AdminNav";
+import MeasurementDenominators from "../../components/admin/MeasurementDenominators";
 import { PROGRAMS } from "../../lib/programs";
 import {
   FaDownload,
@@ -1362,6 +1363,8 @@ export default function AdminOnlinePage() {
               <p className="text-white/70 text-sm mt-3">{spendMsg}</p>
             )}
           </section>
+
+          <MeasurementDenominators />
 
           <div className="grid gap-6 lg:grid-cols-3 items-start">
             {/* Funnel */}
