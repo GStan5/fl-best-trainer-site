@@ -9,6 +9,11 @@ import {
   type SqlTag,
 } from "../../lib/newsletter";
 import { NEWSLETTER_SEND_GATE_ON } from "../../lib/ladder";
+import {
+  normalizeHeadlineVariant,
+  normalizeAngleTag,
+  normalizeCoreFourCell,
+} from "../../lib/angleTags";
 import { getPostById } from "../../utils/markdown";
 
 // NOTE: lib/database is imported lazily inside saveLead, not at the top
@@ -71,6 +76,9 @@ async function saveLead(
     utmSource?: string | null;
     utmMedium?: string | null;
     utmCampaign?: string | null;
+    headlineVariant?: string | null;
+    angleTag?: string | null;
+    coreFourCell?: string | null;
   }
 ): Promise<void> {
   if (!process.env.DATABASE_URL) {
@@ -99,9 +107,14 @@ async function saveLead(
     await sql`ALTER TABLE leads ADD COLUMN IF NOT EXISTS utm_source text`;
     await sql`ALTER TABLE leads ADD COLUMN IF NOT EXISTS utm_medium text`;
     await sql`ALTER TABLE leads ADD COLUMN IF NOT EXISTS utm_campaign text`;
+    // What-Who-When angle tags (2026-12-03, lib/angleTags.ts): same
+    // additive shape — existing rows keep null, nothing is rewritten.
+    await sql`ALTER TABLE leads ADD COLUMN IF NOT EXISTS headline_variant text`;
+    await sql`ALTER TABLE leads ADD COLUMN IF NOT EXISTS angle_tag text`;
+    await sql`ALTER TABLE leads ADD COLUMN IF NOT EXISTS core_four_cell text`;
     await sql`
-      INSERT INTO leads (first_name, email, source, post_id, utm_source, utm_medium, utm_campaign)
-      VALUES (${firstName}, ${email}, ${source}, ${attribution?.postId ?? null}, ${attribution?.utmSource ?? null}, ${attribution?.utmMedium ?? null}, ${attribution?.utmCampaign ?? null})
+      INSERT INTO leads (first_name, email, source, post_id, utm_source, utm_medium, utm_campaign, headline_variant, angle_tag, core_four_cell)
+      VALUES (${firstName}, ${email}, ${source}, ${attribution?.postId ?? null}, ${attribution?.utmSource ?? null}, ${attribution?.utmMedium ?? null}, ${attribution?.utmCampaign ?? null}, ${attribution?.headlineVariant ?? null}, ${attribution?.angleTag ?? null}, ${attribution?.coreFourCell ?? null})
     `;
   } catch (err) {
     console.error("[guide-signup] Lead save failed (continuing):", err);
@@ -259,6 +272,14 @@ export default async function handler(
     utmSource: normalizeUtm(req.body?.utm_source),
     utmMedium: normalizeUtm(req.body?.utm_medium),
     utmCampaign: normalizeUtm(req.body?.utm_campaign),
+    // What-Who-When angle tags (2026-12-03): allowlist-validated
+    // against lib/angleTags.ts — off-list values store as null,
+    // never rejected and never trusted raw.
+    headlineVariant: normalizeHeadlineVariant(
+      req.body?.headline_variant_id ?? req.body?.headline_variant
+    ),
+    angleTag: normalizeAngleTag(req.body?.angle_tag),
+    coreFourCell: normalizeCoreFourCell(req.body?.core_four_cell),
   };
 
   if (!firstName || !email || !isValidEmail(email)) {
