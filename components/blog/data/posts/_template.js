@@ -29,5 +29,9 @@ Code block example
   image: "https://image-url.com",
   date: "Month Day, Year",
   readTime: "X min read",
+  cluster: "starting_point", // blog-system cluster (search-depth automation)
+  // 2-3 sibling post ids for internal linking (see getRelatedPosts);
+  // omit and the fallback picks same-category posts automatically.
+  related: [],
   featured: false,
 };

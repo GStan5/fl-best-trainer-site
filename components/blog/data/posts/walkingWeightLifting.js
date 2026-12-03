@@ -26,5 +26,7 @@ Stop and get checked if you have sharp pain, swelling, locking, giving way, dizz
 `,
   date: "November 20, 2026",
   readTime: "1 min read",
+  cluster: "dose",
+  related: ["how-many-days-a-week-lift-weights-over-50", "farmer-carries-every-class", "too-late-to-start"],
   featured: false,
 };
