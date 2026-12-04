@@ -145,6 +145,8 @@ export const PROFILE_1 = Object.freeze({
         { id: "blank-not-zero", label: "Unknown data stays blank, never faked zero", weight: 3 },
         { id: "evidence-dates", label: "Claims carry evidence dates", weight: 2 },
         { id: "attribution", label: "Source attribution survives to purchase", weight: 2 },
+        { id: "level-and-rate", label: "Level, rate of change, sample size, and window reported against the named bar", weight: 2 },
+        { id: "single-dot", label: "One observation is a hypothesis, never a verdict; safety/legal dot stops the slice", weight: 2 },
       ]},
       { id: "capacity-queue", ready_threshold: 70, minimum_completeness: 0.75, checks: [
         { id: "owner-role", label: "Human work names an owner role", weight: 2 },
@@ -181,6 +183,18 @@ export const PROFILE_1 = Object.freeze({
         { id: "continue-threshold", label: "Continue and scale threshold named", weight: 2 },
         { id: "review-date", label: "Review date set when the work starts", weight: 2 },
         { id: "sunk-cost-rule", label: "Sunk cost does not count in the decision", weight: 1 },
+      ]},
+      { id: "decision-quality", ready_threshold: 80, minimum_completeness: 1, checks: [
+        { id: "upside-downside", label: "Upside, downside, rough probability, and reversibility stated", weight: 3 },
+        { id: "ruin-test", label: "No plausible ruin outcome at any probability; downside capped first", weight: 3 },
+        { id: "information-value", label: "Extra research names the decision it could change and the cost of delay", weight: 2 },
+        { id: "consequences", label: "First, second, and third order consequences named with owners", weight: 2 },
+      ]},
+      { id: "governance-continuity", ready_threshold: 70, minimum_completeness: 0.75, checks: [
+        { id: "independent-checker", label: "Checker is never the builder and has no conflict rewarding a pass", weight: 3 },
+        { id: "assessor-criteria", label: "Checker is competent and inspects evidence, not summaries", weight: 2 },
+        { id: "rubber-stamp-audit", label: "Gate approvals sampled and re-checked; a gate that never fails is investigated", weight: 2 },
+        { id: "continuity-path", label: "Named second party can pause, export, or continue from config and export", weight: 2 },
       ]},
     ],
   },
@@ -474,5 +488,19 @@ export const PROFILE_1 = Object.freeze({
     "p2-funnel-build-checklist": { maturity: "designed", applicability: "launch-required", owner_module: "funnel build order and self-audit (preview)", evidence_date: "2026-12-03", acceptance_test: "ordered funnel architecture audited entry to purchase, visual gate passes", touches_frontend: true },
     "p4-weekly-planning-hour": { maturity: "designed", applicability: "launch-required", owner_module: "weekly planning hour: look back, look forward, prioritize, block week", evidence_date: "2026-12-03", acceptance_test: "weekly hour held and week blocked; capacity cap recorded by owner" },
     "p4-pay-increase-process": { maturity: "absent", applicability: "parked-until-trigger", trigger: "first employees", minimum_stage: "growth" },
+    // Full-content additions (2026-12-03): explicit state, honest
+    // maturity. Decision rules usable now are absent/launch-required,
+    // never designed on opinion.
+    "p1-order-of-importance-diagnostic": { maturity: "absent", applicability: "launch-required", owner_module: "offer review record (preview)", evidence_date: "2026-12-03", acceptance_test: "every offer review records market, offer, persuasion ratings and fixes highest-order weak layer first" },
+    "p1-sales-to-fulfillment-continuum": { maturity: "absent", applicability: "launch-required", owner_module: "offer obstacle record (preview)", evidence_date: "2026-12-03", acceptance_test: "continuum position and create-monetize-friction sequence recorded per sellable offer" },
+    "p1-desire-and-supply-rationing": { maturity: "absent", applicability: "parked-until-trigger", trigger: "live demand exceeds honest supply", needs_paying_customers: true, touches_frontend: true },
+    "p1-partner-bonus-stack": { maturity: "absent", applicability: "parked-until-trigger", trigger: "signed partner agreements with honest-value components", touches_frontend: true },
+    "p2-five-lead-stages": { maturity: "absent", applicability: "launch-required", owner_module: "lead stage definitions and denominators (preview)", evidence_date: "2026-12-03", acceptance_test: "stage entry, exit, and denominator defined per door; contacted only through permission channels" },
+    "p2-constraint-test-cycle": { maturity: "absent", applicability: "launch-required", owner_module: "weekly constraint test log (preview)", evidence_date: "2026-12-03", acceptance_test: "biggest drop-off named, one test per week per platform logged, four tries then next constraint" },
+    "p3-cac-calculation": { maturity: "absent", applicability: "parked-until-trigger", trigger: "first acquisition spend or paying customers", needs_paying_customers: true },
+    "p3-ltgp-calculation": { maturity: "absent", applicability: "parked-until-trigger", trigger: "first paying customers with gross-profit records", needs_paying_customers: true },
+    "p4-headhunting-higher-level-roles": { maturity: "absent", applicability: "parked-until-trigger", trigger: "funded senior role", minimum_stage: "growth" },
+    "p4-performance-management-and-culture-system": { maturity: "absent", applicability: "parked-until-trigger", trigger: "team scale with employees to manage", minimum_stage: "growth" },
+    "p4-marketing-compliance-checklist": { maturity: "absent", applicability: "launch-required", owner_module: "marketing compliance checklist and sign-off record (preview)", evidence_date: "2026-12-03", acceptance_test: "claims substantiated, checklist counsel-audited, platform versus regulatory risk split, sign-off recorded before deployment", touches_frontend: true },
   },
 });

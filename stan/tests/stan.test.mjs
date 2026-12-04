@@ -38,42 +38,46 @@ const STAN_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // the registry itself is generated, never copied from here.
 const EXPECTED = {
   1: [
-    "Market selection", "First-avatar selection", "Commodity differentiation",
-    "Value equation", "Premium pricing", "Three paths to growth",
-    "Thought process: divergent/convergent", "Problems-to-solutions build", "Grand Slam build",
-    "Delivery vehicles", "Trim and stack", "Scarcity",
-    "Urgency", "Bonuses", "Guarantees",
-    "Naming (MAGIC)", "Offer fatigue refresh",
+    "Market selection", "Order-of-importance diagnostic", "First-avatar selection",
+    "Commodity differentiation", "Value equation", "Premium pricing",
+    "Three paths to growth", "Thought process: divergent/convergent", "Problems-to-solutions build",
+    "Grand Slam build", "Sales-to-fulfillment continuum", "Delivery vehicles",
+    "Trim and stack", "Desire and supply rationing", "Scarcity",
+    "Urgency", "Bonuses", "Partner-bonus stack",
+    "Guarantees", "Naming (MAGIC)", "Offer fatigue refresh",
     "Business-vehicle selection", "Structural advantage scorecard", "Delivery cube",
   ],
   2: [
-    "Engaged leads", "Lead magnet types/delivery/creation/four-point test", "Core Four",
-    "Warm outreach", "ACA reply framework", "Post free content",
-    "Hook-Retain-Reward content unit", "Give-to-ask ratio", "Depth-then-width platform sequencing",
-    "Puddles-ponds-lakes-oceans expansion", "Cold outreach", "Big Fast Value",
-    "Paid ads What-Who-When / callout-value-CTA", "Paid ads LTGP:CAC math", "Paid ads track-lose-print phases",
-    "More-Better-New", "Rule of 100", "One-Page Plan",
-    "Lead getters: customers", "Lead getters: employees", "Internal Core Four",
-    "3Ds training", "Lead getters: agencies", "Lead getters: affiliates/partners",
-    "Whisper-Tease-Shout launch", "Referrals/goodwill", "Referral value and ask methods",
-    "Qualification diagnostic", "Open to Goal", "Levels",
-    "Brand association system", "Influence stack", "Lead nurture response system", "Presentation structure", "Funnel build checklist",
+    "Engaged leads", "Five lead stages", "Lead magnet types/delivery/creation/four-point test",
+    "Core Four", "Warm outreach", "ACA reply framework",
+    "Post free content", "Hook-Retain-Reward content unit", "Give-to-ask ratio",
+    "Depth-then-width platform sequencing", "Puddles-ponds-lakes-oceans expansion", "Cold outreach",
+    "Big Fast Value", "Paid ads What-Who-When / callout-value-CTA", "Paid ads LTGP:CAC math",
+    "Paid ads track-lose-print phases", "More-Better-New", "Constraint test cycle",
+    "Rule of 100", "One-Page Plan", "Lead getters: customers",
+    "Lead getters: employees", "Internal Core Four", "3Ds training",
+    "Lead getters: agencies", "Lead getters: affiliates/partners", "Whisper-Tease-Shout launch",
+    "Referrals/goodwill", "Referral value and ask methods", "Qualification diagnostic",
+    "Open to Goal", "Levels", "Brand association system",
+    "Influence stack", "Lead nurture response system", "Presentation structure",
+    "Funnel build checklist",
   ],
   3: [
     "Attraction stage", "Upsell stage", "Downsell stage",
     "Continuity stage", "Money model build order", "Value grid",
     "Advanced offer stacking", "30-day client-financed acquisition", "Three levers of client-financed acquisition",
-    "Levels of client-financed acquisition", "Payback period", "Crazy Eight",
-    "Premium promotions", "Free promotions", "Discount promotions",
-    "Decoy offer", "Giveaway", "Win-your-money-back",
-    "Buy X get Y free", "Pay less now or pay more later", "Free goodwill offer",
-    "Free presentations", "Freemium", "Free pick your price",
-    "Classic upsell", "Menu upsell", "Anchor upsell",
-    "Rollover upsell", "Free with alternate revenue stream", "Payment-plan downsell",
-    "Trial with penalty", "Feature downsell", "Continuity bonus",
-    "Continuity discount", "Waived-fee continuity", "Lifetime upgrades",
-    "Lifetime discounts", "Discount plus one-time fee", "Churn reducers",
-    "Price-raise process", "Fast-cash campaign",
+    "Levels of client-financed acquisition", "CAC calculation", "LTGP calculation",
+    "Payback period", "Crazy Eight", "Premium promotions",
+    "Free promotions", "Discount promotions", "Decoy offer",
+    "Giveaway", "Win-your-money-back", "Buy X get Y free",
+    "Pay less now or pay more later", "Free goodwill offer", "Free presentations",
+    "Freemium", "Free pick your price", "Classic upsell",
+    "Menu upsell", "Anchor upsell", "Rollover upsell",
+    "Free with alternate revenue stream", "Payment-plan downsell", "Trial with penalty",
+    "Feature downsell", "Continuity bonus", "Continuity discount",
+    "Waived-fee continuity", "Lifetime upgrades", "Lifetime discounts",
+    "Discount plus one-time fee", "Churn reducers", "Price-raise process",
+    "Fast-cash campaign",
   ],
   4: [
     "Constraint ladder and eight-function scan", "Stage 0 free-offer validation", "Stage 0 three objectives for a free offer",
@@ -90,22 +94,24 @@ const EXPECTED = {
     "Stage 5 service playbook and empowerment", "Stage 5 promotion trial", "Stage 5 termination process",
     "Stage 6 incremental improvement", "Stage 6 problems-vs-opportunities", "Stage 6 churn segmentation",
     "Stage 6 Five Ms activation", "Stage 6 feature pruning", "Stage 6 ad assembly",
-    "Stage 6 sales training cadence", "Stage 6 four-way fit interviews", "Stage 6 advanced compensation",
-    "Stage 7 triage into buckets", "Stage 7 second channel", "Stage 7 four Rs triggers",
-    "Stage 7 seven referral plays", "Stage 7 expense approval system", "Stage 7 ATS/HRIS selection",
-    "Stage 8 specialize dedicated teams", "Stage 8 improve-through-deletion matrix", "Stage 8 blended customer journey",
-    "Stage 8 brand-message standardization", "Stage 8 standardized selection", "Stage 9 big-bet portfolio quadrant",
-    "Stage 9 buy-vs-build decision", "Stage 9 brand-first blended measurement", "Stage 9 sale-ready preparation",
-    "Stage 9 workforce planning and RACI",
-    "First-customer proof sprint", "Sales team system", "Service standards and communication", "Investor valuation scorecard", "Owner wealth milestones", "Weekly planning hour", "Pay increase process",
+    "Stage 6 sales training cadence", "Stage 6 four-way fit interviews", "Headhunting higher-level roles",
+    "Stage 6 advanced compensation", "Stage 7 triage into buckets", "Stage 7 second channel",
+    "Stage 7 four Rs triggers", "Stage 7 seven referral plays", "Stage 7 expense approval system",
+    "Stage 7 ATS/HRIS selection", "Stage 8 specialize dedicated teams", "Stage 8 improve-through-deletion matrix",
+    "Stage 8 blended customer journey", "Stage 8 brand-message standardization", "Stage 8 standardized selection",
+    "Performance-management and culture system", "Stage 9 big-bet portfolio quadrant", "Stage 9 buy-vs-build decision",
+    "Stage 9 brand-first blended measurement", "Marketing compliance checklist", "Stage 9 sale-ready preparation",
+    "Stage 9 workforce planning and RACI", "First-customer proof sprint", "Sales team system",
+    "Service standards and communication", "Investor valuation scorecard", "Owner wealth milestones",
+    "Weekly planning hour", "Pay increase process",
   ],
 };
 
-test("164 framework definitions in exact plan order and phases", () => {
-  assert.equal(FRAMEWORKS.length, 164);
+test("175 framework definitions in exact plan order and phases", () => {
+  assert.equal(FRAMEWORKS.length, 175);
   assert.deepEqual(
     Object.fromEntries([1, 2, 3, 4].map((p) => [p, FRAMEWORKS.filter((f) => f.phase === p).length])),
-    { 1: 20, 2: 35, 3: 41, 4: 68 },
+    { 1: 24, 2: 37, 3: 43, 4: 71 },
   );
   for (const phase of [1, 2, 3, 4]) {
     assert.deepEqual(
@@ -118,14 +124,14 @@ test("164 framework definitions in exact plan order and phases", () => {
     assert.equal(framework.order, index + 1);
     assert.deepEqual(Object.keys(framework).sort(), ["id", "name", "order", "phase"]);
   });
-  assert.equal(new Set(FRAMEWORKS.map((f) => f.id)).size, 164, "ids unique");
+  assert.equal(new Set(FRAMEWORKS.map((f) => f.id)).size, 175, "ids unique");
 });
 
 test("registry generation is deterministic, thin, and matches committed output", () => {
   const first = generateRegistry(FRAMEWORKS, PROFILE_1);
   const second = generateRegistry(FRAMEWORKS, PROFILE_1);
   assert.equal(serializeRegistry(first), serializeRegistry(second));
-  assert.equal(first.length, 164);
+  assert.equal(first.length, 175);
   for (const entry of first) {
     assert.deepEqual(Object.keys(entry), [...REGISTRY_ENTRY_FIELDS], "thin: only registry fields");
     assert.deepEqual(validateRegistryEntry(entry), []);
@@ -145,17 +151,17 @@ test("launch-critical entries are wired; every framework has explicit state", ()
     assert.match(entry.evidence_date, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(entry.live_gate.length > 0);
   }
-  // No silent defaults: profile state covers all 164 explicitly, so
+  // No silent defaults: profile state covers all 175 explicitly, so
   // registry maturity/applicability match the plan rollup instead of
   // defaulting designed/parked/blocked rows to absent/post-launch.
-  assert.equal(Object.keys(PROFILE_1.framework_state).length, 164);
+  assert.equal(Object.keys(PROFILE_1.framework_state).length, 175);
   assert.equal(entries.filter((e) => e.maturity === "designed").length >= 50, true);
   assert.ok(entries.filter((e) => e.applicability === "blocked-by-rule").length >= 7);
   for (const e of entries.filter((x) => x.applicability === "parked-until-trigger" || x.applicability === "blocked-by-rule")) assert.ok(e.trigger, `${e.framework_id} trigger`);
   for (const e of entries.filter((x) => x.canonical_ref)) assert.ok(entries.some((y) => y.framework_id === e.canonical_ref), `${e.framework_id} canonical_ref`);
   assert.ok(entries.some((e) => e.touches_frontend), "visual gate rows flagged");
   assert.equal(entries.filter((e) => e.applicability === "parked-until-trigger").length >= 60, true);
-  assert.deepEqual(entries.map((e) => e.order), Array.from({ length: 164 }, (_, i) => i + 1));
+  assert.deepEqual(entries.map((e) => e.order), Array.from({ length: 175 }, (_, i) => i + 1));
   assert.throws(
     () => generateRegistry(FRAMEWORKS, { ...PROFILE_1, framework_state: { nope: { maturity: "absent", applicability: "post-launch" } } }),
     /unknown framework id/,
@@ -251,12 +257,20 @@ test("business context validates; proposals rank against business state", () => 
   negative.revenue_amount = -1;
   assert.ok(validateBusinessContext(negative).some((p) => p.includes("revenue_amount")));
 
+  const decisionFixture = {
+    upside: "first buyers", downside: "two weeks", probability: 0.5,
+    reversibility: "flag rollback", ruin_possible: false,
+    alternatives: ["build", "do-nothing"],
+    builder_role: "builder", checker_role: "independent-checker",
+    consequences: { first: "trial starts", second: "support load", third: "referral proof" },
+  };
   const base = {
     id: "slice",
     touches_frontend: false,
     minimum_stage: "development",
     requires_paying_customers: false,
     requires_live_surface: false,
+    decision: decisionFixture,
   };
   assert.equal(evaluateProposal(base, PROFILE_1.business_context).status, "pass");
   const laterStage = evaluateProposal(
@@ -274,6 +288,19 @@ test("business context validates; proposals rank against business state", () => 
     unknownCount,
   );
   assert.equal(unknownCustomers.status, "fail", "unknown count needs dated evidence");
+
+  const decision = decisionFixture;
+  assert.equal(evaluateProposal({ ...base, decision }, PROFILE_1.business_context).status, "pass");
+  const ruin = evaluateProposal(
+    { ...base, decision: { ...decision, ruin_possible: true, probability: 0.01 } },
+    PROFILE_1.business_context,
+  );
+  assert.equal(ruin.status, "fail", "ruin fails at any probability");
+  const noAlternative = evaluateProposal(
+    { ...base, decision: { ...decision, alternatives: ["build"] } },
+    PROFILE_1.business_context,
+  );
+  assert.equal(noAlternative.status, "fail", "do-nothing alternative required");
 });
 
 test("frontend visual gate: every screen size, looks-worse fails", () => {
@@ -293,6 +320,13 @@ test("frontend visual gate: every screen size, looks-worse fails", () => {
     minimum_stage: "development",
     requires_paying_customers: false,
     requires_live_surface: false,
+    decision: {
+      upside: "clearer page", downside: "one day", probability: 0.7,
+      reversibility: "flag rollback", ruin_possible: false,
+      alternatives: ["build", "do-nothing"],
+      builder_role: "builder", checker_role: "independent-checker",
+      consequences: { first: "readability", second: "support questions", third: "trust" },
+    },
     visual_evidence: evidence(),
   };
   assert.deepEqual(SCREEN_CLASSES, ["phone", "tablet", "desktop", "wide"]);
@@ -371,7 +405,7 @@ test("partner selection: type weights, negatives, unknown is not zero", () => {
 
 test("gap systems: stage deferral, readiness, unknown is not zero", () => {
   assert.deepEqual(validateGapSystemsConfig(PROFILE_1.gap_systems), []);
-  assert.equal(GAP_SYSTEMS.length, 10);
+  assert.equal(GAP_SYSTEMS.length, 12);
   const channel = PROFILE_1.gap_systems.systems.find((s) => s.id === "channel-selection");
   const allKnown = Object.fromEntries(channel.checks.map((c) => [c.id, 5]));
   assert.equal(
@@ -402,6 +436,6 @@ test("core contracts: decision queue, permissions, audit log, export isolation",
   assert.equal(hasPermission([{ profile_id: "profile-1", role: "owner" }], "profile-2", "owner"), false);
   assert.deepEqual(validateAuditEntry({ profile_id: "profile-1", actor_role: "ai-operator", action: "propose", target: "slice", dry_run: true, approved_by: null, created_at: "2026-12-03" }), []);
   const entries = generateRegistry(FRAMEWORKS, PROFILE_1);
-  assert.equal(exportProfile(PROFILE_1, entries).registry.length, 164);
+  assert.equal(exportProfile(PROFILE_1, entries).registry.length, 175);
   assert.throws(() => generateRegistry(FRAMEWORKS, { ...PROFILE_1, framework_state: {} }), /missing explicit state/);
 });

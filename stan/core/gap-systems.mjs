@@ -25,6 +25,8 @@ export const GAP_SYSTEMS = Object.freeze([
   { id: "accessibility", minimum_stage: "development" },
   { id: "experiment-design", minimum_stage: "pre-launch" },
   { id: "kill-continue-rules", minimum_stage: "development" },
+  { id: "decision-quality", minimum_stage: "development" },
+  { id: "governance-continuity", minimum_stage: "development" },
 ].map((entry) => Object.freeze(entry)));
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

@@ -143,7 +143,10 @@ export function validateBusinessContext(context) {
  *   id, touches_frontend, minimum_stage,
  *   requires_paying_customers, requires_live_surface,
  *   visual_evidence: { [screen]: { capture, checks:
- *     { [dimension]: verdict } } }   // frontend only
+ *     { [dimension]: verdict } } },  // frontend only
+ *   decision: { upside, downside, probability, reversibility,
+ *     ruin_possible, alternatives: [..., "do-nothing"],
+ *     consequences: { first, second, third } }
  * }
  *
  * Returns { status, findings } where status is "pass", "fail", or
@@ -222,6 +225,51 @@ export function evaluateProposal(proposal, context) {
             findings.push(
               `${screen} ${dimension}: ${verdict} — works-but-looks-worse or broken at one size fails`,
             );
+          }
+        }
+      }
+    }
+  }
+
+  // Decision quality: a plausible ruin outcome fails at any
+  // probability; alternatives include do-nothing; second- and
+  // third-order consequences are named before building.
+  if (proposal.decision === undefined) {
+    findings.push("proposal.decision is required: upside, downside, probability, reversibility, ruin test, alternatives, consequences");
+  } else {
+    const d = proposal.decision;
+    if (!isPlainObject(d)) {
+      findings.push("proposal.decision must be an object");
+    } else {
+      for (const field of ["upside", "downside", "reversibility"]) {
+        if (typeof d[field] !== "string" || d[field].length === 0) {
+          findings.push(`proposal.decision.${field} must be a non-empty string`);
+        }
+      }
+      if (typeof d.probability !== "number" || d.probability < 0 || d.probability > 1) {
+        findings.push("proposal.decision.probability must be a number from 0 to 1");
+      }
+      if (d.ruin_possible === true) {
+        findings.push("ruin outcome possible: redesign or cap the downside first, at any probability");
+      } else if (d.ruin_possible !== false) {
+        findings.push("proposal.decision.ruin_possible must be true or false");
+      }
+      if (!Array.isArray(d.alternatives) || d.alternatives.length < 2 ||
+          !d.alternatives.includes("do-nothing")) {
+        findings.push("proposal.decision.alternatives must compare at least two alternatives including do-nothing");
+      }
+      if (typeof d.builder_role !== "string" || d.builder_role.length === 0 ||
+          typeof d.checker_role !== "string" || d.checker_role.length === 0) {
+        findings.push("proposal.decision.builder_role and checker_role must be named");
+      } else if (d.builder_role === d.checker_role) {
+        findings.push("checker is never the builder: builder_role and checker_role must differ");
+      }
+      if (!isPlainObject(d.consequences)) {
+        findings.push("proposal.decision.consequences must name first, second, and third order");
+      } else {
+        for (const order of ["first", "second", "third"]) {
+          if (typeof d.consequences[order] !== "string" || d.consequences[order].length === 0) {
+            findings.push(`proposal.decision.consequences.${order} must be a non-empty string`);
           }
         }
       }
