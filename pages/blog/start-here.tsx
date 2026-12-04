@@ -12,6 +12,7 @@ const TOPICS = [
     blurb:
       "New to lifting, or coming back after years off. Start here.",
     ids: [
+      "hip-or-knee-replacement-can-i-lift-weights",
       "never-lifted-weights-where-to-start",
       "how-many-days-a-week-lift-weights-over-50",
       "too-late-to-start",
