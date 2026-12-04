@@ -6,7 +6,13 @@ import { PERSISTENCE_CONFIG } from "./config.mjs";
 export function accountViewModel(state, { pendingCount = 0 } = {}) {
   if (!Number.isSafeInteger(pendingCount) || pendingCount < 0) throw new Error("pendingCount must be a non-negative integer");
   const sync = pendingCount > 0 ? "Saved offline — will sync" : "Synced";
-  if (!state || state.deleted) {
+  if (!state || typeof state !== "object" || !Array.isArray(state.ownership) ||
+      !Number.isSafeInteger(state.creditBalanceCents) || !Number.isSafeInteger(state.tenureWeeksBanked) ||
+      !Array.isArray(state.progress)) {
+    if (state?.deleted) return { deleted: true, screens: [], seams: PERSISTENCE_CONFIG.seams };
+    const e = new Error("account state shape invalid"); e.code = "invalid_state"; throw e;
+  }
+  if (state.deleted) {
     return { deleted: true, screens: [], seams: PERSISTENCE_CONFIG.seams };
   }
   const membershipActive = state.membership?.status === "active";

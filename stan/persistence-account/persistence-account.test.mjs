@@ -173,3 +173,20 @@ test("re-audit regressions: allowlist, atomicity, canonical fingerprint, queue m
   s.appendEvent({ accountId: "a1", eventId: "d9", type: "account_deleted", atIso: T });
   assert.deepEqual(s.snapshot("a1").events.map((e) => e.type), ["account_created", "account_deleted"]);
 });
+
+test("final checker regressions: phantom account, circular payload, restore trim", () => {
+  const s = createStore({ profileId: "profile-1" });
+  assert.throws(() => s.appendEvent({ accountId: "ghost", eventId: "g1", type: "account_created", atIso: T, expectedVersion: 99 }),
+    (e) => e.code === "version_conflict");
+  assert.throws(() => s.getState("ghost"), (e) => e.code === "unknown_account");
+  const s2 = seeded();
+  const circ = { label: "x", value: "1" }; circ.self = circ;
+  assert.throws(() => s2.appendEvent({ accountId: "a1", eventId: "circ", type: "progress_recorded", atIso: T, payload: circ }),
+    (e) => e.code === "invalid_payload");
+  const q = createOfflineQueue(s2);
+  q.enqueue({ accountId: "a1", eventId: "circ2", type: "progress_recorded", atIso: T, payload: circ });
+  q.enqueue({ accountId: "a1", eventId: "w10", type: "tenure_week_banked", atIso: T });
+  assert.equal(q.flush().deadLettered, 1);
+  assert.equal(s2.getState("a1").tenureWeeksBanked, 1);
+  assert.throws(() => accountViewModel({}), (e) => e.code === "invalid_state");
+});

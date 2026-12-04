@@ -32,15 +32,18 @@ function requireZ(atIso) {
 }
 
 const SECRET_STEMS = ["password", "passwd", "token", "secret", "apikey", "credential", "cardnumber", "cvv", "authorization", "privatekey", "pwd", "bearer", "sessionid", "cookie", "accesskey", "ssn"];
-function rejectSecrets(value, path = "payload") {
+function rejectSecrets(value, path = "payload", seen = new Set(), depth = 0) {
   if (value && typeof value === "object") {
+    if (seen.has(value) || depth > 20) fail("invalid_payload", "payload is circular or too deeply nested");
+    seen.add(value);
     for (const [k, v] of Object.entries(value)) {
       const normalized = k.toLowerCase().replace(/[^a-z0-9]/g, "");
       if (SECRET_STEMS.some((stem) => normalized.includes(stem))) {
         fail("forbidden_payload_key", `${path}.${k} must never enter the event log`);
       }
-      rejectSecrets(v, `${path}.${k}`);
+      rejectSecrets(v, `${path}.${k}`, seen, depth + 1);
     }
+    seen.delete(value);
   }
 }
 function canonical(v) {
@@ -115,7 +118,7 @@ function validateAmounts(event) {
 }
 
 export function createStore({ profileId } = {}) {
-  if (typeof profileId !== "string" || !profileId) fail("invalid_profile", "profileId required");
+  if (typeof profileId !== "string" || !profileId.trim()) fail("invalid_profile", "profileId required");
   const accounts = new Map(); // accountId -> { version, events: [], byId: Map }
 
   function record(accountId) {
@@ -134,8 +137,8 @@ export function createStore({ profileId } = {}) {
 
     appendEvent(input = {}) {
       const { accountId, eventId, type, atIso, payload = {}, expectedVersion } = input ?? {};
-      if (typeof accountId !== "string" || !accountId) fail("invalid_account", "accountId required");
-      if (typeof eventId !== "string" || !eventId) fail("invalid_event", "eventId required");
+      if (typeof accountId !== "string" || !accountId.trim()) fail("invalid_account", "accountId required");
+      if (typeof eventId !== "string" || !eventId.trim()) fail("invalid_event", "eventId required");
       if (!PERSISTENCE_CONFIG.eventTypes.includes(type)) fail("unknown_event_type", type);
       requireZ(atIso);
       rejectSecrets(payload);
@@ -150,6 +153,9 @@ export function createStore({ profileId } = {}) {
       let r = accounts.get(accountId);
       if (!r) {
         if (type !== "account_created") fail("unknown_account", accountId);
+        if (expectedVersion !== undefined && expectedVersion !== 0) {
+          fail("version_conflict", `expected ${expectedVersion}, current 0`);
+        }
         r = { version: 0, events: [], byId: new Map() };
         accounts.set(accountId, r);
       }
@@ -244,7 +250,12 @@ export function createStore({ profileId } = {}) {
       if (snapshot.version !== snapshot.events.length) fail("version_mismatch", "version != event count");
       // Replay must succeed and deletion tombstones survive restore.
       snapshot.events.reduce(reduce, emptyState(snapshot.accountId, profileId));
-      const r = { version: snapshot.version, events: structuredClone(snapshot.events), byId: new Map() };
+      const events = structuredClone(snapshot.events).map((e) => {
+        if (typeof e.payload?.itemId === "string") e.payload.itemId = e.payload.itemId.trim();
+        if (typeof e.payload?.tier === "string") e.payload.tier = e.payload.tier.trim();
+        return e;
+      });
+      const r = { version: snapshot.version, events, byId: new Map() };
       for (const e of r.events) {
         r.byId.set(e.eventId, { eventId: e.eventId, accountId: e.accountId, profileId, version: e.seq, seq: e.seq, duplicate: false, fingerprint: fingerprint(e) });
       }
@@ -272,7 +283,11 @@ export function createOfflineQueue(store) {
   const pending = [];
   const dead = [];
   return {
-    enqueue(event) { pending.push(structuredClone(event)); return pending.length; },
+    enqueue(event) {
+      let copy;
+      try { copy = structuredClone(event); } catch { fail("invalid_event", "queued event is not cloneable"); }
+      pending.push(copy); return pending.length;
+    },
     pendingCount() { return pending.length; },
     deadLetters() { return structuredClone(dead); },
     flush() {
