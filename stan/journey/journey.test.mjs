@@ -8,8 +8,9 @@ const stage = (id) => result.timeline.find((s) => s.id === id).receipt;
 
 test("one coherent timeline, preview only, synthetic", () => {
   assert.deepEqual(result.timeline.map((s) => s.id),
-    ["discovery", "guide", "offer", "checkout", "onboarding", "tracker",
-     "money", "side-plan", "support", "referral", "measurement"]);
+    ["discovery", "guide", "offer", "checkout", "onboarding", "templates",
+     "tracker", "money", "persistence", "fixture-templates", "side-plan",
+     "support", "referral", "measurement"]);
   assert.equal(result.previewOnly, true);
   assert.equal(result.live, false);
   assert.equal(result.synthetic, true);
@@ -72,6 +73,8 @@ test("trial branch: completer gated, winback routed with no discount", () => {
 test("open decisions are seams, never decided here", () => {
   const ids = result.seams.map((s) => s.id);
   for (const id of ["starter-standalone", "membership-founding-cycle",
+    "template-content", "template-price", "starter-placement",
+    "persistence-adapter", "account-sign-in", "last-time-display",
     "referral-reward", "trial-completer-price", "content-copy", "deliverability"]) {
     assert.ok(ids.includes(id), id);
   }
@@ -80,12 +83,12 @@ test("open decisions are seams, never decided here", () => {
 });
 
 test("view models render stages without price/copy claims", () => {
-  assert.equal(SCREENS.length, 3);
+  assert.equal(SCREENS.length, 5);
   const view = journeyView(result);
-  assert.equal(view.stages.length, 11);
+  assert.equal(view.stages.length, 14);
   assert.ok(view.stages.every((s) => s.detail && !/\$\d/.test(s.detail)));
   assert.equal(branchView(result).stages.length, 2);
-  assert.ok(seamsView(result).seams.length >= 6);
+  assert.ok(seamsView(result).seams.length >= 12);
 });
 
 function luminance(hex) {

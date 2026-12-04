@@ -5,12 +5,14 @@ import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runJourney } from "../journey.mjs";
-import { journeyView, branchView, seamsView, SCREENS } from "../view-model.mjs";
+import { journeyView, branchView, seamsView, templatesView, accountView, SCREENS } from "../view-model.mjs";
 
 const result = runJourney();
 const data = {
   screens: SCREENS,
   journey: journeyView(result).stages,
+  templates: templatesView(result).sections,
+  account: accountView(result).sections,
   branch: branchView(result).stages,
   seams: seamsView(result).seams,
 };
@@ -27,15 +29,15 @@ const html = `<!doctype html>
 header{background:var(--navy);color:#fff}header .inner{max-width:1200px;margin:0 auto;padding:20px}
 header .brand{font-size:26px;font-weight:800}header .sub{font-size:17px;opacity:.92}
 .layout{display:flex;flex-direction:column;max-width:1200px;margin:0 auto}
-nav{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:16px 20px 4px}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:16px 20px 4px}
 nav button{min-height:56px;padding:12px 10px;font-size:18px;font-weight:700;border:2px solid var(--navy);border-radius:999px;background:#fff;color:var(--navy);cursor:pointer}
 nav button[aria-selected="true"]{background:var(--navy);color:#fff}
 button:focus-visible{outline:4px solid var(--amber);outline-offset:2px}
 main{padding:16px 20px 40px}h1{font-size:34px;line-height:1.2;margin:8px 0 16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:0 0 14px;display:flex;gap:16px;align-items:flex-start}
-.num{flex:none;width:44px;height:44px;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:20px}
+.card>div:not(.num){flex:1;min-width:0}.num{flex:none;width:44px;height:44px;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:20px}
 .card h2{font-size:22px;margin:2px 0 4px}.muted{color:var(--muted);margin:0}
-.seam{display:block;width:fit-content;max-width:100%;background:var(--seam-bg);color:var(--seam-ink);border:1px dashed var(--seam-ink);border-radius:8px;padding:4px 10px;margin:0 0 8px;font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:4px 16px;padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:none}.row .k{font-weight:700;flex:0 1 260px}.row .v{color:var(--muted);flex:1 1 220px;overflow-wrap:anywhere}.seam{display:block;width:fit-content;max-width:100%;background:var(--seam-bg);color:var(--seam-ink);border:1px dashed var(--seam-ink);border-radius:8px;padding:4px 10px;margin:0 0 8px;font-size:17px;font-weight:600;overflow-wrap:anywhere}
 footer{padding:0 20px 36px;color:var(--muted);font-size:16px;max-width:1200px;margin:0 auto}
 @media(min-width:700px){nav{display:flex;flex-wrap:wrap}h1{font-size:38px}}
 @media(min-width:1024px){.layout{flex-direction:row;align-items:flex-start}nav{flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding:24px 8px 24px 20px;width:280px;flex:none}nav button{text-align:left;border-radius:var(--radius)}main{flex:1;padding-top:24px}footer{padding-left:300px}}
@@ -48,8 +50,11 @@ footer{padding:0 20px 36px;color:var(--muted);font-size:16px;max-width:1200px;ma
 <script>
 const DATA=${JSON.stringify(data)};
 const card=(s)=>'<div class="card"><div class="num">'+s.step+'</div><div><h2>'+s.label+'</h2><p class="muted">'+(s.detail||"")+'</p></div></div>';
+const section=(s)=>'<div class="card"><div><h2>'+s.title+'</h2>'+s.rows.map(r=>'<div class="row"><span class="k">'+r.label+'</span><span class="v">'+r.value+'</span></div>').join("")+'</div></div>';
 const VIEWS={
  journey:()=>'<h1>Customer journey</h1>'+DATA.journey.map(card).join(""),
+ templates:()=>'<h1>Program templates</h1>'+DATA.templates.map(section).join(""),
+ account:()=>'<h1>Account and saving</h1>'+DATA.account.map(section).join(""),
  branch:()=>'<h1>Trial branch</h1>'+DATA.branch.map(card).join(""),
  seams:()=>'<h1>Still gated</h1><div class="card"><div><h2>Open decisions stay open</h2>'+DATA.seams.map(s=>'<span class="seam">'+s.id+' — '+s.gateReason+'</span>').join("")+'</div></div>'};
 const tabs=document.getElementById("tabs"),main=document.getElementById("main");

@@ -41,7 +41,7 @@ const send = (method, params = {}) => new Promise((resolve) => {
 
 await send("Page.enable");
 const sizes = [[390, 844], [768, 1024], [1280, 900], [1920, 1080]];
-const screens = ["journey", "branch", "seams"];
+const screens = ["journey", "templates", "account", "branch", "seams"];
 for (const [w, h] of sizes) {
   await send("Emulation.setDeviceMetricsOverride",
     { width: w, height: h, deviceScaleFactor: 1, mobile: w < 700 });

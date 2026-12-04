@@ -6,7 +6,8 @@
 // webhook -> access, tracker facts -> money spine, purchase -> email /
 // referral buyer facts). Open decisions stay gated/null in their owning
 // slice and are reported as seams, never decided here. Nothing sends,
-// charges, persists, or touches a database/network/live site.
+// charges, or touches a database/network/live site; persistence is
+// the in-memory event-log contract only.
 import { EMAIL_LEAD_CONFIG } from "../phase2-leads/email-lead/config.mjs";
 import { createEmailLeadSimulation } from "../phase2-leads/email-lead/simulation.mjs";
 import { createReferralProofSimulation } from "../phase2-leads/referral-proof/simulation.mjs";
@@ -28,6 +29,7 @@ import { evaluateMetricObservation } from "../core/metrics.mjs";
 import { PROFILE_1 } from "../profile/profile-1.mjs";
 import * as pwa from "../pwa-preview/view-model.mjs";
 import { JOURNEY_CONFIG } from "./config.mjs";
+import { realTemplateGate, wirePersistenceAndFixture } from "./templates-persistence.mjs";
 
 function stage(timeline, id, label, receipt) {
   timeline.push(Object.freeze({ id, label, receipt }));
@@ -108,16 +110,17 @@ export function runJourney(config = JOURNEY_CONFIG) {
   const resolverInput = (amountMinor) => ({
     status: "eligible", eligible: true, amountMinor,
     currency: config.currency, gateReason: null, routeId: "eager-window" });
+  const ownershipItemId = "flagship-package";
   const pkg = checkout.createCheckoutSession({
     checkoutRequestId: "j-req-package", profileId: config.profileId,
-    itemId: "flagship-package", resolver: resolverInput(packageDue) });
-  const accessBefore = checkout.canAccess({ kind: "owned_item", itemId: "flagship-package" });
+    itemId: ownershipItemId, resolver: resolverInput(packageDue) });
+  const accessBefore = checkout.canAccess({ kind: "owned_item", itemId: ownershipItemId });
   const pkgPay = payWebhook(checkout, config, "j-evt-package", pkg.session);
   const mem = checkout.createCheckoutSession({
     checkoutRequestId: "j-req-membership", profileId: config.profileId,
     itemId: "membership-top", resolver: resolverInput(topCycle.priceMinor) });
   const memPay = payWebhook(checkout, config, "j-evt-membership", mem.session, "sim-sub-1");
-  const ownershipAccess = checkout.canAccess({ kind: "owned_item", itemId: "flagship-package" });
+  const ownershipAccess = checkout.canAccess({ kind: "owned_item", itemId: ownershipItemId });
   const membershipAccess = checkout.canAccess({ kind: "membership" });
   stage(timeline, "checkout", "Paid; ownership + membership granted by webhook", {
     packageDueMinor: packageDue, accessBefore,
@@ -159,6 +162,15 @@ export function runJourney(config = JOURNEY_CONFIG) {
     free, paid,
     pwaToday: pwa.todayView({ nextWorkoutName: null, weekLabel: null }),
     pwaWorkout: pwa.workoutView({ durationMin: 30, exercises: [] }) });
+
+  // 5b. Real templates: webhook access receipts into completeness +
+  // access view; content/price/copy seams stay gated, not trainable
+  // or sellable. Starter placement stays an open seam.
+  stage(timeline, "templates", "Real program templates stay gated", realTemplateGate({
+    ownershipAccess, membershipAccess }));
+  seams.push({ id: "template-content", gateReason: "content-seams-open" },
+             { id: "template-price", gateReason: "price-gated-null" },
+             { id: "starter-placement", gateReason: "starter-placement-open" });
 
   // 6. Tracker: baseline, 12 complete weeks, flat retest. Facts feed
   // the money spine; nothing is caller-asserted twice.
@@ -214,11 +226,30 @@ export function runJourney(config = JOURNEY_CONFIG) {
     claimWindowId: "j-window-1", completeWeeks: derived.completeWeeks,
     improved: derived.guarantee.nothingImproved === false });
   const bill = money.billNextCycle({ eventId: "j-money-bill" });
+  const moneySnapshot = money.snapshot();
   stage(timeline, "money", "Free weeks earned; guarantee credit applied", {
     interimBills, tenure,
     guarantee: { ...guarantee, claimMechanicsFixture: true,
                  claimMechanics: derived.guarantee.claimMechanics },
-    bill, snapshot: money.snapshot() });
+    bill, snapshot: moneySnapshot });
+
+  // 7b. Persistence/account (in-memory contract only) + labelled
+  // synthetic fixture templates. Journey facts append to the event
+  // log from their receipts; fixture session logs append to a separate
+  // fixture account. Snapshot/restore and offline conflict surface.
+  const wired = wirePersistenceAndFixture({
+    config, ownershipItemId, ownershipAccess,
+    membershipTierId: topCycle.id, membershipAccess,
+    onboardingInputs: free.inputs, trackerDerived: derived,
+    tenure, guarantee, bill, moneyTenure: moneySnapshot.tenure });
+  stage(timeline, "persistence", "Account saved in memory; restore proven",
+    wired.persistence);
+  stage(timeline, "fixture-templates",
+    "Synthetic fixture proves training wiring (not real content)",
+    wired.fixture);
+  seams.push({ id: "persistence-adapter", gateReason: "database-decision-gated" },
+             { id: "account-sign-in", gateReason: "sign-in-provider-seam-null" },
+             { id: "last-time-display", gateReason: "proposed-g88" });
 
   // 8. Side-plan match (synthetic catalog fixture) + completion credit.
   const side = createSidePlanSimulation({

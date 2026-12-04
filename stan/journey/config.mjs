@@ -68,4 +68,13 @@ export const JOURNEY_CONFIG = Object.freeze({
     cycleWeeks: 4, tenureQualifyingWeeks: 12, tenureFreeWeeks: 4,
     guaranteeCompleteWeeks: 12,
   }),
+  // Synthetic persistence fixture ids (in-memory contract only; no
+  // database). The fixture account is separate so labelled synthetic
+  // session progress never pollutes the real account view; the other
+  // profile id proves cross-profile restore rejection.
+  persistence: Object.freeze({
+    accountId: "sim-account-main",
+    fixtureAccountId: "sim-account-fixture",
+    otherProfileId: "sim-other-profile",
+  }),
 });
