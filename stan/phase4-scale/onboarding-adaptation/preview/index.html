@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0A1A3F">
+<title>Independent for Life — onboarding preview (development)</title>
+<!-- Preview/docs only. No DB, no network, no real data. Prices, claims,
+     cues, demos, exercise names, and screening questions are null seams
+     (see ../view-model.mjs). Not the live site. -->
+<style>
+  :root{
+    --navy:#0A1A3F; --ink:#0A1A3F; --muted:#33415C; --bg:#F5F7FA;
+    --card:#FFFFFF; --line:#C9D4E6; --amber:#F59E0B;
+    --seam-bg:#FFF4E0; --seam-ink:#7A4A00; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg);color:var(--ink);font-size:19px;line-height:1.5}
+  .preview-bar{background:var(--amber);color:var(--navy);font-weight:700;
+    text-align:center;padding:10px 16px;font-size:17px}
+  header.app{background:var(--navy);color:#fff;padding:20px}
+  header.app .brand{font-size:26px;font-weight:800;letter-spacing:.2px}
+  header.app .sub{font-size:17px;opacity:.92}
+  .layout{display:flex;flex-direction:column;max-width:1200px;margin:0 auto}
+  nav.tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px 20px 4px}
+  nav.tabs button{min-height:56px;padding:12px 16px;font-size:18px;font-weight:700;
+    border:2px solid var(--navy);border-radius:999px;background:#fff;color:var(--navy);
+    cursor:pointer}
+  nav.tabs button[aria-selected="true"]{background:var(--navy);color:#fff}
+  button:focus-visible{outline:4px solid var(--amber);outline-offset:2px}
+  main{padding:16px 20px 40px}
+  h1{font-size:34px;line-height:1.2;margin:8px 0 8px}
+  .step-label{font-weight:700;color:var(--muted);font-size:17px;margin:0}
+  .help{color:var(--muted);margin:0 0 18px;max-width:62ch}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px;margin:0 0 18px}
+  .card h2{font-size:23px;margin:0 0 10px}
+  .muted{color:var(--muted)}
+  .seam{display:inline-block;background:var(--seam-bg);color:var(--seam-ink);
+    border:1px dashed var(--seam-ink);border-radius:8px;padding:2px 10px;
+    font-size:17px;font-weight:600}
+  .flag{background:var(--seam-bg);color:var(--seam-ink);border:2px dashed var(--seam-ink);
+    border-radius:var(--radius);padding:18px 22px;margin:0 0 18px;font-weight:600}
+  .big-btn:disabled{opacity:.45;cursor:not-allowed}
+  .big-btn{display:block;width:100%;min-height:64px;font-size:22px;font-weight:800;
+    background:var(--navy);color:#fff;border:0;border-radius:var(--radius);
+    padding:16px;cursor:pointer;text-align:center}
+  .options{display:grid;gap:12px;grid-template-columns:1fr;margin:0 0 18px}
+  .options button{min-height:64px;padding:14px 20px;font-size:21px;font-weight:700;
+    text-align:left;border:2px solid var(--navy);border-radius:var(--radius);
+    background:#fff;color:var(--navy);cursor:pointer}
+  .options button[aria-pressed="true"]{background:var(--navy);color:#fff}
+  .days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}
+  .days button{min-height:64px;font-size:19px;font-weight:800;border:2px solid var(--navy);
+    border-radius:var(--radius);background:#fff;color:var(--navy);cursor:pointer;padding:8px 2px}
+  .days button[aria-pressed="true"]{background:var(--navy);color:#fff}
+  .days button .rec{display:block;font-size:14px;font-weight:700}
+  .toggle{display:flex;border:2px solid var(--navy);border-radius:999px;
+    overflow:hidden;max-width:420px;margin:0 0 18px}
+  .toggle button{flex:1;min-height:60px;font-size:20px;font-weight:800;border:0;
+    background:#fff;color:var(--navy);cursor:pointer}
+  .toggle button[aria-pressed="true"]{background:var(--navy);color:#fff}
+  .row{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;
+    padding:14px 0;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:0}
+  .row .name{font-weight:800;font-size:21px;min-width:200px}
+  .pill{display:inline-block;background:var(--navy);color:#fff;border-radius:999px;
+    padding:6px 16px;font-weight:700;font-size:17px}
+  .grid{display:grid;gap:18px;grid-template-columns:1fr}
+  footer{padding:0 20px 36px;color:var(--muted);font-size:16px;max-width:1200px;margin:0 auto}
+
+  @media (min-width:700px){
+    .days{grid-template-columns:repeat(7,minmax(0,1fr))}
+    nav.tabs{display:flex;flex-wrap:wrap}
+    .options{grid-template-columns:1fr 1fr}
+    .grid{grid-template-columns:1fr 1fr}
+    h1{font-size:38px}
+  }
+  @media (min-width:1024px){
+    .layout{flex-direction:row;align-items:flex-start}
+    nav.tabs{flex-direction:column;flex-wrap:nowrap;align-items:stretch;
+      padding:24px 8px 24px 20px;width:280px;flex:none}
+    nav.tabs button{text-align:left;border-radius:var(--radius)}
+    main{flex:1;padding-top:24px}
+  }
+  @media (min-width:1600px){
+    body{font-size:20px}
+    main{padding-right:40px}
+  }
+</style>
+</head>
+<body>
+<div class="preview-bar">Preview only — development build. Nothing here is live, and no real data is shown.</div>
+<header class="app">
+  <div class="brand">Independent for Life</div>
+  <div class="sub">Your plan, fitted to you.</div>
+</header>
+
+<div class="layout">
+  <nav class="tabs" role="tablist" aria-label="Onboarding preview screens" id="tabs"></nav>
+  <main id="main"></main>
+</div>
+<footer>Preview of onboarding and the free taste. Wording, exercises, and prices are placeholders until they are decided.</footer>
+
+<script>
+// Mirrors ../view-model.mjs (tested logic). All content seams are null.
+const SCREENS=[["screening","Start"],["equipment","Equipment"],
+  ["level","Level"],["schedule","Days"],["session","Session"],
+  ["taste","Taste"],["locked","Fit preview"]];
+const seam=(label)=>`<span class="seam">[${label} — content seam]</span>`;
+const state={equipment:new Set(["dumbbells"]),level:"starting",
+  days:new Set([0,2,4]),duration:30};
+
+const optionButtons=(items,pressed,attr)=>`<div class="options">${items.map(([id,label])=>
+  `<button type="button" data-${attr}="${id}" aria-pressed="${pressed(id)}">${label}</button>`).join("")}</div>`;
+
+const VIEWS={
+ screening:()=>`<p class="step-label">Step 1 of 5</p><h1>Before you start</h1>
+   <p class="help">A short safety check comes first.</p>
+   <div class="flag">Safety questions are not decided yet. This step is a
+     placeholder and does not clear anyone to train.</div>
+   <div class="card"><h2>Safety questions</h2><p>${seam("Screening questions")}</p></div>
+   <button class="big-btn" type="button">Continue</button>`,
+ equipment:()=>`<p class="step-label">Step 2 of 5</p><h1>What do you have?</h1>
+   <p class="help">Pick everything you can use. Your plan fits what you have.</p>
+   ${optionButtons([["none","No equipment"],["bands","Bands"],
+     ["dumbbells","Dumbbells"],["gym","Gym"]],
+     (id)=>state.equipment.has(id),"equip")}
+   <button class="big-btn" type="button" ${state.equipment.size?"":"disabled"}>Continue</button>`,
+ level:()=>`<p class="step-label">Step 3 of 5</p><h1>Where are you starting?</h1>
+   <p class="help">This sets how the plan fits you. You can change it later.</p>
+   ${optionButtons([["starting","Just starting"],["some-experience","Some experience"],
+     ["experienced","Experienced"]],(id)=>state.level===id,"level")}
+   <button class="big-btn" type="button">Continue</button>`,
+ schedule:()=>`<p class="step-label">Step 4 of 5</p><h1>Pick your 3 days</h1>
+   <p class="help">Any 3 days work. A day off between workouts is recommended.</p>
+   <div class="card"><div class="days" role="group" aria-label="Workout days">
+   ${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map((d,i)=>
+     `<button type="button" data-day="${i}" aria-pressed="${state.days.has(i)}"
+       aria-label="${d}${[0,2,4].includes(i)?" (recommended spacing)":""}">${d}${
+       [0,2,4].includes(i)?'<span class="rec" aria-hidden="true">●</span>':""}</button>`).join("")}
+   </div><p class="muted">${state.days.size} of 3 days picked. Push, pull, then legs.
+     ● marks the recommended spacing.</p></div>
+   <button class="big-btn" type="button" ${state.days.size===3?"":"disabled"}>Continue</button>`,
+ session:()=>`<p class="step-label">Step 5 of 5</p><h1>Your session</h1>
+   <p class="help">Same workout, fitted to the time you have today.</p>
+   <div class="toggle" role="group" aria-label="Workout length">
+     ${[30,60].map(d=>`<button type="button" data-dur="${d}" aria-pressed="${state.duration===d}">${d} minutes</button>`).join("")}
+   </div>
+   <div class="card"><h2>Exercises</h2>
+   ${["A","B","C"].map(x=>`<div class="row"><span class="name">${seam("Exercise "+x)}</span>
+     <span class="muted">Last time: ${seam("last weight")} · ${seam("last reps")} reps · ${seam("days ago")} days ago</span></div>`).join("")}
+   </div>
+   <button class="big-btn" type="button">Start workout</button>`,
+ taste:()=>`<h1>Your free taste</h1>
+   <p class="help">One full session each cycle, free. It does not build up if you miss one.</p>
+   <div class="card"><h2>This cycle's session</h2>
+     <p>${seam("Taste session")}</p>
+     <p class="muted">Closes: ${seam("Closes")}</p></div>
+   <button class="big-btn" type="button">Open taste session</button>`,
+ locked:()=>`<h1>How your plan would fit you</h1>
+   <p class="help">A preview of the fit. The fitted program itself is paid.</p>
+   <div class="card"><p><span class="pill">Locked preview</span></p>
+   ${[["For your equipment","Movements that would change"],
+      ["For your time","30 vs 60 minutes"],
+      ["For your level","Level fit"]]
+     .map(([l,s])=>`<div class="row"><span class="name">${l}</span><span>${seam(s)}</span></div>`).join("")}
+     <div class="row"><span class="name">Price</span><span>${seam("Price not set")}</span></div>
+   </div>
+   <button class="big-btn" type="button">See paid options</button>`
+};
+
+const tabs=document.getElementById("tabs"), main=document.getElementById("main");
+function show(id){
+  tabs.querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.id===id)));
+  main.innerHTML=`<section aria-label="${id}">${VIEWS[id]()}</section>`;
+  main.querySelectorAll("[data-equip]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.equip;
+    if(state.equipment.has(id)) state.equipment.delete(id);
+    else if(id==="none") state.equipment=new Set(["none"]);
+    else { state.equipment.delete("none"); state.equipment.add(id); }
+    show("equipment");});
+  main.querySelectorAll("[data-level]").forEach(b=>b.onclick=()=>{
+    state.level=b.dataset.level; show("level");});
+  main.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{
+    const d=+b.dataset.day;
+    if(state.days.has(d)) state.days.delete(d);
+    else if(state.days.size<3) state.days.add(d);
+    show("schedule");});
+  main.querySelectorAll("[data-dur]").forEach(b=>b.onclick=()=>{
+    state.duration=+b.dataset.dur; show("session");});
+  document.title=`Independent for Life — ${id} (preview)`;
+}
+tabs.innerHTML=SCREENS.map(([id,label])=>
+  `<button type="button" role="tab" data-id="${id}" aria-selected="false">${label}</button>`).join("");
+tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>show(b.dataset.id));
+const requested=new URLSearchParams(location.search).get("screen");
+show(requested in VIEWS ? requested : "screening");
+</script>
+</body>
+</html>
