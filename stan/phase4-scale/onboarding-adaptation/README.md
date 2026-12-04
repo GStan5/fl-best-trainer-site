@@ -63,7 +63,7 @@ the goal `hidden_files/stan-onboarding-preview/`, inspected in pixels.
 | 1280 desktop | Pass — sidebar nav, capped measure | Pass | Pass | Pass | Seam | Pass | Pass |
 | 1920 wide | Pass — same 1200px measure centred | Pass | Pass — 20px base | Pass | Seam | Pass | Pass |
 
-## Alex derived audit-fix loop (within scope)
+## Derived owner-lens audit-fix loop (within scope)
 - Round 1 findings, all fixed and re-captured: (1) phone day-picker
   overflowed the card (Sun clipped) — 4-col grid on phone, 7-col from
   tablet, `minmax(0,1fr)`; (2) recommended days tagged "best" — unclear
@@ -78,7 +78,7 @@ the goal `hidden_files/stan-onboarding-preview/`, inspected in pixels.
   preview), not product UI — the product flow is the step screens.
 
 ## Gaps / seams owed
-- Decisions open: free-access shape (locked preview is the Grim/Alex
+- Decisions open: free-access shape (locked preview is the Grim/owner-lens
   derived recommendation, not tapped), medical screening package
   (proposed, not adopted — gate flags only), default duration,
   recommended days.

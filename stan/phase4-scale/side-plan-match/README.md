@@ -66,7 +66,7 @@ Decided shape encoded:
 node --test "stan/phase4-scale/side-plan-match/*.test.mjs"
 ```
 
-36/36 pass at build time (2026-12-04), including Alex derived audit-fix
+36/36 pass at build time (2026-12-04), including Derived owner-lens audit-fix
 rounds: R1 fixed silent signal fall-through and kind-blind claimability;
 R2 adversarial probes (config mutation, resolver shared-object snapshots,
 broken alternate pricing, view-model mutation, popularity outranking

@@ -148,7 +148,7 @@ single-dot and variation judging, rotation gating, monthly review,
 simulation replay/mutated-replay, deferred-then-sent, winback
 suppression end-state, and the magnet ledger.
 
-Alex derived owner-lens audit-fix pass (builder's own; checker ≠ builder
+Derived owner-lens owner-lens audit-fix pass (builder's own; checker ≠ builder
 verification is separate, by the coordinator): found and fixed
 duplicate-queued reason masking, expiry deferring forever behind blank
 gates, cap `earliestAt` indexing, future/cross-person history facts,

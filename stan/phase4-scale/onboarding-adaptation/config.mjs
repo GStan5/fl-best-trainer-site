@@ -72,7 +72,7 @@ export const ONBOARDING_CONFIG = {
   recommendedDays: [0, 2, 4], // Mon/Wed/Fri: gaps 2,2,3 (decision default)
   recommendedGapPattern: [2, 2, 3],
 
-  // Free access shape is OPEN. Provisional default (Grim + Alex derived
+  // Free access shape is OPEN. Provisional default (Grim + Derived owner-lens
   // recommendation, 2026-12-02 brief): decided one-session taste per
   // cycle + locked customization preview. Hard invariant, every shape:
   // free never receives the full program (see free-preview.mjs).
@@ -94,7 +94,7 @@ export const DECISION_QUEUE = [
     id: "free-access-shape",
     status: "open",
     default: "taste+locked-preview",
-    note: "Taste itself decided 2026-11-28; locked preview is the Grim/Alex-derived recommendation, not yet tapped.",
+    note: "Taste itself decided 2026-11-28; locked preview is the Grim/owner-lens-derived recommendation, not yet tapped.",
   },
   {
     id: "medical-screening-package",

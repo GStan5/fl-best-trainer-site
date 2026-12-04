@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stan customer journey — preview (development)</title>
+<!-- Preview only. Synthetic fixture; no live data, prices, or copy claims. -->
+<style>
+:root{--navy:#0A1A3F;--ink:#0A1A3F;--muted:#33415C;--bg:#F5F7FA;--card:#fff;--line:#C9D4E6;--amber:#F59E0B;--seam-bg:#FFF4E0;--seam-ink:#7A4A00;--radius:16px}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:19px;line-height:1.5}
+.bar{background:var(--amber);color:var(--navy);font-weight:700;text-align:center;padding:10px 16px;font-size:17px}
+header{background:var(--navy);color:#fff;padding:20px}header .brand{font-size:26px;font-weight:800}header .sub{font-size:17px;opacity:.92}
+.layout{display:flex;flex-direction:column;max-width:1200px;margin:0 auto}
+nav{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:16px 20px 4px}
+nav button{min-height:56px;padding:12px 10px;font-size:18px;font-weight:700;border:2px solid var(--navy);border-radius:999px;background:#fff;color:var(--navy);cursor:pointer}
+nav button[aria-selected="true"]{background:var(--navy);color:#fff}
+button:focus-visible{outline:4px solid var(--amber);outline-offset:2px}
+main{padding:16px 20px 40px}h1{font-size:34px;line-height:1.2;margin:8px 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:0 0 14px;display:flex;gap:16px;align-items:flex-start}
+.num{flex:none;width:44px;height:44px;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:20px}
+.card h2{font-size:22px;margin:2px 0 4px}.muted{color:var(--muted);margin:0}
+.seam{display:inline-block;background:var(--seam-bg);color:var(--seam-ink);border:1px dashed var(--seam-ink);border-radius:8px;padding:2px 10px;font-size:17px;font-weight:600}
+footer{padding:0 20px 36px;color:var(--muted);font-size:16px;max-width:1200px;margin:0 auto}
+@media(min-width:700px){nav{display:flex;flex-wrap:wrap}h1{font-size:38px}}
+@media(min-width:1024px){.layout{flex-direction:row;align-items:flex-start}nav{flex-direction:column;flex-wrap:nowrap;align-items:stretch;padding:24px 8px 24px 20px;width:280px;flex:none}nav button{text-align:left;border-radius:var(--radius)}main{flex:1;padding-top:24px}}
+@media(min-width:1600px){body{font-size:20px}.layout,footer{max-width:1500px}main{padding-right:40px}}
+</style></head><body>
+<div class="bar">Preview only — development build. Synthetic journey; nothing here is live.</div>
+<header><div class="brand">Independent for Life</div><div class="sub">One customer journey, wired end to end.</div></header>
+<div class="layout"><nav id="tabs" role="tablist" aria-label="Journey sections"></nav><main id="main"></main></div>
+<footer>System wiring preview. Content, copy, and open decisions remain gated seams.</footer>
+<script>
+// Mirrors view-model.mjs (tested). No prices or copy claims rendered.
+const SCREENS=[["journey","Customer journey"],["branch","Trial branch"],["seams","Still gated"]];
+const STAGES=[
+["Found the guide (angle-tagged)","Arrived from a blog post; source and angle tagged."],
+["Free guide delivered (simulated)","Guide sent in simulation; marketing mail stays gated."],
+["Eager-buyer offer resolved","Price resolved by the offer system, not typed in."],
+["Paid; access granted by webhook","Access only after payment; a replay grants nothing twice."],
+["Plan fitted to equipment, days, and time","30/60 minutes fitted; exercise content is a seam."],
+["12 complete weeks; retest flat","Baseline and retest facts, not assertions."],
+["Free weeks earned; guarantee credit applied","Both pay; credit, never cash."],
+["Problem matched to a side plan","Synthetic catalog fixture until content is made."],
+["Written Fix completed, checker separate","Built and checked by different people."],
+["Attribution kept; reward gated","Proof shown here would be synthetic only."],
+["Lead-to-buyer counted, not judged","One lead, one buyer: a single dot."]];
+const BRANCH=[
+["Free trial, then expiry","Baseline and proof carried; completer price still open."],
+["One next step, matched to the reason","Reason: price. No discount; copy still gated."]];
+const SEAMS=["starter-standalone — starter-shape-open","membership-founding — founder-eligibility-open","trial-completer-price — open","referral-reward — not decided","deliverability — gate blank","content-copy — content later"];
+const card=(s,i)=>`<div class="card"><div class="num">${i+1}</div><div><h2>${s[0]}</h2><p class="muted">${s[1]}</p></div></div>`;
+const VIEWS={
+ journey:()=>`<h1>Customer journey</h1>${STAGES.map(card).join("")}`,
+ branch:()=>`<h1>Trial branch</h1>${BRANCH.map(card).join("")}`,
+ seams:()=>`<h1>Still gated</h1><div class="card"><div><h2>Open decisions stay open</h2><p>${SEAMS.map(s=>`<span class="seam">${s}</span>`).join(" ")}</p></div></div>`};
+const tabs=document.getElementById("tabs"),main=document.getElementById("main");
+function show(id){tabs.querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.id===id)));main.innerHTML=VIEWS[id]();}
+tabs.innerHTML=SCREENS.map(([id,label])=>`<button type="button" role="tab" data-id="${id}" aria-selected="false">${label}</button>`).join("");
+tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>show(b.dataset.id));
+const q=new URLSearchParams(location.search).get("screen");show(q in VIEWS?q:"journey");
+</script></body></html>

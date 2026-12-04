@@ -105,7 +105,7 @@ signature-seam, replay, out-of-order, profile-isolation, smuggling, and
 amount-tampering cases, and a hardcoding/import scan of the logic
 modules. All test amounts are synthetic resolver/config inputs.
 
-## Derived-Alex audit-fix loop (derived owner lens, not Alex directly)
+## Derived owner-lens audit-fix loop (derived owner lens, not the source directly)
 
 Round 1 findings, all fixed with regression tests: open checkout for one
 variant did not block the other variant (double-charge path, now

@@ -3,7 +3,7 @@
 //
 // Decided (2026-11-28): one full taste session per cycle, same for every
 // free member, non-accumulating. Recommended, not yet decided (Grim +
-// Alex derived, 2026-12-02): add a locked preview that names how the
+// Derived owner-lens, 2026-12-02): add a locked preview that names how the
 // program would fit this member's equipment/time/level — named changes
 // only, never a trainable session, week, sets/reps, or progression.
 // The shape sits behind config (decision queue: free-access-shape).

@@ -46,7 +46,7 @@ caller-asserted; no clock. Ledgers are profile-isolated.
 node --test "stan/phase2-leads/referral-proof/*.test.mjs"
 ```
 
-## Alex derived audit-fix (within scope)
+## Derived owner-lens audit-fix (within scope)
 
 Round 1 findings, all fixed with tests: purchase-trigger reward burned by
 an earlier guide signup; aggregate `rateStatus` mislabelled stale-but-large

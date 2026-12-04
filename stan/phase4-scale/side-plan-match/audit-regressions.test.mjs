@@ -5,7 +5,7 @@ import { SIDE_PLAN_CONFIG } from "./config.mjs";
 import { recommendFreeSidePlan } from "./recommend.mjs";
 import { createSidePlanSimulation } from "./simulation.mjs";
 
-// Alex derived audit-fix regressions. Synthetic fixtures only.
+// Derived owner-lens audit-fix regressions. Synthetic fixtures only.
 const problems = [
   { id: "problem-a", askCopyKey: "fixture.ask.a", copyStatus: "owed" },
   { id: "problem-b", askCopyKey: "fixture.ask.b", copyStatus: "owed" },

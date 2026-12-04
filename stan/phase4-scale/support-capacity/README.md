@@ -47,7 +47,7 @@ caller-asserted; no clock. Ledgers are profile-isolated.
 node --test "stan/phase4-scale/support-capacity/*.test.mjs"
 ```
 
-## Alex derived audit-fix (within scope)
+## Derived owner-lens audit-fix (within scope)
 
 Round 1 finding, fixed with test: waitlist promotion could backdate a
 credit into a week before its submission, rewriting capacity

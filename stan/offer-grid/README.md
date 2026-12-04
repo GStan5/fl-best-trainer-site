@@ -82,7 +82,7 @@ paths paid, named and unnamed), founding cap allocation/replay/
 duplicate-person, open decisions producing gated/null with no price
 leak, smuggled-price and strict-type rejection, config-tamper
 reconciliation failure, and a hardcoding/import scan of the logic
-modules. A derived-Alex adversarial audit pass found and fixed:
+modules. A derived owner-lens adversarial audit pass found and fixed:
 existing members re-sold the first premium month, Flagship owners sold
 a separate membership while package composition is open, and the trial
 adapter pitching Starter to prior buyers/members. Re-audit after fixes:

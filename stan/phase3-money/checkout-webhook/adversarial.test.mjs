@@ -386,7 +386,7 @@ test("logic modules contain no site/db/network imports, no clock, no randomness,
   assert.ok(!/\b(9700|19600|9200|14900|3700|120000|90000|76300|46300)\b/.test(simulation));
 });
 
-// --- derived-Alex audit round 1 regressions ---
+// --- derived owner-lens audit round 1 regressions ---
 test("audit: open checkout for one variant blocks the other variant (no double charge)", () => {
   const sim = makeSim();
   checkout(sim, "membership-core", 5000);
