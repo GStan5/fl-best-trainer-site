@@ -28,12 +28,22 @@ and nothing is merged, live, or for sale.
   locked structural sets (only gym implies lesser equipment);
   parameters are bounded numeric shapes (level volumeScale in (0, 2],
   feedback delta within +/-`feedbackMaxVolumeDelta` <= 0.25; NaN and
-  Infinity are impossible).
+  Infinity are impossible). Every unfitted slot names its seams,
+  including `<slotId>.contentId` whenever content itself is owed (an
+  equipment fit with no content is still unfitted, never a silent
+  null). A session passed to adapt/fit is tied to that config's
+  template exactly (synthetic fixture ids cannot run under operating
+  config or vice versa), kind/session-number must agree, and fully
+  prioritised slots must include a core slot.
 - **Logging**: prescribed sessions only; extra sets never substitute
   for prescribed work; a session cannot bank toward another; recorded
   values and their first recorded date are never rewritten (later
   logs fill missing fields only and keep the original date, so a
-  later log can never erase as-of completion). A set counts toward
+  later log can never erase as-of completion — completion is
+  therefore backdated to the first recorded log date; whether
+  completer eligibility/pricing uses that backdated date is a
+  decision owed before completer pricing, recorded in
+  `DECISION_QUEUE` as `fill-missing-completion-date`). A set counts toward
   full only at reps >= `logging.minRepsPerFullSet` (>= 1): reps 0 is
   logged but never completes a set or a session; weight 0 is a logged
   value and counts. Events are idempotent by `eventId`
@@ -44,13 +54,18 @@ and nothing is merged, live, or for sale.
   template not trainable and not sellable, with every seam named
   (`push.slot-1.contentId`, …). Every nested object is deep-validated
   with an exact field set (unknown/missing/symbol fields and array
-  extra properties rejected) and every gated status is locked to its
+  extra properties rejected everywhere, including
+  `equipmentImplies.gym` and every clone-first entry point — config,
+  options, inputs, sessions, history, price results, and log events
+  are strict-cloned, so smuggled properties are rejected, never
+  silently dropped) and every gated status is locked to its
   open value, so no `DECISION_QUEUE` decision — completer, access,
   schedule, founder, claim, trial, placement, completion, copy,
   slot-count, default duration, price — can be decided by editing
   config. Content seams accept only registry-issued opaque ids
   (`reg:<kind>:<8-32 hex>`, or `fixture:<kind>:<hex>` for synthetic
-  fixture), never authored/hyphenated names or text. Degenerate fills
+  fixture), never authored/hyphenated names or text. `contentId`
+  uniqueness spans every slot and every substitute in every program. Degenerate fills
   are rejected (empty substitutes, minutes/rest 0, price 0, authored
   currency). The engine deep-clones, revalidates, and deep-freezes
   config at creation; post-creation mutation has no effect.
@@ -59,16 +74,18 @@ and nothing is merged, live, or for sale.
   slot-count, and the program's gated decisions — otherwise false
   with every blocker named in `sellableBlockers`
   (`contentPriceReady` reports content+price alone). Synthetic
-  fixture config is never sellable, and synthetic labelling is
-  derived from config (`configKind` tied to fixture ids), never
-  hardcoded per screen.
+  fixture config is never sellable, and synthetic labelling (and
+  view-model titles) are derived from config (`configKind` tied to
+  fixture ids), never hardcoded per screen. Baseline/retest status
+  is `ready` only when both protocol id and later cadence are filled.
 
 ## Proposed (labelled, not decided)
 
 - Last-time display (G88 proposed): last weight/reps per set plus days
   ago, view-model labelled `proposed-g88`. Empty/all-null entries
   never mask earlier history; same-date ties break deterministically
-  on set content, independent of input order.
+  on canonical set content, independent of input order and of the
+  caller's object key order.
 - Slot counts (3 structural slots per session template) are
   placeholders owed confirmation; slot ids are movement-pattern
   structure only and name no exercise.
@@ -83,6 +100,9 @@ and nothing is merged, live, or for sale.
 - Starter shape/placement (quiet beginner/refusal metadata only),
   completer eligibility and any completer price (completion produces a
   receipt granting nothing), founder eligibility, claim mechanics.
+  Fill-missing completion is backdated to the first recorded log
+  date; using that date for completer eligibility/pricing is a
+  decision owed before completer pricing.
 - Flagship opening duration (30 vs 60), first-block trial terms,
   ownership-vs-membership access basis (input seam; unknown stays
   unknown), measurement protocol id and later retest cadence,

@@ -943,3 +943,263 @@ test("P1-1 symbol/array-property/getter smuggling cannot bypass validation", () 
   assert.equal(engine.evaluate(START).trainable, true);
   assert.equal(engine.completeness.sellable, false);
 });
+
+test("P2 adaptSession names missing-content seam for every unfitted slot", () => {
+  // Equipment seam open AND content owed: both seams named per slot.
+  const week = instantiateWeek(TEMPLATE_CONFIG, {
+    programId: "flagship", weekIndex: 1, weekStartDateIso: START,
+    dayOffsets: [0, 2, 4], durationMin: 30,
+  });
+  const adapted = adaptSession(TEMPLATE_CONFIG, week.sessions[0], {
+    equipment: ["none"], level: "starting", feedback: null,
+  });
+  for (const slot of adapted.slots) {
+    assert.equal(slot.fittedContentId, null);
+    assert.ok(slot.seams.includes(`${slot.slotId}.contentId`), slot.slotId);
+    assert.ok(slot.seams.includes(`${slot.slotId}.equipment`), slot.slotId);
+    assert.ok(adapted.seams.includes(`${slot.slotId}.contentId`), slot.slotId);
+  }
+  // Equipment fits but content is still owed: unfitted, content seam
+  // named, no silent null.
+  const equipmentOnly = clone(TEMPLATE_CONFIG);
+  for (const slot of equipmentOnly.programs.flagship.sessionTemplates.push.slots) {
+    slot.equipment = "none";
+  }
+  const week2 = instantiateWeek(equipmentOnly, {
+    programId: "flagship", weekIndex: 1, weekStartDateIso: START,
+    dayOffsets: [0, 2, 4], durationMin: 30,
+  });
+  const adapted2 = adaptSession(equipmentOnly, week2.sessions[0], {
+    equipment: ["none"], level: "starting", feedback: null,
+  });
+  for (const slot of adapted2.slots) {
+    assert.equal(slot.fittedContentId, null);
+    assert.deepEqual(slot.seams, [`${slot.slotId}.contentId`]);
+  }
+  // Content present, equipment unavailable, no substitute: unfitted
+  // with the substitutes seam named.
+  const contentOnly = clone(TEMPLATE_CONFIG);
+  contentOnly.programs.flagship.sessionTemplates.push.slots[0].contentId =
+    "reg:content:0123abcd";
+  contentOnly.programs.flagship.sessionTemplates.push.slots[0].equipment = "gym";
+  const week3 = instantiateWeek(contentOnly, {
+    programId: "flagship", weekIndex: 1, weekStartDateIso: START,
+    dayOffsets: [0, 2, 4], durationMin: 30,
+  });
+  const adapted3 = adaptSession(contentOnly, week3.sessions[0], {
+    equipment: ["none"], level: "starting", feedback: null,
+  });
+  assert.equal(adapted3.slots[0].fittedContentId, null);
+  assert.deepEqual(adapted3.slots[0].seams, ["push.slot-1.substitutes"]);
+});
+
+test("P3 session tied to config template in adapt/fit or rejected", () => {
+  const fixture = fixtureConfig();
+  const fixtureWeek = instantiateWeek(fixture, {
+    programId: "flagship", weekIndex: 1, weekStartDateIso: START,
+    dayOffsets: [0, 2, 4], durationMin: 30,
+  });
+  const realWeek = instantiateWeek(TEMPLATE_CONFIG, {
+    programId: "flagship", weekIndex: 1, weekStartDateIso: START,
+    dayOffsets: [0, 2, 4], durationMin: 30,
+  });
+  const inputs = { equipment: ["none"], level: "starting", feedback: null };
+  // Synthetic session under operating config, and vice versa.
+  assert.throws(() => adaptSession(TEMPLATE_CONFIG, fixtureWeek.sessions[0], inputs),
+    /must match the config template/);
+  assert.throws(() => fitDuration(TEMPLATE_CONFIG, fixtureWeek.sessions[0], 30),
+    /must match the config template/);
+  assert.throws(() => adaptSession(fixture, realWeek.sessions[0], inputs),
+    /must match the config template/);
+  assert.throws(() => fitDuration(fixture, realWeek.sessions[0], 30),
+    /must match the config template/);
+  // Registry-id session under a synthetic config.
+  const reg = clone(TEMPLATE_CONFIG);
+  reg.programs.flagship.sessionTemplates.push.slots[0].contentId = "reg:content:0123abcd";
+  const regWeek = instantiateWeek(reg, {
+    programId: "flagship", weekIndex: 1, weekStartDateIso: START,
+    dayOffsets: [0, 2, 4], durationMin: 30,
+  });
+  assert.throws(() => adaptSession(fixture, regWeek.sessions[0], inputs),
+    /must match the config template/);
+  // Content swapped between slots no longer matches the template.
+  const swapped = clone(fixtureWeek.sessions[0]);
+  [swapped.slots[0].contentId, swapped.slots[1].contentId] =
+    [swapped.slots[1].contentId, swapped.slots[0].contentId];
+  assert.throws(() => adaptSession(fixture, swapped, inputs),
+    /must match the config template/);
+  assert.throws(() => fitDuration(fixture, swapped, 30),
+    /must match the config template/);
+  // Kind/session-number mismatch: push is session 1, never 2.
+  const wrongNumber = clone(fixtureWeek.sessions[0]);
+  wrongNumber.sessionNumber = 2;
+  wrongNumber.sessionId = "flagship-w1-push-2";
+  assert.throws(() => adaptSession(fixture, wrongNumber, inputs),
+    /kind\/sessionNumber mismatch/);
+  assert.throws(() => fitDuration(fixture, wrongNumber, 30),
+    /kind\/sessionNumber mismatch/);
+  // Core-required: all-optional slots rejected.
+  const noCore = clone(fixtureWeek.sessions[0]);
+  for (const slot of noCore.slots) slot.priority = "optional";
+  assert.throws(() => adaptSession(fixture, noCore, inputs), /core slot required/);
+  assert.throws(() => fitDuration(fixture, noCore, 30), /core slot required/);
+});
+
+test("P3 array/symbol props on equipmentImplies.gym and clone-first entry points reject", () => {
+  const gymProp = clone(TEMPLATE_CONFIG);
+  gymProp.adaptation.equipmentImplies.gym.priceMinor = 100;
+  assert.throws(() => validateTemplateConfig(gymProp), /equipmentImplies\.gym/);
+  const gymSymbol = clone(TEMPLATE_CONFIG);
+  gymSymbol.adaptation.equipmentImplies.gym[Symbol("extra")] = true;
+  assert.throws(() => validateTemplateConfig(gymSymbol), /equipmentImplies\.gym/);
+  assert.throws(() => templateCompleteness(gymSymbol, "flagship"), /array extra|unknown field|equipmentImplies/);
+  // Clone-first config entry points reject symbol/array props instead
+  // of silently dropping them in the clone.
+  const symbolConfig = clone(TEMPLATE_CONFIG);
+  symbolConfig.programs.flagship.founder[Symbol("extra")] = true;
+  assert.throws(() => templateCompleteness(symbolConfig, "flagship"), /unknown field/);
+  assert.throws(() => baselineRetestSeam(symbolConfig, "flagship", START), /unknown field/);
+  assert.throws(() => accessView(symbolConfig, "flagship", {}), /unknown field/);
+  assert.throws(() => scheduleAssessment(symbolConfig, "flagship", [0, 2, 4]), /unknown field/);
+  assert.throws(() => createProgramEngine(symbolConfig, {
+    programId: "flagship", memberId: "m1", startDateIso: START,
+    dayOffsets: [0, 2, 4], durationMin: 30,
+  }), /unknown field/);
+  const arrayConfig = clone(TEMPLATE_CONFIG);
+  arrayConfig.programs.flagship.durationsMin.priceMinor = 100;
+  assert.throws(() => templateCompleteness(arrayConfig, "flagship"), /array extra/);
+  assert.throws(() => instantiateWeek(arrayConfig, {
+    programId: "flagship", weekIndex: 1, weekStartDateIso: START,
+    dayOffsets: [0, 2, 4], durationMin: 30,
+  }), /array extra/);
+  // Clone-first options/inputs/session/history/price/event props.
+  const fixture = fixtureConfig();
+  const week = instantiateWeek(fixture, {
+    programId: "flagship", weekIndex: 1, weekStartDateIso: START,
+    dayOffsets: [0, 2, 4], durationMin: 30,
+  });
+  const session = week.sessions[0];
+  const symbolSession = clone(session);
+  symbolSession.slots[0][Symbol("extra")] = true;
+  assert.throws(() => adaptSession(fixture, symbolSession,
+    { equipment: ["none"], level: "starting", feedback: null }), /unknown field/);
+  assert.throws(() => fitDuration(fixture, symbolSession, 30), /unknown field/);
+  const equipmentProp = ["none"];
+  equipmentProp.copy = "invented";
+  assert.throws(() => adaptSession(fixture, session,
+    { equipment: equipmentProp, level: "starting", feedback: null }), /array extra/);
+  const offsetsProp = [0, 2, 4];
+  offsetsProp[Symbol("extra")] = true;
+  assert.throws(() => instantiateWeek(fixture, {
+    programId: "flagship", weekIndex: 1, weekStartDateIso: START,
+    dayOffsets: offsetsProp, durationMin: 30,
+  }), /array extra/);
+  assert.throws(() => createProgramEngine(fixture, {
+    programId: "flagship", memberId: "m1", startDateIso: START,
+    dayOffsets: offsetsProp, durationMin: 30,
+  }), /array extra/);
+  const historyEntry = { slotId: "push.slot-1", dateIso: START, sets: [{ weight: 1, unit: "lb", reps: 1 }] };
+  historyEntry.sets.copy = "invented";
+  assert.throws(() => lastTimeView([historyEntry], "push.slot-1", START), /array extra/);
+  const priceResult = { priceMinor: 100, currency: "USD", status: "decided" };
+  priceResult[Symbol("extra")] = true;
+  assert.throws(() => resolvePrice({ flagship: priceResult }, "flagship"), /unknown field/);
+  const engine = starterEngine();
+  const sessions = engine.prescribedSessions();
+  const event = fullLogEvent(sessions[0], "symbol-event");
+  event.sets[Symbol("extra")] = true;
+  assert.throws(() => engine.logSession(event), /array extra/);
+});
+
+test("P3 last-time canonical tie-break is key-order independent", () => {
+  const a = { slotId: "push.slot-1", dateIso: "2026-12-31", sets: [{ weight: 10, unit: "lb", reps: 8 }] };
+  const b = { slotId: "push.slot-1", dateIso: "2026-12-31", sets: [{ weight: 10, unit: "lb", reps: 9 }] };
+  const bReordered = { sets: [{ reps: 9, unit: "lb", weight: 10 }], dateIso: "2026-12-31", slotId: "push.slot-1" };
+  const aReordered = { dateIso: "2026-12-31", slotId: "push.slot-1", sets: [{ reps: 8, weight: 10, unit: "lb" }] };
+  assert.deepEqual(lastTimeView([a, b], "push.slot-1", START),
+    lastTimeView([bReordered, aReordered], "push.slot-1", START));
+  assert.deepEqual(lastTimeView([a, b], "push.slot-1", START).sets,
+    [{ weight: 10, unit: "lb", reps: 9 }]);
+});
+
+test("P3 view-model titles derived from config synthetic state", () => {
+  assert.match(flagshipWeekScreen().title, /real template state/);
+  assert.match(flagshipWeekScreen(fixtureConfig()).title, /synthetic fixture/);
+  assert.doesNotMatch(flagshipWeekScreen(fixtureConfig()).title, /real/);
+  assert.match(gatedContentScreen().title, /real config/);
+  assert.match(gatedContentScreen(fixtureConfig()).title, /synthetic fixture/);
+  assert.doesNotMatch(gatedContentScreen(fixtureConfig()).title, /real/);
+  for (const screen of screens()) {
+    if (screen.synthetic) assert.match(screen.title, /synthetic fixture/, screen.id);
+    else assert.doesNotMatch(screen.title, /synthetic/, screen.id);
+  }
+});
+
+test("P3 baseline status not ready when cadence/protocol incomplete", () => {
+  const protocolOnly = clone(TEMPLATE_CONFIG);
+  protocolOnly.measurement.protocolId = "reg:protocol:0123abcd";
+  assert.equal(baselineRetestSeam(protocolOnly, "flagship", START).status, "seam-owed");
+  const cadenceOnly = clone(TEMPLATE_CONFIG);
+  cadenceOnly.measurement.laterCadence = "reg:cadence:0123abcd";
+  assert.equal(baselineRetestSeam(cadenceOnly, "flagship", START).status, "seam-owed");
+  const both = clone(TEMPLATE_CONFIG);
+  both.measurement.protocolId = "reg:protocol:0123abcd";
+  both.measurement.laterCadence = "reg:cadence:0123abcd";
+  assert.equal(baselineRetestSeam(both, "flagship", START).status, "ready");
+});
+
+test("P3 substitute contentId uniqueness vs all slots/substitutes", () => {
+  const push = (c) => c.programs.flagship.sessionTemplates.push.slots;
+  // Substitute reusing another slot's contentId.
+  const vsSlot = fixtureConfig();
+  vsSlot.programs.flagship.sessionTemplates.pull.slots[0].substitutes =
+    [{ contentId: push(vsSlot)[1].contentId, equipment: "none" }];
+  assert.throws(() => validateTemplateConfig(vsSlot), /duplicate contentId/);
+  // Substitute reusing a Starter slot's contentId (cross-program).
+  const vsStarter = fixtureConfig();
+  vsStarter.programs.flagship.sessionTemplates.pull.slots[0].substitutes =
+    [{ contentId: vsStarter.programs.starter.sessionTemplates.starter.slots[0].contentId, equipment: "none" }];
+  assert.throws(() => validateTemplateConfig(vsStarter), /duplicate contentId/);
+  // Substitute reusing another slot's substitute contentId.
+  const vsSubstitute = fixtureConfig();
+  vsSubstitute.programs.flagship.sessionTemplates.pull.slots[0].substitutes =
+    [{ contentId: push(vsSubstitute)[0].substitutes[0].contentId, equipment: "none" }];
+  assert.throws(() => validateTemplateConfig(vsSubstitute), /duplicate contentId/);
+  // Slot contentId reusing an earlier substitute's contentId.
+  const slotVsSubstitute = fixtureConfig();
+  slotVsSubstitute.programs.flagship.sessionTemplates.pull.slots[0].contentId =
+    push(slotVsSubstitute)[0].substitutes[0].contentId;
+  assert.throws(() => validateTemplateConfig(slotVsSubstitute), /duplicate contentId/);
+});
+
+test("decision queue: fill-missing completion backdated, owed before completer pricing", () => {
+  const entry = DECISION_QUEUE.find((d) => d.id === "fill-missing-completion-date");
+  assert.ok(entry, "fill-missing-completion-date decision recorded");
+  assert.notEqual(entry.status, "decided");
+  assert.match(entry.note, /backdated/);
+  assert.match(entry.note, /first recorded log date/);
+  assert.match(entry.note, /owed before completer pricing/);
+  // Behaviour the note describes: filling missing weight later
+  // completes Starter as of the 18th session's first log date.
+  const engine = starterEngine();
+  const sessions = engine.prescribedSessions();
+  sessions.slice(0, 17).forEach((s, i) => engine.logSession(fullLogEvent(s, `fill-${i + 1}`)));
+  const last = sessions[17];
+  engine.logSession({
+    eventId: "fill-partial", type: "session_log", sessionId: last.sessionId,
+    dateIso: last.dateIso,
+    sets: last.slots.flatMap((slot) => Array.from({ length: slot.sets }, (_, i) => ({
+      slotId: slot.slotId, setIndex: i + 1, reps: 8, weight: null,
+    }))),
+  });
+  engine.logSession({
+    eventId: "fill-weight", type: "session_log", sessionId: last.sessionId,
+    dateIso: "2027-03-01",
+    sets: last.slots.flatMap((slot) => Array.from({ length: slot.sets }, (_, i) => ({
+      slotId: slot.slotId, setIndex: i + 1, reps: null, weight: 10,
+    }))),
+  });
+  const result = engine.evaluate("2027-03-01");
+  assert.equal(result.completion.completed, true);
+  assert.equal(result.completion.completedOn, last.dateIso); // backdated
+});

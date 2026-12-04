@@ -155,6 +155,7 @@ export const DECISION_QUEUE = [
   { id: "first-block-trial-relationship", status: "gated-open", default: null, note: "First 4-week block marked; trial terms decided elsewhere, not granted here." },
   { id: "starter-shape-placement", status: "open", default: null, note: "Quiet beginner/refusal placement metadata only." },
   { id: "starter-completer", status: "open-not-decided", default: null, note: "Eligibility and any completer price gated; completion receipt grants nothing." },
+  { id: "fill-missing-completion-date", status: "open-not-decided", default: null, note: "A later log filling missing fields completes a session as of its first recorded log date (backdated completion); whether completer eligibility/pricing uses that backdated date is a decision owed before completer pricing." },
   { id: "founder-eligibility", status: "open-not-decided", default: null, note: "Not decided in this slice." },
   { id: "claim-mechanics", status: "open-not-decided", default: null, note: "Not decided in this slice." },
   { id: "prices", status: "gated-null", default: null, note: "Resolver seam only; no price stored or invented." },

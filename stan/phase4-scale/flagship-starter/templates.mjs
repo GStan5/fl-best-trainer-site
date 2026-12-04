@@ -37,12 +37,70 @@ export function rejectUnknown(obj, allowed, label) {
   return obj;
 }
 
-function clonePlain(value, label) {
-  try {
-    return structuredClone(value);
-  } catch {
-    throw new RangeError(`${label} must be plain cloneable data`);
+// Strict plain-data clone for every entry point that clones first:
+// symbol fields, array extra properties (incl. holes), non-enumerable
+// fields, non-plain objects, and cycles are REJECTED here, never
+// silently dropped the way structuredClone would drop them. Each
+// property is read exactly once, so a flipping getter is snapshotted
+// once and the snapshot is what gets validated and used.
+export function clonePlain(value, label) {
+  const seen = new Set();
+  const clone = (v) => {
+    if (v === null || typeof v !== "object") {
+      if (typeof v === "function" || typeof v === "symbol" || typeof v === "bigint") {
+        throw new RangeError(`${label} must be plain cloneable data`);
+      }
+      return v;
+    }
+    if (seen.has(v)) {
+      throw new RangeError(`${label} must be plain cloneable data (circular data rejected)`);
+    }
+    seen.add(v);
+    try {
+      if (Array.isArray(v)) {
+        const keys = Reflect.ownKeys(v);
+        if (keys.length !== v.length + 1) {
+          throw new RangeError(`${label}: array extra properties/holes rejected`);
+        }
+        for (const key of keys) {
+          if (key === "length") continue;
+          if (typeof key !== "string" || !/^(0|[1-9]\d*)$/.test(key) ||
+              Number(key) >= v.length ||
+              !Object.getOwnPropertyDescriptor(v, key).enumerable) {
+            throw new RangeError(`${label}: unknown field "${String(key)}" rejected`);
+          }
+        }
+        return Array.from({ length: v.length }, (_, i) => clone(v[i]));
+      }
+      const proto = Object.getPrototypeOf(v);
+      if (proto !== Object.prototype && proto !== null) {
+        throw new RangeError(`${label} must be plain cloneable data`);
+      }
+      const out = {};
+      for (const key of Reflect.ownKeys(v)) {
+        if (typeof key !== "string" ||
+            !Object.getOwnPropertyDescriptor(v, key).enumerable) {
+          throw new RangeError(`${label}: unknown field "${String(key)}" rejected`);
+        }
+        out[key] = clone(v[key]);
+      }
+      return out;
+    } finally {
+      seen.delete(v);
+    }
+  };
+  return clone(value);
+}
+
+// Canonical JSON (sorted keys) for deep-equality ties: key order in
+// the caller's objects never changes the comparison result.
+function canonical(value) {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    return `{${Object.keys(value).sort()
+      .map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`).join(",")}}`;
   }
+  return JSON.stringify(value) ?? "undefined";
 }
 
 // Exact shape: no unknown fields, no missing/undefined fields.
@@ -169,6 +227,7 @@ function validateAdaptation(adaptation) {
   }
   requireExactFields(implies, ["gym"], "adaptation equipmentImplies");
   if (!Array.isArray(implies.gym) ||
+      Reflect.ownKeys(implies.gym).length !== implies.gym.length + 1 ||
       implies.gym.some((e) => !EQUIPMENT_OPTIONS.includes(e)) ||
       new Set(implies.gym).size !== implies.gym.length) {
     throw new RangeError("adaptation equipmentImplies.gym must list unique known equipment option ids");
@@ -339,13 +398,25 @@ function validateProgram(program, programId, equipmentOptions, seenIds) {
         `${programId} ${kind} slot ${i + 1} slotId`);
       requireExactValue(slot.movementPattern, kind,
         `${programId} ${kind} slot ${i + 1} movementPattern`);
-      for (const field of ["contentId", "cueId", "demoId"]) {
+      for (const field of ["cueId", "demoId"]) {
         if (slot[field] !== null) {
           if (seenIds[field].has(slot[field])) {
             throw new RangeError(`duplicate ${field} ${slot[field]} rejected`);
           }
           seenIds[field].add(slot[field]);
         }
+      }
+      // contentId uniqueness spans every slot AND every substitute in
+      // every program: a substitute may not reuse another slot's (or
+      // another substitute's) contentId, and vice versa.
+      const contentIds = [slot.contentId,
+        ...(slot.substitutes ?? []).map((sub) => sub.contentId)]
+        .filter((id) => id !== null);
+      for (const id of contentIds) {
+        if (seenIds.contentId.has(id)) {
+          throw new RangeError(`duplicate contentId ${id} rejected`);
+        }
+        seenIds.contentId.add(id);
       }
     });
     // Degenerate priority fill: if every priority is filled, at
@@ -453,12 +524,7 @@ export function programOf(config, programId) {
 // Deep-clone + deep-freeze a config snapshot. Used by the engine so
 // post-creation mutation of the caller's config has no effect.
 export function frozenConfigSnapshot(config) {
-  let snapshot;
-  try {
-    snapshot = structuredClone(config);
-  } catch {
-    throw new RangeError("config must be plain cloneable data");
-  }
+  const snapshot = clonePlain(config, "config");
   validateTemplateConfig(snapshot);
   const freeze = (value) => {
     if (value !== null && typeof value === "object") {
@@ -732,6 +798,29 @@ export function validateSessionShape(config, session) {
     requireExactValue(slot.movementPattern, session.kind,
       `session slot ${i + 1} movementPattern`);
   });
+  // Kind/number must agree: Flagship kinds are numbered in order
+  // (push 1, pull 2, legs 3); a push session numbered 2 is rejected.
+  if (program.id === "flagship" &&
+      session.sessionNumber !== kinds.indexOf(session.kind) + 1) {
+    throw new RangeError(
+      `session kind/sessionNumber mismatch: ${session.kind} is session ` +
+      `${kinds.indexOf(session.kind) + 1}, not ${session.sessionNumber}`);
+  }
+  // Core-required: fully-prioritised slots must include a core slot.
+  if (session.slots.every((slot) => slot.priority !== null) &&
+      !session.slots.some((slot) => slot.priority === "core")) {
+    throw new RangeError("session slots: at least one core slot required");
+  }
+  // The session is tied to THIS config's template: slots must match
+  // the config template exactly, so synthetic fixture ids can never
+  // be adapted/fitted under operating config (or registry ids under
+  // a synthetic config, or any other config's content).
+  const template = program.sessionTemplates[session.kind];
+  if (canonical(session.slots) !== canonical(template.slots)) {
+    throw new RangeError(
+      `session slots must match the config template for ${session.kind} ` +
+      "(session tied to config; mismatched content rejected)");
+  }
   return session;
 }
 
@@ -767,19 +856,38 @@ export function adaptSession(config, session, inputs) {
   const trace = [];
   const slots = session.slots.map((slot) => {
     const copy = structuredClone(slot);
+    // Every unfitted slot names its seams, including the
+    // missing-content seam whenever contentId itself is owed — an
+    // equipment fit with no content is still unfitted, never a
+    // silent null.
+    const seams = [];
+    let fittedContentId = null;
+    let substituted = false;
+    let fittedEquipment;
     if (slot.equipment === null) {
-      return { ...copy, fittedContentId: null, substituted: false, seam: `${slot.slotId}.equipment` };
+      if (slot.contentId === null) seams.push(`${slot.slotId}.contentId`);
+      seams.push(`${slot.slotId}.equipment`);
+    } else if (available.has(slot.equipment)) {
+      if (slot.contentId === null) seams.push(`${slot.slotId}.contentId`);
+      else fittedContentId = slot.contentId;
+    } else {
+      const substitute = (slot.substitutes ?? []).find((s) => available.has(s.equipment));
+      if (substitute) {
+        fittedContentId = substitute.contentId;
+        fittedEquipment = substitute.equipment;
+        substituted = true;
+      } else {
+        if (slot.contentId === null) seams.push(`${slot.slotId}.contentId`);
+        seams.push(`${slot.slotId}.substitutes`);
+      }
     }
-    if (available.has(slot.equipment)) {
-      return { ...copy, fittedContentId: slot.contentId, substituted: false, seam: null };
-    }
-    const substitute = (slot.substitutes ?? []).find((s) => available.has(s.equipment));
-    if (substitute) {
-      return { ...copy, fittedContentId: substitute.contentId, fittedEquipment: substitute.equipment, substituted: true, seam: null };
-    }
-    return { ...copy, fittedContentId: null, substituted: false, seam: `${slot.slotId}.substitutes` };
+    return {
+      ...copy, fittedContentId, substituted,
+      ...(substituted ? { fittedEquipment } : {}),
+      seam: seams[0] ?? null, seams,
+    };
   });
-  trace.push({ stage: "equipment", seams: slots.filter((s) => s.seam).map((s) => s.seam) });
+  trace.push({ stage: "equipment", seams: slots.flatMap((s) => s.seams) });
   const levelParams = adaptation.levelParameters?.[inputs.level] ?? null;
   trace.push({
     stage: "level", level: inputs.level, applied: levelParams !== null,
@@ -893,8 +1001,11 @@ export function lastTimeView(history, slotId, asOfDateIso) {
       e.sets.some((s) => s.weight !== null || s.reps !== null))
     .sort((a, b) => {
       if (a.dateIso !== b.dateIso) return a.dateIso < b.dateIso ? 1 : -1;
-      const keyA = JSON.stringify(a.sets);
-      const keyB = JSON.stringify(b.sets);
+      // Canonical set content (fixed field order): the caller's key
+      // order never changes the tie-break.
+      const keyOf = (e) => JSON.stringify(e.sets.map((s) => [s.weight, s.unit, s.reps]));
+      const keyA = keyOf(a);
+      const keyB = keyOf(b);
       return keyA < keyB ? 1 : keyA > keyB ? -1 : 0;
     });
   if (entries.length === 0) {
@@ -925,7 +1036,7 @@ export function baselineRetestSeam(config, programId, startDateIso) {
     retest: { day: m.retestDay, dateIso: addDays(startDateIso, m.retestDay - 1) },
     protocolId: m.protocolId,
     laterCadence: m.laterCadence,
-    status: m.protocolId === null ? "seam-owed" : "ready",
+    status: m.protocolId === null || m.laterCadence === null ? "seam-owed" : "ready",
   };
 }
 

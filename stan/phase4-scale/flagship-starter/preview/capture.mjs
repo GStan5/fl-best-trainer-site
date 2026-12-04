@@ -1,4 +1,6 @@
-// Capture every screen at phone/tablet/desktop/wide (visual gate).
+// Capture every screen FULL-PAGE at phone/tablet/desktop/wide
+// (visual gate): captureBeyondViewport with a clip covering the
+// whole document height, so below-the-fold content is in frame.
 // CDP device emulation: plain --window-size clamps to 500px minimum.
 // Usage: node capture.mjs <output-dir>
 import { spawn } from "node:child_process";
@@ -44,9 +46,15 @@ for (const [w, h] of sizes) {
   for (const screen of screenIds) {
     await send("Page.navigate", { url: `file://${join(dir, "index.html")}?screen=${screen}` });
     await sleep(600);
-    const { data } = await send("Page.captureScreenshot", { format: "png" });
+    const metrics = await send("Page.getLayoutMetrics");
+    const content = metrics.cssContentSize ?? metrics.contentSize;
+    const fullHeight = Math.ceil(content.height);
+    const { data } = await send("Page.captureScreenshot", {
+      format: "png", captureBeyondViewport: true,
+      clip: { x: 0, y: 0, width: w, height: fullHeight, scale: 1 },
+    });
     writeFileSync(join(out, `${screen}-${w}.png`), Buffer.from(data, "base64"));
-    console.log(`captured ${screen}-${w}.png`);
+    console.log(`captured ${screen}-${w}.png full-page ${w}x${fullHeight} (viewport height ${h})`);
   }
 }
 ws.close(); proc.kill();

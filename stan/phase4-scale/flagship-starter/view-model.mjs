@@ -25,9 +25,12 @@ export function flagshipWeekScreen(config = TEMPLATE_CONFIG) {
     dayOffsets: [0, 2, 4], durationMin: 30,
   });
   const completeness = templateCompleteness(config, "flagship");
+  const synthetic = isSyntheticConfig(config);
   return {
-    id: "flagship-week", synthetic: isSyntheticConfig(config),
-    title: "Flagship week — real template state",
+    id: "flagship-week", synthetic,
+    title: synthetic
+      ? "Flagship week — synthetic fixture wiring"
+      : "Flagship week — real template state",
     badge: completeness.trainable ? "trainable" : "not trainable / not sellable",
     lines: [
       ["Shape", "Lifelong push / pull / legs, 3 sessions a week"],
@@ -36,7 +39,9 @@ export function flagshipWeekScreen(config = TEMPLATE_CONFIG) {
       ["Rest pattern", week.schedule.gaps.map((g) => `after ${g.afterKind}: ${g.restDays} rest day(s)`).join("; ")],
       ["Duration", "30 / 60 toggle; opening duration blank (gated)"],
       ["First block", `Weeks 1-4 marked; trial relationship ${week.trialRelationship.status}`],
-      ["Content", "Seam: exercise content, cues, demos owed"],
+      ["Content", completeness.contentComplete
+        ? (synthetic ? "Synthetic fixture ids fill every seam" : "Content seams complete")
+        : "Seam: exercise content, cues, demos owed"],
       ["Price", blank(completeness.price.priceMinor)],
     ],
     listTitle: "Sessions this week (example dates)",
@@ -61,9 +66,12 @@ export function workoutSessionScreen() {
     slotId: session.slots[0].slotId, dateIso: "2026-12-31",
     sets: [{ weight: 10, unit: "lb", reps: 8 }, { weight: 10, unit: "lb", reps: 7 }],
   }], session.slots[0].slotId, EXAMPLE_START);
+  const synthetic = isSyntheticConfig(config);
   return {
-    id: "workout-session", synthetic: isSyntheticConfig(config),
-    title: "Workout session — synthetic fixture wiring",
+    id: "workout-session", synthetic,
+    title: synthetic
+      ? "Workout session — synthetic fixture wiring"
+      : "Workout session — real template state",
     badge: "fixture ids only",
     lines: [
       ["Session", `${session.kind} (${session.sessionId})`],
@@ -102,9 +110,12 @@ export function starterProgressScreen() {
   const at17 = engine.evaluate(last.dateIso);
   engine.logSession(fullLogEvent(last, "fixture-log-18"));
   const at18 = engine.evaluate(last.dateIso);
+  const synthetic = isSyntheticConfig(config);
   return {
-    id: "starter-progress", synthetic: isSyntheticConfig(config),
-    title: "Starter progress / completion — synthetic fixture",
+    id: "starter-progress", synthetic,
+    title: synthetic
+      ? "Starter progress / completion — synthetic fixture"
+      : "Starter progress / completion — real template state",
     badge: "fixture wiring proof",
     lines: [
       ["Shape", "6 weeks, 18 sessions, 3 a week, 30 minutes"],
@@ -131,9 +142,12 @@ export function gatedContentScreen(config = TEMPLATE_CONFIG) {
   const access = accessView(config, "flagship", { ownership: null, membership: null, trial: null });
   const byField = {};
   for (const seam of flagship.missingSeams) byField[seam.field] = (byField[seam.field] ?? 0) + 1;
+  const synthetic = isSyntheticConfig(config);
   return {
-    id: "gated-content", synthetic: isSyntheticConfig(config),
-    title: "Gated content state — real config",
+    id: "gated-content", synthetic,
+    title: synthetic
+      ? "Gated content state — synthetic fixture"
+      : "Gated content state — real config",
     badge: "fail-closed",
     lines: [
       ["Flagship trainable", String(flagship.trainable)],

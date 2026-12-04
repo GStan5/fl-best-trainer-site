@@ -8,11 +8,15 @@
 // a later log); reps 0 is logged but never counts toward full (config
 // logging.minRepsPerFullSet >= 1), weight 0 is logged and counts;
 // every event is idempotent by
-// eventId (mutated replay is a no-op); future-dated facts do not exist
+// eventId (mutated replay is a no-op); a fill-missing log therefore
+// completes a session as of its FIRST recorded log date (backdated
+// completion — whether completer eligibility/pricing uses that date
+// is a DECISION_QUEUE decision owed before completer pricing);
+// future-dated facts do not exist
 // as-of an earlier date; unknown is null, never a faked zero rate.
 import { isValidIsoDate } from "../../core/dates.mjs";
 import {
-  frozenConfigSnapshot, instantiateWeek, rejectUnknown,
+  clonePlain, frozenConfigSnapshot, instantiateWeek, rejectUnknown,
   templateCompleteness, validateTemplateConfig,
 } from "./templates.mjs";
 
@@ -28,13 +32,9 @@ export function createProgramEngine(config, options) {
   // no effect on this engine.
   const frozenConfig = frozenConfigSnapshot(config);
   validateTemplateConfig(frozenConfig);
-  let frozenOptions;
-  try {
-    frozenOptions = structuredClone(options);
-  } catch {
-    throw new RangeError("engine options must be plain cloneable data");
-  }
-  options = frozenOptions;
+  // Strict clone: symbol/array-extra properties on options (e.g. on
+  // dayOffsets) are rejected, never silently dropped.
+  options = clonePlain(options, "engine options");
   const program = frozenConfig.programs[options.programId];
   if (!program) throw new RangeError(`unknown program: ${options.programId}`);
   if (typeof options.memberId !== "string" || options.memberId.length === 0) {
@@ -147,11 +147,9 @@ export function createProgramEngine(config, options) {
   }
 
   function logSession(event) {
-    try {
-      event = structuredClone(event);
-    } catch {
-      throw new RangeError("session log event must be plain cloneable data");
-    }
+    // Strict clone first: symbol/array-extra properties on the event
+    // or its sets list are rejected, never silently dropped.
+    event = clonePlain(event, "session log event");
     rejectUnknown(event, ["eventId", "type", "sessionId", "dateIso", "sets"], "session log event");
     if (typeof event.eventId !== "string" || event.eventId.length === 0) {
       throw new RangeError("eventId must be a non-empty string");
