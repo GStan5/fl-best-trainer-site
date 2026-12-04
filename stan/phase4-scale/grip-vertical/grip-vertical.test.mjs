@@ -918,3 +918,108 @@ test("regression: view-model lines derive from receipts; proof labelled by varia
   assert.ok(real.seams.some((s) => s.includes("engine level only")));
   assert.ok(improved.seams.some((s) => s.includes("deadline prose")));
 });
+
+test("regression: mixed-timestamp 48h fallback is conservative in both mirrors", () => {
+  // Finish 2027-02-28; last counted session 2027-02-27 in every case.
+  const withLastSession = (lastSessions) => applyGripEvents(withBaseline(), config, [
+    ...countedSessions([], 2, 7),
+    session("s7a", "2027-02-23"),
+    ...lastSessions,
+  ]).state;
+
+  // Mirror A: session timestamped 23:00, retest date-only two
+  // calendar days later could be ~25 hours after the session.
+  const sessionTimed = withLastSession([
+    session("s7b", "2027-02-27", { atIso: "2027-02-27T23:00:00Z" }),
+  ]);
+  const mirrorA = applyGripEvent(sessionTimed, config,
+    retestEvent({ eventId: "r-mixed-a", date: "2027-03-01" }));
+  assert.equal(mirrorA.receipt.status, "rejected-retest-too-soon-after-session");
+  // Valid mixed case: three calendar days guarantees the gap.
+  const mirrorAValid = applyGripEvent(sessionTimed, config,
+    retestEvent({ eventId: "r-mixed-a-valid", date: "2027-03-02" }));
+  assert.equal(mirrorAValid.receipt.status, "retest-recorded");
+
+  // Mirror B: session date-only (could be late that day), retest
+  // timestamped early two calendar days later.
+  const sessionDateOnly = withLastSession([session("s7b", "2027-02-27")]);
+  const mirrorB = applyGripEvent(sessionDateOnly, config, retestEvent({
+    eventId: "r-mixed-b", date: "2027-03-01", atIso: "2027-03-01T00:30:00Z",
+  }));
+  assert.equal(mirrorB.receipt.status, "rejected-retest-too-soon-after-session");
+  const mirrorBValid = applyGripEvent(sessionDateOnly, config, retestEvent({
+    eventId: "r-mixed-b-valid", date: "2027-03-02", atIso: "2027-03-02T00:30:00Z",
+  }));
+  assert.equal(mirrorBValid.receipt.status, "retest-recorded");
+
+  // A date-only counted session on the last counted date makes that
+  // day's last-session time unknown even beside a timestamped one,
+  // in either logging order: presence is mixed, not exact.
+  const sameDayUnknown = withLastSession([
+    session("s7b", "2027-02-27"),
+    session("s7c", "2027-02-27", { atIso: "2027-02-27T10:00:00Z" }),
+  ]);
+  assert.equal(
+    evaluateGrip(sameDayUnknown, config, "2027-02-28").lastCountedSessionAtIso, null);
+  const sameDayRetest = applyGripEvent(sameDayUnknown, config, retestEvent({
+    eventId: "r-mixed-same-day", date: "2027-03-01", atIso: "2027-03-01T10:00:00Z",
+  }));
+  assert.equal(sameDayRetest.receipt.status, "rejected-retest-too-soon-after-session");
+
+  // Unchanged: neither timestamp keeps the two-calendar-day rule,
+  // and both timestamps stay exact (47h59 rejects).
+  const neither = applyGripEvent(sessionDateOnly, config,
+    retestEvent({ eventId: "r-neither", date: "2027-03-01" }));
+  assert.equal(neither.receipt.status, "retest-recorded");
+  const bothTimed = withLastSession([
+    session("s7b", "2027-02-27", { atIso: "2027-02-27T10:00:00Z" }),
+  ]);
+  const justShort = applyGripEvent(bothTimed, config, retestEvent({
+    eventId: "r-4759", date: "2027-03-01", atIso: "2027-03-01T09:59:00Z",
+  }));
+  assert.equal(justShort.receipt.status, "rejected-retest-too-soon-after-session");
+});
+
+test("regression: boundary-symptom retest obeys finish/window ordering", () => {
+  // Pre-finish: transient ordering artifact, eventId not consumed;
+  // replaying the same event after the finish lands postpones.
+  const boundaryEvent = retestEvent({
+    eventId: "r-boundary", date: "2027-03-03", boundarySymptoms: true,
+  });
+  const preFinish = applyGripEvent(withBaseline(), config, boundaryEvent);
+  assert.equal(preFinish.receipt.status, "rejected-not-finished");
+  assert.equal(preFinish.receipt.eventIdConsumed, false);
+  assert.equal(preFinish.state.processedEvents["r-boundary"], undefined);
+  assert.equal(preFinish.state.retest, null);
+  const finished = applyGripEvents(preFinish.state, config,
+    countedSessions([], 2, 8)).state;
+  const replayed = applyGripEvent(finished, config, boundaryEvent);
+  assert.equal(replayed.receipt.status, "postponed-boundary-symptoms");
+  assert.equal(replayed.receipt.values, null);
+  assert.equal(replayed.duplicate, false);
+  assert.equal(replayed.state.retest, null);
+
+  // After the window closes (2027-03-14): too-late, event consumed.
+  const current = finishedState();
+  const lateEvent = retestEvent({
+    eventId: "r-boundary-late", date: "2027-03-15", boundarySymptoms: true,
+  });
+  const late = applyGripEvent(current, config, lateEvent);
+  assert.equal(late.receipt.status, "rejected-retest-too-late");
+  assert.ok(late.state.processedEvents["r-boundary-late"]);
+  const lateReplay = applyGripEvent(late.state, config, lateEvent);
+  assert.equal(lateReplay.duplicate, true);
+  assert.equal(lateReplay.receipt.status, "rejected-retest-too-late");
+
+  // Inside the valid window: postpones, never zero, and a later
+  // normal retest still records.
+  const inside = applyGripEvent(current, config, retestEvent({
+    eventId: "r-boundary-inside", date: "2027-03-03", boundarySymptoms: true,
+  }));
+  assert.equal(inside.receipt.status, "postponed-boundary-symptoms");
+  assert.equal(inside.receipt.values, null);
+  assert.equal(inside.state.retest, null);
+  const after = applyGripEvent(inside.state, config,
+    retestEvent({ eventId: "r-after-boundary", date: "2027-03-04" }));
+  assert.equal(after.receipt.status, "retest-recorded");
+});

@@ -56,7 +56,17 @@
 // Timestamps: an event atIso, when supplied, must carry the same
 // calendar date as the event date; an inconsistent atIso is malformed
 // (throws, consumes nothing), so the 48-hour rule cannot be bypassed
-// by pairing an early date with a late timestamp.
+// by pairing an early date with a late timestamp. The gap check is
+// exact when both the last counted session and the retest carry an
+// atIso, and date-resolution when neither does. Mixed presence
+// (exactly one atIso) is conservative: the unknown time of day could
+// make a two-calendar-day gap shorter than the configured hours, so
+// mixed presence requires one extra calendar day (three for 48
+// hours), which guarantees the gap however the unknown time falls.
+// A boundary-symptom retest attempt is judged for finish/window
+// ordering first: pre-finish it is a transient ordering artifact
+// (eventId not consumed), after the window closes it is too-late,
+// and it postpones only inside the valid retest window.
 
 import { requireValidGripConfig } from "./config.mjs";
 import { addDaysIso, diffDaysIso, requireIsoDate } from "../tracker-retest/tracker.mjs";
@@ -277,10 +287,21 @@ export function evaluateGrip(state, config, asOfDate) {
         if (c.classification !== "counted-candidate") continue;
         const session = state.sessions.find((s) => s.sessionId === c.sessionId);
         const atIso = session.atIso ?? null;
-        if (lastCounted === null || c.date > lastCounted.date ||
-            (c.date === lastCounted.date && atIso !== null &&
-             (lastCounted.atIso === null || atIso > lastCounted.atIso))) {
-          lastCounted = { date: c.date, atIso };
+        if (lastCounted === null || c.date > lastCounted.date) {
+          lastCounted = { date: c.date, atIso, timeUnknownOnDate: atIso === null };
+        } else if (c.date === lastCounted.date) {
+          if (atIso === null) {
+            // A date-only counted session on the last counted date
+            // could have happened after any timestamped one that
+            // day, so the last session's time is unknown, not the
+            // known timestamp. The gap check then treats presence
+            // as mixed/neither instead of trusting the early time.
+            lastCounted.atIso = null;
+            lastCounted.timeUnknownOnDate = true;
+          } else if (!lastCounted.timeUnknownOnDate &&
+                     (lastCounted.atIso === null || atIso > lastCounted.atIso)) {
+            lastCounted.atIso = atIso;
+          }
         }
       }
       if (countedWeeks === config.countedWeeks) {
@@ -769,9 +790,11 @@ function retestAttempt(state, config, event) {
   requireId(event.retestId, "retestId");
   const reject = (status, extra = {}) =>
     recordReceipt(state, event, { status, date: event.date, ...extra });
-  if (event.boundarySymptoms === true) {
-    return reject("postponed-boundary-symptoms", { values: null });
-  }
+  // Finish/window ordering is judged before the boundary-symptom
+  // branch: a boundary attempt before the finish exists is a
+  // transient ordering artifact (eventId not consumed, replayed
+  // fresh once the prerequisite lands), and one after the window
+  // closes is too-late. It postpones only inside the valid window.
   const evaluation = evaluateGrip(state, config, event.date);
   if (!evaluation.finishDate) {
     return transientReceipt(state, {
@@ -780,22 +803,34 @@ function retestAttempt(state, config, event) {
   }
   if (event.date < evaluation.retestWindow.opensDate) return reject("rejected-retest-too-early");
   if (event.date > evaluation.retestWindow.closesDate) return reject("rejected-retest-too-late");
+  if (event.boundarySymptoms === true) {
+    return reject("postponed-boundary-symptoms", { values: null });
+  }
   // 48-hour rule, catalog basis: after the LAST COUNTED session (the
   // evaluation receipt's lastCountedSessionDate/AtIso), not after any
   // later routine session. Exact when both timestamps exist (each
-  // atIso is date-checked against its event date in applyGripEvent),
-  // date-resolution otherwise: a retest two calendar days after the
-  // last counted session is the earliest date that can satisfy it.
+  // atIso is date-checked against its event date in applyGripEvent).
+  // Neither timestamp: date-resolution, a retest two calendar days
+  // after the last counted session is the earliest satisfying date.
+  // Mixed presence (exactly one timestamp): the unknown time of day
+  // could shrink a two-day gap below the configured hours (a 23:00
+  // session and a date-only retest two days later may be ~25 hours
+  // apart), so mixed presence requires one extra calendar day --
+  // ceil(minHours / 24) + 1, three days for 48 hours -- which
+  // guarantees the gap however the unknown time falls.
   const lastCountedDate = evaluation.lastCountedSessionDate;
   const lastCountedAtIso = evaluation.lastCountedSessionAtIso;
   if (event.atIso && lastCountedAtIso) {
     const hours = (Date.parse(event.atIso) - Date.parse(lastCountedAtIso)) / 3600000;
     if (!Number.isFinite(hours)) throw new TypeError("atIso must be an ISO timestamp");
     if (hours < config.retestMinHoursAfterLastSession) return reject("rejected-retest-too-soon-after-session");
-  } else if (lastCountedDate &&
-             diffDaysIso(lastCountedDate, event.date) * 24 <
-               config.retestMinHoursAfterLastSession) {
-    return reject("rejected-retest-too-soon-after-session");
+  } else if (lastCountedDate) {
+    const mixedPresence = Boolean(event.atIso) !== Boolean(lastCountedAtIso);
+    const minCalendarDays = Math.ceil(config.retestMinHoursAfterLastSession / 24) +
+      (mixedPresence ? 1 : 0);
+    if (diffDaysIso(lastCountedDate, event.date) < minCalendarDays) {
+      return reject("rejected-retest-too-soon-after-session");
+    }
   }
   if (event.position !== state.baseline.position) {
     return reject("invalid-retest-conditions-position");

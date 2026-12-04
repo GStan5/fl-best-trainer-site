@@ -28,7 +28,8 @@ sends, charges, or persists.
 - `config.mjs` — config built from the catalog row (shape, test,
   finish values read from data, consistency-checked, fail closed).
   Prose/recommendation values (48-hour retest gap with basis
-  `last-counted-session`, 7-day extension, pause declaration grace
+  `last-counted-session` and the mixed-timestamp presence rule
+  below, 7-day extension, pause declaration grace
   0 days, void window, claim mechanics `open_not_decided`, stacking
   and price-paid recommendation seams) are labelled config data.
   The vertical freezes the config after its tier override.
@@ -54,7 +55,18 @@ sends, charges, or persists.
   the event fresh. An event `atIso` must carry the same calendar
   date as the event date; inconsistent timestamps are malformed
   (throw, consume nothing), so the 48-hour rule cannot be bypassed
-  by pairing an early date with a late timestamp. Evaluations are
+  by pairing an early date with a late timestamp. The gap check is
+  exact when both the last counted session and the retest carry an
+  `atIso`, date-resolution (two calendar days) when neither does,
+  and conservative when exactly one does: mixed presence requires
+  three calendar days, because the unknown time of day could
+  otherwise shrink the real gap below 48 hours (a date-only counted
+  session on the last counted date likewise makes that day's
+  last-session time unknown). A boundary-symptom retest attempt is
+  judged for finish/window ordering first — pre-finish it is a
+  transient ordering artifact that does not consume the eventId,
+  after the window closes it is too-late, and it postpones only
+  inside the valid retest window. Evaluations are
   as-of: facts dated after the as-of date (sessions, baseline,
   pause declaration, retest, claim) do not exist yet in that
   evaluation's progress, finish, or awards. A pause must be
@@ -105,8 +117,8 @@ node stan/phase4-scale/grip-vertical/preview/generate.mjs <catalog.json>
 node stan/phase4-scale/grip-vertical/preview/capture.mjs <out-dir> <abs path to preview/index.html>
 ```
 
-41/41 pass with the real catalog (2026-12-04 fix pass; 40/40
-standalone synthetic), including gated-real checkout refusal,
+43/43 pass with the real catalog (2026-12-04 residual-P3 pass;
+42/42 standalone synthetic), including gated-real checkout refusal,
 fixture replay duplicates, same-day and banking rules, pause
 expiry/abuse, retest early/late/partial, improved-denies-guarantee,
 flat-pays-once, stacking seam, free-grant zero case, boundary
@@ -116,7 +128,13 @@ not count as of today, pause overlap/no-retroactivity, engine-counted
 trial adjustments, atIso/date consistency with exact 48-hour gap
 from the last counted session, backdated baseline rejection, frozen
 config, ordering-artifact eventIds not consumed, inclusive deadline,
-receipt-derived view-model lines with blank aggregate level.
+receipt-derived view-model lines with blank aggregate level, and the
+two residual checker P3s: mixed-timestamp 48-hour fallback
+conservative in both mirrors (valid three-day mixed case records;
+both-timestamp 47h59 still rejects, date-only two-day rule
+unchanged) and boundary-symptom retest ordering (pre-finish
+transient and unconsumed, after-close too-late, inside-window
+postpone).
 Preview captures at 390/768/1280/1920 pixel-inspected; contrast
 ratios all above 4.5:1 (muted on card 10.24, seam ink on seam
 background 6.86, navy on amber 7.93).
@@ -139,7 +157,12 @@ consumption, 48-hour basis, view-model receipt derivation, deadline
 prose drift, free-grant proof level, aggregate blanking, and visual
 token-wrap/orphan/label issues). The fix pass addressed each with
 regression tests and builder-side adversarial probes; a separate
-checker re-audits after the fix pass. Perfect is not claimed.
+checker re-audits after the fix pass. Perfect is not claimed. The
+re-audit left two residual P3s — the mixed-timestamp 48-hour
+fallback accepting a possibly-shorter gap, and a boundary-symptom
+retest attempt bypassing finish/window ordering — both fixed with
+regression tests in the residual-P3 pass; a separate checker
+re-audits after that pass too. Perfect is still not claimed.
 
 ## Seams remaining / maturity
 

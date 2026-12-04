@@ -17,6 +17,12 @@ export const GRIP_RECOMMENDATION_DEFAULTS = Object.freeze({
   // Catalog wording: "48+ hours after last counted session" — the basis
   // is the last session that counted toward the finish, not any later
   // routine session (a same-day-training retest is still invalid).
+  // Timestamp presence rule, derived from this value in grip.mjs:
+  // exact when both sides carry atIso; date-resolution (two calendar
+  // days) when neither does; mixed presence (exactly one atIso)
+  // requires ceil(hours / 24) + 1 calendar days (three here), because
+  // the unknown time of day could otherwise shrink the real gap
+  // below the configured hours.
   retestMinHoursAfterLastSession: 48,
   retestGapBasis: "last-counted-session",
   retestExtensionDays: 7,
