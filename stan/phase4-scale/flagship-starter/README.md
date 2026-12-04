@@ -57,10 +57,10 @@ and nothing is merged, live, or for sale.
   extra properties rejected everywhere, including
   `equipmentImplies.gym` and every clone-first entry point — config,
   options, inputs, sessions, history, price results, and log events
-  are strict-cloned, so smuggled properties are rejected, never
-  silently dropped) and every gated status is locked to its
-  open value, so no `DECISION_QUEUE` decision — completer, access,
-  schedule, founder, claim, trial, placement, completion, copy,
+  are strict-cloned, so smuggled properties (including `__proto__`)
+  are rejected, never silently dropped) and every gated status is
+  locked to its open value, so no `DECISION_QUEUE` decision —
+  completer, access, schedule, founder, claim, trial, placement, completion, copy,
   slot-count, default duration, price — can be decided by editing
   config. Content seams accept only registry-issued opaque ids
   (`reg:<kind>:<8-32 hex>`, or `fixture:<kind>:<hex>` for synthetic
@@ -75,8 +75,10 @@ and nothing is merged, live, or for sale.
   with every blocker named in `sellableBlockers`
   (`contentPriceReady` reports content+price alone). Synthetic
   fixture config is never sellable, and synthetic labelling (and
-  view-model titles) are derived from config (`configKind` tied to
-  fixture ids), never hardcoded per screen. Baseline/retest status
+  view-model titles) are derived from a single-read config snapshot
+  (`configKind` tied to fixture ids, so a flipping getter cannot
+  mislabel a fixture), never hardcoded per screen. A logged `-0`
+  weight is normalized to `+0`. Baseline/retest status
   is `ready` only when both protocol id and later cadence are filled.
 
 ## Proposed (labelled, not decided)

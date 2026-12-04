@@ -1203,3 +1203,153 @@ test("decision queue: fill-missing completion backdated, owed before completer p
   assert.equal(result.completion.completed, true);
   assert.equal(result.completion.completedOn, last.dateIso); // backdated
 });
+
+test("P2 isSyntheticConfig snapshots once: flipping configKind getter cannot mislabel", () => {
+  // Fixture ids with a configKind getter that flips to operating
+  // after its first read: the single snapshot read is the validated
+  // label, so the fixture can never be reported as operating.
+  const fixture = fixtureConfig();
+  let fixtureReads = 0;
+  Object.defineProperty(fixture, "configKind", {
+    enumerable: true,
+    get() {
+      fixtureReads += 1;
+      return fixtureReads === 1 ? "synthetic-fixture" : "operating-template";
+    },
+  });
+  assert.equal(isSyntheticConfig(fixture), true);
+  assert.equal(fixtureReads, 1);
+  // Reverse flip: operating config cannot be reported synthetic.
+  const operating = clone(TEMPLATE_CONFIG);
+  let operatingReads = 0;
+  Object.defineProperty(operating, "configKind", {
+    enumerable: true,
+    get() {
+      operatingReads += 1;
+      return operatingReads === 1 ? "operating-template" : "synthetic-fixture";
+    },
+  });
+  assert.equal(isSyntheticConfig(operating), false);
+  assert.equal(operatingReads, 1);
+});
+
+test("P3 clonePlain rejects __proto__ at every clone-first entry point", () => {
+  const withProto = (obj, value = null) => {
+    Object.defineProperty(obj, "__proto__", { value, enumerable: true });
+    return obj;
+  };
+  const protoError = /unknown field "__proto__" rejected/;
+  const fixture = fixtureConfig();
+  const week = instantiateWeek(fixture, {
+    programId: "flagship", weekIndex: 1, weekStartDateIso: START,
+    dayOffsets: [0, 2, 4], durationMin: 30,
+  });
+  const session = week.sessions[0];
+  const inputs = { equipment: ["none"], level: "starting", feedback: null };
+  // Config entries (top-level and nested; null is the value that
+  // previously slipped through by setting the clone's prototype).
+  const nestedProtoConfig = clone(TEMPLATE_CONFIG);
+  withProto(nestedProtoConfig.programs.flagship.founder);
+  const topProtoConfig = withProto(clone(TEMPLATE_CONFIG), { polluted: true });
+  for (const badConfig of [nestedProtoConfig, topProtoConfig]) {
+    assert.throws(() => templateCompleteness(badConfig, "flagship"), protoError);
+    assert.throws(() => isSyntheticConfig(badConfig), protoError);
+    assert.throws(() => baselineRetestSeam(badConfig, "flagship", START), protoError);
+    assert.throws(() => scheduleAssessment(badConfig, "flagship", [0, 2, 4]), protoError);
+    assert.throws(() => accessView(badConfig, "flagship", {}), protoError);
+    assert.throws(() => instantiateWeek(badConfig, {
+      programId: "flagship", weekIndex: 1, weekStartDateIso: START,
+      dayOffsets: [0, 2, 4], durationMin: 30,
+    }), protoError);
+    assert.throws(() => adaptSession(badConfig, session, inputs), protoError);
+    assert.throws(() => fitDuration(badConfig, session, 30), protoError);
+    assert.throws(() => createProgramEngine(badConfig, {
+      programId: "flagship", memberId: "m1", startDateIso: START,
+      dayOffsets: [0, 2, 4], durationMin: 30,
+    }), protoError);
+  }
+  // Options / session / inputs entries.
+  assert.throws(() => instantiateWeek(fixture, withProto({
+    programId: "flagship", weekIndex: 1, weekStartDateIso: START,
+    dayOffsets: [0, 2, 4], durationMin: 30,
+  })), protoError);
+  assert.throws(() => adaptSession(fixture, withProto(clone(session)), inputs), protoError);
+  assert.throws(() => fitDuration(fixture, withProto(clone(session)), 30), protoError);
+  const nestedProtoSession = clone(session);
+  withProto(nestedProtoSession.slots[0], { polluted: true });
+  assert.throws(() => adaptSession(fixture, nestedProtoSession, inputs), protoError);
+  assert.throws(() => fitDuration(fixture, nestedProtoSession, 30), protoError);
+  assert.throws(() => adaptSession(fixture, session, withProto(clone(inputs))), protoError);
+  assert.throws(() => accessView(TEMPLATE_CONFIG, "flagship",
+    withProto({ ownership: true, membership: false, trial: null })), protoError);
+  // History entry and nested set entries.
+  assert.throws(() => lastTimeView([withProto({
+    slotId: "push.slot-1", dateIso: START,
+    sets: [{ weight: 1, unit: "lb", reps: 1 }],
+  })], "push.slot-1", START), protoError);
+  assert.throws(() => lastTimeView([{
+    slotId: "push.slot-1", dateIso: START,
+    sets: [withProto({ weight: 1, unit: "lb", reps: 1 })],
+  }], "push.slot-1", START), protoError);
+  // Price resolver result entry (any value, incl. Object.prototype).
+  assert.throws(() => resolvePrice({ flagship: withProto(
+    { priceMinor: 100, currency: "USD", status: "decided" }, Object.prototype) },
+  "flagship"), protoError);
+  // Engine options and log event / nested logged set entries.
+  assert.throws(() => createProgramEngine(fixture, withProto({
+    programId: "flagship", memberId: "m1", startDateIso: START,
+    dayOffsets: [0, 2, 4], durationMin: 30,
+  })), protoError);
+  const engine = starterEngine();
+  const sessions = engine.prescribedSessions();
+  assert.throws(() => engine.logSession(
+    withProto(fullLogEvent(sessions[0], "proto-event"))), protoError);
+  const nestedProtoEvent = fullLogEvent(sessions[0], "proto-set-event");
+  withProto(nestedProtoEvent.sets[0]);
+  assert.throws(() => engine.logSession(nestedProtoEvent), protoError);
+  // A rejected event consumes no event id, and nothing polluted
+  // Object.prototype along the way.
+  assert.equal(engine.logSession(fullLogEvent(sessions[0], "proto-event")).status, "full");
+  assert.equal({}.polluted, undefined);
+});
+
+test("P3 -0 weight is normalized to +0 in last-time view and logging", () => {
+  const view = lastTimeView([{
+    slotId: "push.slot-1", dateIso: "2026-12-31",
+    sets: [{ weight: -0, unit: "lb", reps: 8 }],
+  }], "push.slot-1", START);
+  assert.equal(Object.is(view.sets[0].weight, 0), true);
+  assert.equal(Object.is(view.sets[0].weight, -0), false);
+  assert.deepEqual(view.sets, [{ weight: 0, unit: "lb", reps: 8 }]);
+  // Same-date -0 vs +0 entries tie identically after normalization,
+  // independent of input order.
+  const negZero = { slotId: "push.slot-1", dateIso: "2026-12-31", sets: [{ weight: -0, unit: "lb", reps: 8 }] };
+  const posZero = { slotId: "push.slot-1", dateIso: "2026-12-31", sets: [{ weight: 0, unit: "lb", reps: 8 }] };
+  assert.deepEqual(lastTimeView([negZero, posZero], "push.slot-1", START),
+    lastTimeView([posZero, negZero], "push.slot-1", START));
+  // Engine logging: -0 weight is a logged zero and counts toward
+  // full, including when it fills a missing weight later.
+  const engine = starterEngine();
+  const sessions = engine.prescribedSessions();
+  const receipt = engine.logSession({
+    eventId: "neg-zero-weight", type: "session_log",
+    sessionId: sessions[0].sessionId, dateIso: sessions[0].dateIso,
+    sets: sessions[0].slots.flatMap((slot) => [1, 2].map((setIndex) =>
+      ({ slotId: slot.slotId, setIndex, reps: 8, weight: -0 }))),
+  });
+  assert.equal(receipt.status, "full");
+  const fill = starterEngine();
+  fill.logSession({
+    eventId: "neg-zero-reps-only", type: "session_log",
+    sessionId: sessions[0].sessionId, dateIso: sessions[0].dateIso,
+    sets: sessions[0].slots.flatMap((slot) => [1, 2].map((setIndex) =>
+      ({ slotId: slot.slotId, setIndex, reps: 8, weight: null }))),
+  });
+  const filled = fill.logSession({
+    eventId: "neg-zero-fill", type: "session_log",
+    sessionId: sessions[0].sessionId, dateIso: sessions[0].dateIso,
+    sets: sessions[0].slots.flatMap((slot) => [1, 2].map((setIndex) =>
+      ({ slotId: slot.slotId, setIndex, reps: null, weight: -0 }))),
+  });
+  assert.equal(filled.status, "full");
+});

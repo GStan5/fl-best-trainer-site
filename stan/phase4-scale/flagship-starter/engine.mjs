@@ -190,6 +190,8 @@ export function createProgramEngine(config, options) {
           (typeof set.weight !== "number" || !Number.isFinite(set.weight) || set.weight < 0)) {
         throw new RangeError("logged set weight must be null or a number >= 0");
       }
+      // Normalize -0 to 0 before recording (weight 0 counts as logged).
+      if (Object.is(set.weight, -0)) set.weight = 0;
     }
     // All validation passed; only now consume the event id, so a thrown
     // call can be corrected and retried under the same id.

@@ -39,10 +39,12 @@ export function rejectUnknown(obj, allowed, label) {
 
 // Strict plain-data clone for every entry point that clones first:
 // symbol fields, array extra properties (incl. holes), non-enumerable
-// fields, non-plain objects, and cycles are REJECTED here, never
-// silently dropped the way structuredClone would drop them. Each
-// property is read exactly once, so a flipping getter is snapshotted
-// once and the snapshot is what gets validated and used.
+// fields, non-plain objects, cycles, and "__proto__" fields are
+// REJECTED here, never silently dropped the way structuredClone (or
+// a "__proto__" assignment, which sets the clone's prototype instead
+// of adding a field) would drop them. Each property is read exactly
+// once, so a flipping getter is snapshotted once and the snapshot is
+// what gets validated and used.
 export function clonePlain(value, label) {
   const seen = new Set();
   const clone = (v) => {
@@ -78,7 +80,7 @@ export function clonePlain(value, label) {
       }
       const out = {};
       for (const key of Reflect.ownKeys(v)) {
-        if (typeof key !== "string" ||
+        if (typeof key !== "string" || key === "__proto__" ||
             !Object.getOwnPropertyDescriptor(v, key).enumerable) {
           throw new RangeError(`${label}: unknown field "${String(key)}" rejected`);
         }
@@ -508,10 +510,12 @@ export function validateTemplateConfig(config) {
 }
 
 // Synthetic labelling derived from config (validated label + ids),
-// never hardcoded per screen.
+// never hardcoded per screen. Reads a frozen snapshot, so configKind
+// is read exactly once: a flipping configKind getter cannot pass
+// validation as synthetic-fixture and then relabel the fixture as
+// operating (or vice versa) on a second read.
 export function isSyntheticConfig(config) {
-  validateTemplateConfig(config);
-  return config.configKind === "synthetic-fixture";
+  return frozenConfigSnapshot(config).configKind === "synthetic-fixture";
 }
 
 export function programOf(config, programId) {
@@ -991,6 +995,9 @@ export function lastTimeView(history, slotId, asOfDateIso) {
           (typeof set.weight !== "number" || !Number.isFinite(set.weight) || set.weight < 0)) {
         throw new RangeError("history set weight must be null or a number >= 0");
       }
+      // Normalize -0 to 0: a logged zero weight is +0 everywhere
+      // (output and the same-date tie-break), never negative zero.
+      if (Object.is(set.weight, -0)) set.weight = 0;
       if (set.reps !== null &&
           (!Number.isSafeInteger(set.reps) || set.reps < 0)) {
         throw new RangeError("history set reps must be null or an integer >= 0");
