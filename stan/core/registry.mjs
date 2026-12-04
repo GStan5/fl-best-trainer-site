@@ -1,0 +1,201 @@
+// Stan Core: registry schema and deterministic generator.
+//
+// The registry is a generated, thin index. It is never hand-edited.
+// Sources of truth: framework definitions in ./frameworks.mjs and
+// per-framework state in the business profile config. If the
+// generated registry and a source disagree, the source wins and the
+// registry is regenerated (stan/scripts/generate-registry.mjs).
+
+/** Phase names in fixed order. Phases are taxonomy, not build order. */
+export const PHASE_NAMES = Object.freeze({
+  1: "Offer",
+  2: "Leads",
+  3: "Money",
+  4: "Scale",
+});
+
+/** Maturity axis. Designed does not count as built. */
+export const MATURITIES = Object.freeze([
+  "absent",
+  "designed",
+  "built",
+  "preview-proven",
+  "operating",
+  "proven",
+]);
+
+/** Applicability axis. Parked or blocked is not a failure. */
+export const APPLICABILITIES = Object.freeze([
+  "launch-required",
+  "post-launch",
+  "parked-until-trigger",
+  "blocked-by-rule",
+]);
+
+/**
+ * The only fields a generated registry entry may carry. Evidence
+ * text and fix text live in their source documents, not here.
+ */
+export const REGISTRY_ENTRY_FIELDS = Object.freeze([
+  "profile_id",
+  "framework_id",
+  "phase",
+  "order",
+  "maturity",
+  "applicability",
+  "owner_module",
+  "evidence_date",
+  "acceptance_test",
+  "live_gate",
+]);
+
+/**
+ * @typedef {Object} RegistryEntry
+ * @property {string} profile_id Owning profile; no cross-profile reads.
+ * @property {string} framework_id Core framework definition id.
+ * @property {number} phase Phase number, 1..4.
+ * @property {number} order Global plan order, 1..73.
+ * @property {string} maturity One of MATURITIES.
+ * @property {string} applicability One of APPLICABILITIES.
+ * @property {string|null} owner_module Exactly one canonical owner, or null for a stub.
+ * @property {string|null} evidence_date ISO date the maturity claim was verified, or null.
+ * @property {string|null} acceptance_test Named acceptance test, or null for a stub.
+ * @property {string} live_gate Gate that must clear before this goes live.
+ */
+
+/**
+ * @typedef {Object} FrameworkState
+ * @property {string} maturity One of MATURITIES.
+ * @property {string} applicability One of APPLICABILITIES.
+ * @property {string} [owner_module] Canonical owner module/document/metric.
+ * @property {string} [evidence_date] ISO date, required above "absent".
+ * @property {string} [acceptance_test] Named acceptance test.
+ * @property {string} [live_gate] Overrides the profile default live gate.
+ */
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Validate one generated registry entry. Returns a list of problems;
+ * an empty list means valid.
+ * @param {unknown} entry
+ * @returns {string[]}
+ */
+export function validateRegistryEntry(entry) {
+  const problems = [];
+  if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
+    return ["entry must be an object"];
+  }
+  for (const key of Object.keys(entry)) {
+    if (!REGISTRY_ENTRY_FIELDS.includes(key)) {
+      problems.push(`unknown field: ${key}`);
+    }
+  }
+  for (const field of REGISTRY_ENTRY_FIELDS) {
+    if (!(field in entry)) problems.push(`missing field: ${field}`);
+  }
+  if (typeof entry.profile_id !== "string" || entry.profile_id.length === 0) {
+    problems.push("profile_id must be a non-empty string");
+  }
+  if (typeof entry.framework_id !== "string" || entry.framework_id.length === 0) {
+    problems.push("framework_id must be a non-empty string");
+  }
+  if (![1, 2, 3, 4].includes(entry.phase)) {
+    problems.push("phase must be 1, 2, 3, or 4");
+  }
+  if (!Number.isInteger(entry.order) || entry.order < 1) {
+    problems.push("order must be a positive integer");
+  }
+  if (!MATURITIES.includes(entry.maturity)) {
+    problems.push(`maturity must be one of: ${MATURITIES.join(", ")}`);
+  }
+  if (!APPLICABILITIES.includes(entry.applicability)) {
+    problems.push(`applicability must be one of: ${APPLICABILITIES.join(", ")}`);
+  }
+  for (const field of ["owner_module", "acceptance_test"]) {
+    if (entry[field] !== null && (typeof entry[field] !== "string" || entry[field].length === 0)) {
+      problems.push(`${field} must be a non-empty string or null`);
+    }
+  }
+  if (entry.evidence_date !== null && !ISO_DATE.test(entry.evidence_date ?? "")) {
+    problems.push("evidence_date must be an ISO date (YYYY-MM-DD) or null");
+  }
+  if (typeof entry.live_gate !== "string" || entry.live_gate.length === 0) {
+    problems.push("live_gate must be a non-empty string");
+  }
+  // A launch-required entry is wired, not a stub: it names one owner,
+  // one acceptance test, and dated evidence.
+  if (entry.applicability === "launch-required") {
+    if (!entry.owner_module) problems.push("launch-required entry needs owner_module");
+    if (!entry.acceptance_test) problems.push("launch-required entry needs acceptance_test");
+    if (!entry.evidence_date) problems.push("launch-required entry needs evidence_date");
+  }
+  // Any maturity claim above absent carries its evidence date.
+  if (entry.maturity !== "absent" && MATURITIES.includes(entry.maturity) && !entry.evidence_date) {
+    problems.push("maturity above absent needs evidence_date");
+  }
+  return problems;
+}
+
+/**
+ * Generate the thin registry for one profile from the Core framework
+ * definitions plus the profile's per-framework state. Frameworks the
+ * profile does not mention become stubs in plan order: absent,
+ * post-launch, no owner/test/evidence wiring yet.
+ *
+ * Deterministic: same inputs always produce byte-identical output
+ * when serialized with serializeRegistry.
+ *
+ * @param {ReadonlyArray<{id:string, order:number, phase:number, name:string}>} frameworks
+ * @param {{profile_id:string, default_live_gate:string,
+ *          framework_state?:Object<string, FrameworkState>}} profile
+ * @returns {RegistryEntry[]}
+ */
+export function generateRegistry(frameworks, profile) {
+  const state = profile.framework_state ?? {};
+  const known = new Set(frameworks.map((f) => f.id));
+  for (const id of Object.keys(state)) {
+    if (!known.has(id)) {
+      throw new Error(`profile framework_state names unknown framework id: ${id}`);
+    }
+  }
+  const entries = [...frameworks]
+    .sort((a, b) => a.order - b.order)
+    .map((framework) => {
+      const s = state[framework.id];
+      return {
+        profile_id: profile.profile_id,
+        framework_id: framework.id,
+        phase: framework.phase,
+        order: framework.order,
+        maturity: s?.maturity ?? "absent",
+        applicability: s?.applicability ?? "post-launch",
+        owner_module: s?.owner_module ?? null,
+        evidence_date: s?.evidence_date ?? null,
+        acceptance_test: s?.acceptance_test ?? null,
+        live_gate: s?.live_gate ?? profile.default_live_gate,
+      };
+    });
+  for (const entry of entries) {
+    const problems = validateRegistryEntry(entry);
+    if (problems.length > 0) {
+      throw new Error(`invalid registry entry ${entry.framework_id}: ${problems.join("; ")}`);
+    }
+  }
+  return entries;
+}
+
+/**
+ * Serialize a generated registry deterministically (stable field
+ * order, two-space indent, trailing newline).
+ * @param {RegistryEntry[]} entries
+ * @returns {string}
+ */
+export function serializeRegistry(entries) {
+  const ordered = entries.map((entry) => {
+    const out = {};
+    for (const field of REGISTRY_ENTRY_FIELDS) out[field] = entry[field];
+    return out;
+  });
+  return `${JSON.stringify(ordered, null, 2)}\n`;
+}

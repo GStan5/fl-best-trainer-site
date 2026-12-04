@@ -1,0 +1,76 @@
+# Stan foundation (preview only)
+
+Stan is the phase-organized operating and architecture layer over
+this codebase: four phases (Offer, Leads, Money, Scale), 73
+framework definitions in fixed plan order, adopted by strangler
+migration. Phases are taxonomy, not build order.
+
+This slice is preview-only. Nothing here is imported by the live
+site, touches a database, or changes client/class signup. No merge
+to main is asked for; launch remains a separate owner decision for
+the whole online business.
+
+## Layers
+
+- `core/` — business-agnostic. The 73 framework definitions
+  (`frameworks.mjs`, id/order/phase/name only), the registry schema
+  and generator (`registry.mjs`), and the profile schema
+  (`profile-schema.mjs`). No business names, products, prices, or
+  avatar rules; the scan enforces this.
+- `profile/` — this business only. `profile-1.mjs` is schema-validated
+  config: identity, avatar, offers and prices, channels, compliance
+  rules, capacity caps, live gates, and per-framework state. No
+  secrets, ever; config holds only references to credentials stored
+  outside Stan.
+- `adapters/` — contracts only (`contracts.mjs`): kinds, inputs and
+  outputs by declaration, shared error codes, and the idempotency
+  contract. No live integrations, no database. An adapter
+  translates; it never decides price, eligibility, or status.
+- `scripts/` — the registry generator and the banned-name /
+  core-purity scan.
+- `generated/` — generated output, committed for review, never
+  hand-edited.
+- `tests/` — foundation tests, runnable with plain Node.
+
+Plain `.mjs` with JSDoc types is deliberate: the modules run and
+test with no build step, no new dependencies, and no `package.json`
+change, and the site build does not pick them up until a slice
+wires one in behind a config flag defaulting off.
+
+## Source of truth
+
+Framework definitions live in `core/frameworks.mjs`. Per-framework
+maturity, applicability, owner, evidence date, acceptance test, and
+live gate live in the profile config. `generated/registry.json` is
+derived from those two sources by the generator; if it disagrees
+with a source, the source wins and the registry is regenerated.
+Tests fail when the committed registry is stale, so there is no
+hand-maintained duplicate to drift.
+
+Launch-critical entries are wired with one canonical owner, one
+acceptance test, dated evidence, applicability, maturity, and a
+live gate. The rest generate as stubs in plan order (absent,
+post-launch) unless the profile marks them blocked-by-rule or
+parked-until-trigger. Maturity moves up only when its acceptance
+test passes and dated evidence is recorded.
+
+## Commands
+
+```sh
+node stan/scripts/generate-registry.mjs   # regenerate the registry
+node stan/scripts/scan.mjs                # banned-name + core-purity scan
+node --test stan/tests/stan.test.mjs      # foundation tests
+```
+
+## Rules that bind every slice
+
+- Registry thin and generated; nobody edits it by hand.
+- Config, not hardcoding: tunable values live in profile config.
+- No empty folders: a directory exists only when code exists.
+- Banned source names never appear under `stan/`; the scan fails
+  the build on a hit. Core purity is scanned the same way.
+- One canonical owner and acceptance test per framework; repeated
+  framework rows reference the canonical entry.
+- Every record carries `profile_id`; no cross-profile reads.
+- Preview only, behind the live firewall, until the owner says the
+  whole online business is complete.
