@@ -22,6 +22,30 @@ const SLOT_ID_PATTERN = /^(?:push|pull|legs|starter)\.slot-[123]$/;
 
 const labelText = (label) => (typeof label === "string" ? label : String(label));
 
+// Inherited-key guard for every dynamic lookup in this slice: a key
+// like "__proto__", "constructor", "toString", or "hasOwnProperty"
+// must never resolve through Object.prototype. Only an own property
+// counts; anything else is absent (undefined), and the caller's
+// allowlist check then rejects it uniformly.
+const ownValue = (obj, key) =>
+  obj !== null && obj !== undefined && Object.hasOwn(obj, key)
+    ? obj[key] : undefined;
+
+// The only program ids that exist. Every programId entry point
+// checks this allowlist (and, at lookup sites, own-property) so an
+// inherited key is uniformly RangeError "unknown program: <id>",
+// never Object.prototype / a builtin function leaking downstream.
+const PROGRAM_IDS = ["flagship", "starter"];
+export function requireProgramId(programId) {
+  if (typeof programId !== "string") {
+    throw new RangeError("programId must be a string");
+  }
+  if (!PROGRAM_IDS.includes(programId)) {
+    throw new RangeError(`unknown program: ${programId}`);
+  }
+  return programId;
+}
+
 // Strict plain-data clone for every entry point that clones first:
 // symbol fields, array extra properties (incl. holes), non-enumerable
 // fields, non-plain objects, cycles, and "__proto__" fields are
@@ -158,7 +182,7 @@ export function requireExactFields(obj, fields, label) {
   const fieldsSnapshot = snapshotFieldList(fields, label);
   rejectUnknownSnapshot(objSnapshot, fieldsSnapshot, label);
   for (const field of fieldsSnapshot) {
-    if (!(field in objSnapshot) || objSnapshot[field] === undefined) {
+    if (!Object.hasOwn(objSnapshot, field) || objSnapshot[field] === undefined) {
       throw new RangeError(`${label}: missing field "${field}" rejected`);
     }
   }
@@ -336,6 +360,13 @@ const TEMPLATE_KINDS = {
   starter: ["starter"],
 };
 
+function templateKindsFor(programId) {
+  requireProgramId(programId);
+  const kinds = ownValue(TEMPLATE_KINDS, programId);
+  if (!kinds) throw new RangeError(`unknown program: ${programId}`);
+  return kinds;
+}
+
 function validateSchedule(schedule, programId) {
   requireExactFields(schedule, [
     "anyThreeDays", "recommendationStatus", "recommendedRestDaysAfter",
@@ -351,7 +382,7 @@ function validateSchedule(schedule, programId) {
   requireExactFields(schedule.recommendedRestDaysAfter,
     Object.keys(expectedRest), `${programId} schedule recommendedRestDaysAfter`);
   for (const [kind, days] of Object.entries(expectedRest)) {
-    requireExactValue(schedule.recommendedRestDaysAfter[kind], days,
+    requireExactValue(ownValue(schedule.recommendedRestDaysAfter, kind), days,
       `${programId} schedule recommendedRestDaysAfter.${kind}`);
   }
   requireExactValue(schedule.recommendedGapPattern, [1, 1, 2],
@@ -430,10 +461,10 @@ function validateProgram(program, programId, equipmentOptions, seenIds) {
     requireExactValue(program.completer.priceSource, "resolver",
       "starter completer priceSource");
   }
-  const kinds = TEMPLATE_KINDS[programId];
+  const kinds = templateKindsFor(programId);
   requireExactFields(program.sessionTemplates, kinds, `${programId} sessionTemplates`);
   for (const kind of kinds) {
-    const template = program.sessionTemplates[kind];
+    const template = ownValue(program.sessionTemplates, kind);
     requireExactFields(template, ["kind", "slots"], `${programId} template ${kind}`);
     requireExactValue(template.kind, kind, `${programId} template ${kind} kind`);
     // Slot counts are a placeholder owed confirmation: exactly the 3
@@ -512,8 +543,8 @@ function validateTemplateConfigSnapshot(config) {
   }
   requireExactFields(config.programs, ["flagship", "starter"], "programs");
   const seenIds = { contentId: new Set(), cueId: new Set(), demoId: new Set() };
-  for (const programId of ["flagship", "starter"]) {
-    validateProgram(config.programs[programId], programId,
+  for (const programId of PROGRAM_IDS) {
+    validateProgram(ownValue(config.programs, programId), programId,
       config.adaptation.equipmentOptions, seenIds);
   }
   // Synthetic labelling is tied to the ids themselves: fixture ids
@@ -586,14 +617,14 @@ export function frozenConfigSnapshot(config) {
   return validateTemplateConfig(config);
 }
 
-// programId must be a plain string id: an object with a flipping
+// programId must be a plain string id on the flagship/starter
+// allowlist, looked up own-property only: an object with a flipping
 // toPrimitive conversion must never look up one program and then
-// compare as another.
+// compare as another, and an inherited key must never resolve to
+// Object.prototype or a builtin function.
 function programFromSnapshot(configSnapshot, programId) {
-  if (typeof programId !== "string") {
-    throw new RangeError("programId must be a string");
-  }
-  const program = configSnapshot.programs[programId];
+  requireProgramId(programId);
+  const program = ownValue(configSnapshot.programs, programId);
   if (!program) throw new RangeError(`unknown program: ${programId}`);
   return program;
 }
@@ -616,13 +647,15 @@ export function programOf(config, programId) {
 // a decided price is never zero, and currency is an ISO-style code,
 // never authored text.
 export function resolvePrice(resolver, programId) {
-  if (typeof programId !== "string") {
-    throw new RangeError("programId must be a string");
-  }
+  // Allowlist before any resolver call/lookup: an inherited key is
+  // unknown program here too, and a resolver function is never
+  // invoked for a program that does not exist.
+  requireProgramId(programId);
   if (resolver === null || resolver === undefined) {
     return { programId, priceMinor: null, currency: null, status: "gated-null" };
   }
-  let result = typeof resolver === "function" ? resolver(programId) : resolver[programId];
+  let result = typeof resolver === "function"
+    ? resolver(programId) : ownValue(resolver, programId);
   if (result === null || result === undefined) {
     return { programId, priceMinor: null, currency: null, status: "gated-null" };
   }
@@ -650,7 +683,7 @@ export function resolvePrice(resolver, programId) {
 function adaptationComplete(config) {
   const { levelParameters, feedbackParameters } = config.adaptation;
   const covers = (params, optionIds) => params !== null &&
-    optionIds.every((id) => params[id] && params[id].guidanceCopyKey !== null);
+    optionIds.every((id) => ownValue(params, id) && ownValue(params, id).guidanceCopyKey !== null);
   return covers(levelParameters, LEVEL_OPTIONS) &&
     covers(feedbackParameters, FEEDBACK_CHOICES);
 }
@@ -690,17 +723,17 @@ export function templateCompleteness(config, programId, resolver = null) {
     ...(program.claim.status === "open-not-decided" ? ["claim-mechanics-open"] : []),
     ...(program.slotCountStatus === "structural-placeholder-owed-confirmation"
       ? ["slot-count-placeholder"] : []),
-    ...(programId === "flagship" && program.trialRelationship.status === "gated-open"
+    ...(program.id === "flagship" && program.trialRelationship.status === "gated-open"
       ? ["trial-relationship-gated-open"] : []),
-    ...(programId === "flagship" && program.defaultDurationMin === null
+    ...(program.id === "flagship" && program.defaultDurationMin === null
       ? ["flagship-default-duration-open"] : []),
-    ...(programId === "starter" && program.placement.status === "open"
+    ...(program.id === "starter" && program.placement.status === "open"
       ? ["starter-placement-open"] : []),
-    ...(programId === "starter" && program.completer.status === "open-not-decided"
+    ...(program.id === "starter" && program.completer.status === "open-not-decided"
       ? ["starter-completer-open"] : []),
   ];
   return {
-    programId,
+    programId: program.id,
     synthetic,
     contentComplete,
     trainable: contentComplete,
@@ -748,7 +781,7 @@ export function scheduleAssessment(config, programId, dayOffsets) {
   config = frozenConfigSnapshot(config);
   const program = programFromSnapshot(config, programId);
   const sorted = requireDayOffsets(dayOffsetsSnapshot);
-  const kinds = programId === "flagship" ? program.sessionKinds : ["starter", "starter", "starter"];
+  const kinds = program.id === "flagship" ? program.sessionKinds : ["starter", "starter", "starter"];
   const gaps = sorted.map((offset, i) => {
     const next = sorted[(i + 1) % 3] + (i === 2 ? 7 : 0);
     return { afterKind: kinds[i], restDays: next - offset - 1 };
@@ -765,8 +798,9 @@ export function scheduleAssessment(config, programId, dayOffsets) {
 }
 
 function instantiateSession(program, { kind, weekIndex, sessionNumber, dateIso, dayOffset, durationMin }) {
-  const template = program.sessionTemplates[kind];
-  if (!template) throw new RangeError(`unknown session kind: ${kind}`);
+  const template = typeof kind === "string"
+    ? ownValue(program.sessionTemplates, kind) : undefined;
+  if (!template) throw new RangeError(`unknown session kind: ${String(kind)}`);
   if (!program.durationsMin.includes(durationMin)) {
     throw new RangeError(`${program.id} duration must be one of ${program.durationsMin.join("/")}`);
   }
@@ -790,7 +824,7 @@ export function instantiateWeek(config, options) {
     ["programId", "weekIndex", "weekStartDateIso", "dayOffsets", "durationMin"],
     "instantiateWeek options");
   for (const field of ["programId", "weekIndex", "weekStartDateIso", "dayOffsets"]) {
-    if (!(field in options) || options[field] === undefined) {
+    if (!Object.hasOwn(options, field) || options[field] === undefined) {
       throw new RangeError(`instantiateWeek options: missing field "${field}" rejected`);
     }
   }
@@ -844,7 +878,7 @@ export function validateSessionShape(config, session) {
   session = clonePlain(session, "session");
   requireExactFields(session, SESSION_FIELDS, "session");
   const program = programFromSnapshot(config, session.programId);
-  const kinds = TEMPLATE_KINDS[program.id];
+  const kinds = templateKindsFor(program.id);
   if (!kinds.includes(session.kind)) {
     throw new RangeError(`session kind must be one of ${kinds.join("/")}`);
   }
@@ -896,8 +930,8 @@ export function validateSessionShape(config, session) {
   // the config template exactly, so synthetic fixture ids can never
   // be adapted/fitted under operating config (or registry ids under
   // a synthetic config, or any other config's content).
-  const template = program.sessionTemplates[session.kind];
-  if (canonical(session.slots) !== canonical(template.slots)) {
+  const template = ownValue(program.sessionTemplates, session.kind);
+  if (!template || canonical(session.slots) !== canonical(template.slots)) {
     throw new RangeError(
       `session slots must match the config template for ${session.kind} ` +
       "(session tied to config; mismatched content rejected)");
@@ -916,7 +950,7 @@ export function adaptSession(config, session, inputs) {
   inputs = clonePlain(inputs, "adaptation inputs");
   session = validateSessionShape(config, session);
   rejectUnknown(inputs, ["equipment", "level", "feedback"], "adaptation inputs");
-  if (!("equipment" in inputs) || !("level" in inputs)) {
+  if (!Object.hasOwn(inputs, "equipment") || !Object.hasOwn(inputs, "level")) {
     throw new RangeError("adaptation inputs: missing field \"equipment\"/\"level\" rejected");
   }
   const adaptation = config.adaptation;
@@ -936,7 +970,7 @@ export function adaptSession(config, session, inputs) {
   const available = new Set(["none"]);
   for (const id of inputs.equipment) {
     available.add(id);
-    for (const implied of adaptation.equipmentImplies[id] ?? []) available.add(implied);
+    for (const implied of ownValue(adaptation.equipmentImplies, id) ?? []) available.add(implied);
   }
   const trace = [];
   const slots = session.slots.map((slot) => {
@@ -973,7 +1007,7 @@ export function adaptSession(config, session, inputs) {
     };
   });
   trace.push({ stage: "equipment", seams: slots.flatMap((s) => s.seams) });
-  const levelParams = adaptation.levelParameters?.[inputs.level] ?? null;
+  const levelParams = ownValue(adaptation.levelParameters, inputs.level) ?? null;
   trace.push({
     stage: "level", level: inputs.level, applied: levelParams !== null,
     seam: levelParams === null ? "level-parameters" : null,
@@ -981,7 +1015,7 @@ export function adaptSession(config, session, inputs) {
   });
   let feedbackStage = { stage: "feedback", choice: inputs.feedback ?? null, applied: false, seam: null, volumeScaleDelta: null };
   if (inputs.feedback) {
-    const params = adaptation.feedbackParameters?.[inputs.feedback] ?? null;
+    const params = ownValue(adaptation.feedbackParameters, inputs.feedback) ?? null;
     if (params === null) {
       feedbackStage.seam = "feedback-parameters";
     } else {
@@ -1007,7 +1041,7 @@ export function adaptSession(config, session, inputs) {
 export function fitDuration(config, session, durationMin) {
   config = frozenConfigSnapshot(config);
   session = validateSessionShape(config, session);
-  const program = config.programs[session.programId];
+  const program = programFromSnapshot(config, session.programId);
   if (!program.durationsMin.includes(durationMin)) {
     throw new RangeError(`${program.id} duration must be one of ${program.durationsMin.join("/")}`);
   }
@@ -1118,11 +1152,11 @@ export function lastTimeView(history, slotId, asOfDateIso) {
 
 export function baselineRetestSeam(config, programId, startDateIso) {
   config = frozenConfigSnapshot(config);
-  programFromSnapshot(config, programId);
+  const program = programFromSnapshot(config, programId);
   requireDate(startDateIso, "startDateIso");
   const m = config.measurement;
   return {
-    programId,
+    programId: program.id,
     baseline: { day: m.baselineDay, dateIso: addDays(startDateIso, m.baselineDay - 1) },
     retest: { day: m.retestDay, dateIso: addDays(startDateIso, m.retestDay - 1) },
     protocolId: m.protocolId,
@@ -1151,10 +1185,10 @@ export function accessView(config, programId, inputs) {
   else if (inputs.membership === true) basis = "membership";
   else if (inputs.ownership === false && inputs.membership === false) basis = "none";
   return {
-    programId,
+    programId: program.id,
     bases: [...program.access.bases],
     basis,
-    trial: programId === "flagship"
+    trial: program.id === "flagship"
       ? { status: program.trialRelationship.status, active: inputs.trial }
       : null,
   };

@@ -7,7 +7,7 @@ import { TEMPLATE_CONFIG, DECISION_QUEUE } from "./config.mjs";
 import {
   accessView, adaptSession, baselineRetestSeam, clonePlain, fitDuration,
   frozenConfigSnapshot, instantiateWeek, isSyntheticConfig, lastTimeView,
-  programOf, rejectUnknown, requireExactFields, resolvePrice,
+  programOf, rejectUnknown, requireExactFields, requireProgramId, resolvePrice,
   scheduleAssessment, templateCompleteness, validateSessionShape,
   validateTemplateConfig,
 } from "./templates.mjs";
@@ -1794,4 +1794,161 @@ test("audit: other exported entries snapshot multi-read inputs once", () => {
   });
   assert.equal(fullLogEvent(flippingLogSession, "audit-event").dateIso, session.dateIso);
   assert.equal(dateReads, 1);
+});
+
+test("P3 inherited-key programId is uniformly unknown program at every entry", () => {
+  const inherited = ["__proto__", "constructor", "toString", "hasOwnProperty"];
+  const fixture = fixtureConfig();
+  const session = instantiateWeek(fixture, {
+    programId: "flagship", weekIndex: 1, weekStartDateIso: START,
+    dayOffsets: [0, 2, 4], durationMin: 30,
+  }).sessions[0];
+  // Allowlisted ids still work everywhere they did before.
+  assert.equal(requireProgramId("flagship"), "flagship");
+  assert.equal(requireProgramId("starter"), "starter");
+  assert.equal(programOf(TEMPLATE_CONFIG, "starter").id, "starter");
+  assert.equal(resolvePrice(null, "flagship").status, "gated-null");
+  for (const id of [...inherited, "nope"]) {
+    const unknownProgram = (e) =>
+      e instanceof RangeError && e.message === `unknown program: ${id}`;
+    let resolverCalls = 0;
+    const entries = [
+      ["requireProgramId", () => requireProgramId(id)],
+      ["programOf", () => programOf(TEMPLATE_CONFIG, id)],
+      ["templateCompleteness", () => templateCompleteness(TEMPLATE_CONFIG, id)],
+      ["scheduleAssessment", () => scheduleAssessment(TEMPLATE_CONFIG, id, [0, 2, 4])],
+      ["instantiateWeek", () => instantiateWeek(TEMPLATE_CONFIG, {
+        programId: id, weekIndex: 1, weekStartDateIso: START,
+        dayOffsets: [0, 2, 4], durationMin: 30,
+      })],
+      ["baselineRetestSeam", () => baselineRetestSeam(TEMPLATE_CONFIG, id, START)],
+      ["accessView", () => accessView(TEMPLATE_CONFIG, id,
+        { ownership: null, membership: null, trial: null })],
+      ["resolvePrice null", () => resolvePrice(null, id)],
+      ["resolvePrice object", () => resolvePrice({}, id)],
+      ["resolvePrice function", () => resolvePrice(
+        () => { resolverCalls += 1; return null; }, id)],
+      ["createProgramEngine", () => createProgramEngine(fixture, {
+        programId: id, memberId: "m1", startDateIso: START,
+        dayOffsets: [0, 2, 4], durationMin: 30,
+      })],
+      ["validateSessionShape", () =>
+        validateSessionShape(fixture, { ...clone(session), programId: id })],
+      ["adaptSession", () => adaptSession(fixture,
+        { ...clone(session), programId: id },
+        { equipment: ["none"], level: "starting", feedback: null })],
+      ["fitDuration", () =>
+        fitDuration(fixture, { ...clone(session), programId: id }, 30)],
+    ];
+    for (const [name, fn] of entries) {
+      assert.throws(fn, unknownProgram, `${name} programId=${id}`);
+    }
+    // A resolver function is never invoked for a nonexistent program.
+    assert.equal(resolverCalls, 0, `resolver called for ${id}`);
+  }
+  // Price lookup is own-property too: an inherited flagship price on
+  // the resolver's prototype is absent, never a decided price.
+  const inheritedPrice = Object.create({
+    flagship: { priceMinor: 100, currency: "USD", status: "decided" },
+  });
+  assert.equal(resolvePrice(inheritedPrice, "flagship").status, "gated-null");
+});
+
+test("P3 inherited-key audit: kind, equipment, level, feedback, slot ids", () => {
+  const inherited = ["__proto__", "constructor", "toString", "hasOwnProperty"];
+  const fixture = fixtureConfig();
+  const session = instantiateWeek(fixture, {
+    programId: "flagship", weekIndex: 1, weekStartDateIso: START,
+    dayOffsets: [0, 2, 4], durationMin: 30,
+  }).sessions[0];
+  const engine = starterEngine();
+  const prescribed = engine.prescribedSessions()[0];
+  for (const id of inherited) {
+    const badKind = { ...clone(session), kind: id };
+    assert.throws(() => validateSessionShape(fixture, badKind),
+      /session kind must be one of push\/pull\/legs/, `kind=${id}`);
+    assert.throws(() => adaptSession(fixture, badKind,
+      { equipment: ["none"], level: "starting", feedback: null }),
+    /session kind must be one of/, `adapt kind=${id}`);
+    assert.throws(() => fitDuration(fixture, badKind, 30),
+      /session kind must be one of/, `fit kind=${id}`);
+    assert.throws(() => adaptSession(fixture, session,
+      { equipment: [id], level: "starting", feedback: null }),
+    /equipment must list unique known equipment option ids/, `equipment=${id}`);
+    assert.throws(() => adaptSession(fixture, session,
+      { equipment: ["none"], level: id, feedback: null }),
+    /level must be a known level option id/, `level=${id}`);
+    assert.throws(() => adaptSession(fixture, session,
+      { equipment: ["none"], level: "starting", feedback: id }),
+    /feedback must be a known feedback choice id or null/, `feedback=${id}`);
+    assert.throws(() => lastTimeView([], id, START),
+      /slotId must be a structural slot id/, `slotId=${id}`);
+    assert.throws(() => lastTimeView(
+      [{ slotId: id, dateIso: START, sets: [{ weight: 1, unit: "lb", reps: 1 }] }],
+      "push.slot-1", START),
+    /history slotId must be a structural slot id/, `history slotId=${id}`);
+    assert.throws(() => engine.logSession({
+      eventId: `inherited-session-${id}`, type: "session_log",
+      sessionId: id, dateIso: prescribed.dateIso,
+      sets: [{ slotId: prescribed.slots[0].slotId, setIndex: 1, reps: 8, weight: 10 }],
+    }), /unknown sessionId/, `sessionId=${id}`);
+    assert.throws(() => engine.logSession({
+      eventId: `inherited-slot-${id}`, type: "session_log",
+      sessionId: prescribed.sessionId, dateIso: prescribed.dateIso,
+      sets: [{ slotId: id, setIndex: 1, reps: 8, weight: 10 }],
+    }), /unknown slotId/, `log slotId=${id}`);
+    // Missing-field checks are own-property: an inherited name never
+    // counts as present.
+    assert.throws(() => requireExactFields({}, [id], "x"),
+      (e) => e instanceof RangeError &&
+        e.message === `x: missing field "${id}" rejected`, `field=${id}`);
+    // Config-side inherited keys as own extra fields are unknown
+    // fields, wherever they are smuggled in.
+    for (const smuggle of [
+      (c) => { Object.defineProperty(c.programs, id,
+        { value: {}, enumerable: true }); },
+      (c) => { Object.defineProperty(
+        c.programs.flagship.sessionTemplates, id,
+        { value: {}, enumerable: true }); },
+      (c) => { c.adaptation.levelParameters = { [id]:
+        { volumeScale: 1, guidanceCopyKey: null } }; },
+      (c) => { c.adaptation.feedbackParameters = { [id]:
+        { volumeScaleDelta: 0, guidanceCopyKey: null } }; },
+      (c) => { Object.defineProperty(c.adaptation.equipmentImplies, id,
+        { value: [], enumerable: true }); },
+      (c) => { Object.defineProperty(
+        c.programs.flagship.schedule.recommendedRestDaysAfter, id,
+        { value: 1, enumerable: true }); },
+      (c) => { c.programs.flagship.sessionTemplates.push.slots[0].equipment = id; },
+    ]) {
+      const bad = clone(TEMPLATE_CONFIG);
+      smuggle(bad);
+      assert.throws(() => validateTemplateConfig(bad), RangeError,
+        `config inherited key=${id}`);
+    }
+    const badSubstitute = fixtureConfig();
+    badSubstitute.programs.flagship.sessionTemplates.push
+      .slots[0].substitutes[0].equipment = id;
+    assert.throws(() => validateTemplateConfig(badSubstitute),
+      /substitute equipment must be a known equipment option id/,
+      `substitute equipment=${id}`);
+  }
+  // Own constructor/toString/hasOwnProperty fields are plain data and
+  // are retained as own properties, never prototype-resolved.
+  const own = { constructor: 1, toString: 2, hasOwnProperty: 3 };
+  assert.deepEqual(clonePlain(own, "x"), own);
+  assert.deepEqual(
+    requireExactFields(own, ["constructor", "toString", "hasOwnProperty"], "x"),
+    own);
+  // Partial adaptation parameters / implications are own-misses, not
+  // inherited hits: the seams stay named and nothing is applied.
+  const partial = fixtureConfig();
+  partial.adaptation.levelParameters = {};
+  partial.adaptation.feedbackParameters = {};
+  const adapted = adaptSession(partial, session,
+    { equipment: ["bands"], level: "starting", feedback: "about-right" });
+  assert.equal(adapted.trace[1].applied, false);
+  assert.equal(adapted.trace[1].seam, "level-parameters");
+  assert.equal(adapted.trace[2].applied, false);
+  assert.equal(adapted.trace[2].seam, "feedback-parameters");
 });

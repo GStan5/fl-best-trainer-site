@@ -17,7 +17,7 @@
 import { isValidIsoDate } from "../../core/dates.mjs";
 import {
   clonePlain, frozenConfigSnapshot, instantiateWeek, rejectUnknown,
-  templateCompleteness,
+  requireProgramId, templateCompleteness,
 } from "./templates.mjs";
 
 export function createProgramEngine(config, options) {
@@ -33,14 +33,15 @@ export function createProgramEngine(config, options) {
   const frozenConfig = frozenConfigSnapshot(config);
   rejectUnknown(options, ["programId", "memberId", "startDateIso", "dayOffsets", "durationMin"], "engine options");
   for (const field of ["programId", "memberId", "startDateIso", "dayOffsets"]) {
-    if (!(field in options) || options[field] === undefined) {
+    if (!Object.hasOwn(options, field) || options[field] === undefined) {
       throw new RangeError(`engine options: missing field "${field}" rejected`);
     }
   }
-  if (typeof options.programId !== "string") {
-    throw new RangeError("programId must be a string");
-  }
-  const program = frozenConfig.programs[options.programId];
+  // Allowlist + own-property: an inherited key ("__proto__",
+  // "constructor", ...) is unknown program, never a builtin.
+  requireProgramId(options.programId);
+  const program = Object.hasOwn(frozenConfig.programs, options.programId)
+    ? frozenConfig.programs[options.programId] : undefined;
   if (!program) throw new RangeError(`unknown program: ${options.programId}`);
   if (typeof options.memberId !== "string" || options.memberId.length === 0) {
     throw new RangeError("memberId must be a non-empty string");

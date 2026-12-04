@@ -101,7 +101,16 @@ and nothing is merged, live, or for sale.
   history, price-resolver results, log events, the field-list
   utilities (`rejectUnknown`/`requireExactFields` snapshot and
   return the snapshot), and the fixture log-event helper;
-  `programId` must be a plain string everywhere.
+  `programId` must be a plain string everywhere and is allowlisted
+  to `flagship`/`starter` with own-property lookup at every entry
+  (templates, engine, session paths, price resolver): inherited keys
+  (`__proto__`, `constructor`, `toString`, `hasOwnProperty`) are
+  uniformly RangeError `unknown program: <id>`, never a builtin
+  leaking downstream. The same own-property/allowlist rule covers
+  session kind, equipment, level, feedback, and slot ids
+  (pattern/Map/Set-checked, never prototype-resolved), and
+  missing-field checks are own-property, so an inherited name never
+  counts as present.
 
 ## Proposed (labelled, not decided)
 
