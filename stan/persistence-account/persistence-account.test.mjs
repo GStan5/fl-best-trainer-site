@@ -159,7 +159,7 @@ test("re-audit regressions: allowlist, atomicity, canonical fingerprint, queue m
     payload: { amountCents: 500, x: 10n } }), (e) => e.code === "invalid_payload");
   assert.equal(s.getState("a1").creditBalanceCents, 0);
   assert.throws(() => s.appendEvent({ accountId: "a1", eventId: "x2", type: "progress_recorded", atIso: T,
-    payload: { label: "x", value: "1", pwd: "hunter2" } }), (e) => e.code === "invalid_payload");
+    payload: { label: "x", value: "1", pwd: "hunter2" } }), (e) => e.code === "forbidden_payload_key");
   s.appendEvent({ accountId: "a1", eventId: "c9", type: "progress_recorded", atIso: T, payload: { label: "a", value: "1" } });
   const dup = s.appendEvent({ accountId: "a1", eventId: "c9", type: "progress_recorded", atIso: T, payload: { value: "1", label: "a" } });
   assert.equal(dup.duplicate, true);
