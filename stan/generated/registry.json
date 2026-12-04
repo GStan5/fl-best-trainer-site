@@ -505,7 +505,7 @@
     "live_gate": "Preview only; nothing live until Gavin says the whole online business is complete.",
     "trigger": null,
     "canonical_ref": null,
-    "minimum_stage": "development",
+    "minimum_stage": "launched",
     "needs_paying_customers": false,
     "touches_frontend": false
   },
@@ -1049,7 +1049,7 @@
     "live_gate": "Preview only; nothing live until Gavin says the whole online business is complete.",
     "trigger": null,
     "canonical_ref": null,
-    "minimum_stage": "development",
+    "minimum_stage": "launched",
     "needs_paying_customers": false,
     "touches_frontend": true
   },
@@ -2527,7 +2527,7 @@
     "acceptance_test": null,
     "live_gate": "Preview only; nothing live until Gavin says the whole online business is complete.",
     "trigger": null,
-    "canonical_ref": "p4-stage-6-feature-pruning",
+    "canonical_ref": "p4-constraint-ladder-and-eight-function-scan",
     "minimum_stage": "growth",
     "needs_paying_customers": false,
     "touches_frontend": false

@@ -1,4 +1,4 @@
-// Stan Core: the 161 framework definitions in fixed plan order.
+// Stan Core: the 164 framework definitions in fixed plan order.
 // Business-agnostic by construction: each entry carries only
 // id, order, phase, and name. Evidence, maturity, applicability,
 // prices, and copy are profile data and never live here.
@@ -6,7 +6,7 @@
 /**
  * @typedef {Object} FrameworkDefinition
  * @property {string} id Stable slug, prefixed with its phase number.
- * @property {number} order Global position, 1..161, in plan order.
+ * @property {number} order Global position, 1..164, in plan order.
  * @property {number} phase Phase number, 1..4.
  * @property {string} name Framework name exactly as in the plan tables.
  */

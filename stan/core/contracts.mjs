@@ -35,10 +35,16 @@ export const AUDIT_LOG_FIELDS = Object.freeze([
 
 export function validateAuditEntry(entry) {
   const problems = [];
-  if (!entry || typeof entry !== "object") return ["audit entry must be an object"];
+  if (!entry || typeof entry !== "object" || Array.isArray(entry)) return ["audit entry must be an object"];
+  for (const k of Object.keys(entry)) if (!AUDIT_LOG_FIELDS.includes(k)) problems.push(`audit entry unknown field: ${k}`);
   for (const f of AUDIT_LOG_FIELDS) if (!(f in entry)) problems.push(`audit entry missing field: ${f}`);
+  for (const f of ["profile_id", "action", "target"]) {
+    if (typeof entry[f] !== "string" || !entry[f]) problems.push(`audit entry ${f} must be a non-empty string`);
+  }
   if (!PROFILE_ROLES.includes(entry.actor_role)) problems.push("audit entry actor_role must be a profile role");
   if (typeof entry.dry_run !== "boolean") problems.push("audit entry dry_run must be a boolean");
+  if (entry.approved_by !== null && (typeof entry.approved_by !== "string" || !entry.approved_by)) problems.push("audit entry approved_by must be a non-empty string or null");
+  if (typeof entry.created_at !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(entry.created_at)) problems.push("audit entry created_at must be an ISO date");
   return problems;
 }
 
@@ -52,11 +58,17 @@ export const METRIC_DEFINITIONS = Object.freeze([
 ]);
 
 /** Export shape: owner can take config, registry, events, records. */
-export function exportProfile(profile, registryEntries) {
+export function exportProfile(profile, registryEntries, collections = {}) {
+  const own = (rows) => (Array.isArray(rows) ? rows.filter((r) => r.profile_id === profile.profile_id) : []);
   return {
     profile_id: profile.profile_id,
     schema_version: profile.schema_version,
     config: profile,
-    registry: registryEntries.filter((e) => e.profile_id === profile.profile_id),
+    registry: own(registryEntries),
+    events: own(collections.events),
+    customers: own(collections.customers),
+    orders: own(collections.orders),
+    content: own(collections.content),
+    deletion: { supported: true, scope: "profile config, registry state, events, customers, orders, content" },
   };
 }

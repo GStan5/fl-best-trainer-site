@@ -59,7 +59,7 @@ export const REGISTRY_ENTRY_FIELDS = Object.freeze([
  * @property {string} profile_id Owning profile; no cross-profile reads.
  * @property {string} framework_id Core framework definition id.
  * @property {number} phase Phase number, 1..4.
- * @property {number} order Global plan order, 1..161.
+ * @property {number} order Global plan order, 1..164.
  * @property {string} maturity One of MATURITIES.
  * @property {string} applicability One of APPLICABILITIES.
  * @property {string|null} owner_module Exactly one canonical owner, or null for a stub.
@@ -143,6 +143,9 @@ export function validateRegistryEntry(entry) {
       problems.push(`${field} must be a non-empty string or null`);
     }
   }
+  if (entry.applicability === "post-launch" && ["idea", "development", "pre-launch"].includes(entry.minimum_stage)) {
+    problems.push("post-launch entry minimum_stage must be launched or later");
+  }
   if (entry.applicability === "launch-required" && !["idea", "development", "pre-launch"].includes(entry.minimum_stage)) {
     problems.push("launch-required entry minimum_stage must be pre-launch or earlier");
   }
@@ -217,6 +220,10 @@ export function generateRegistry(frameworks, profile) {
   for (const entry of entries) {
     if (entry.canonical_ref && !known.has(entry.canonical_ref)) {
       throw new Error(`invalid registry entry ${entry.framework_id}: canonical_ref names unknown framework id: ${entry.canonical_ref}`);
+    }
+    if (entry.canonical_ref && entry.maturity !== "absent") {
+      const target = entries.find((e) => e.framework_id === entry.canonical_ref);
+      if (target && target.maturity === "absent") throw new Error(`invalid registry entry ${entry.framework_id}: designed claim rests on absent canonical owner ${entry.canonical_ref}`);
     }
     if (entry.canonical_ref && entry.applicability === "launch-required") {
       throw new Error(`invalid registry entry ${entry.framework_id}: launch-required row owns its work; canonical_ref is for referencing rows`);
