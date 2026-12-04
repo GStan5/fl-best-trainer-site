@@ -980,6 +980,104 @@ test("regression: mixed-timestamp 48h fallback is conservative in both mirrors",
   assert.equal(justShort.receipt.status, "rejected-retest-too-soon-after-session");
 });
 
+test("regression: offset atIso is malformed; UTC Z contract holds the 48h gap", () => {
+  // Finish 2027-02-28; last counted session date 2027-02-27.
+  const withLastSession = (lastSessions) => applyGripEvents(withBaseline(), config, [
+    ...countedSessions([], 2, 7),
+    session("s7a", "2027-02-23"),
+    ...lastSessions,
+  ]).state;
+
+  // Manifestation 1: same-day sessions 20:00Z and 23:00+14:00
+  // (= 09:00Z). Lexical selection picked the offset string as the
+  // last session, so a retest 38h after the real last session
+  // recorded. Now the offset form is malformed and consumes
+  // nothing; the corrected replay (converted to 09:00Z) records,
+  // last-session selection stays 20:00Z, and the gap is exact.
+  const beforeOffset = withLastSession([
+    session("s7b", "2027-02-27", { atIso: "2027-02-27T20:00:00Z" }),
+  ]);
+  const offsetSession = session("s7c", "2027-02-27", {
+    atIso: "2027-02-27T23:00:00+14:00",
+  });
+  assert.throws(() => applyGripEvent(beforeOffset, config, offsetSession),
+    /atIso must be a UTC ISO timestamp ending in Z/);
+  assert.equal(beforeOffset.processedEvents["ev-s7c"], undefined);
+  const corrected = applyGripEvent(beforeOffset, config, session("s7c", "2027-02-27", {
+    atIso: "2027-02-27T09:00:00Z",
+  }));
+  assert.equal(corrected.receipt.status, "session-logged");
+  assert.equal(corrected.duplicate, false);
+  assert.equal(
+    evaluateGrip(corrected.state, config, "2027-02-28").lastCountedSessionAtIso,
+    "2027-02-27T20:00:00Z");
+  const tooSoon = applyGripEvent(corrected.state, config, retestEvent({
+    eventId: "r-offset-38h", date: "2027-03-01", atIso: "2027-03-01T10:00:00Z",
+  }));
+  assert.equal(tooSoon.receipt.status, "rejected-retest-too-soon-after-session");
+  const exact48 = applyGripEvent(corrected.state, config, retestEvent({
+    eventId: "r-offset-48h", date: "2027-03-01", atIso: "2027-03-01T20:00:00Z",
+  }));
+  assert.equal(exact48.receipt.status, "retest-recorded");
+
+  // Manifestation 2: date-only session 2027-02-27, retest dated
+  // 2027-03-02 at 00:30+14:00 (= 2027-03-01 10:30Z). The written
+  // three-day mixed gap recorded though the real gap could be
+  // ~35h. Now malformed, consuming nothing; converted to its UTC
+  // date/time it is a two-day mixed gap and rejects, while a true
+  // three-day mixed retest still records.
+  const dateOnly = withLastSession([session("s7b", "2027-02-27")]);
+  const offsetRetest = retestEvent({
+    eventId: "r-offset-mixed", date: "2027-03-02",
+    atIso: "2027-03-02T00:30:00+14:00",
+  });
+  assert.throws(() => applyGripEvent(dateOnly, config, offsetRetest),
+    /atIso must be a UTC ISO timestamp ending in Z/);
+  assert.equal(dateOnly.processedEvents["r-offset-mixed"], undefined);
+  assert.equal(dateOnly.retest, null);
+  const converted = applyGripEvent(dateOnly, config, retestEvent({
+    eventId: "r-offset-mixed", date: "2027-03-01",
+    atIso: "2027-03-01T10:30:00Z",
+  }));
+  assert.equal(converted.receipt.status, "rejected-retest-too-soon-after-session");
+  const mixedThreeDay = applyGripEvent(dateOnly, config, retestEvent({
+    eventId: "r-mixed-3day", date: "2027-03-02", atIso: "2027-03-02T00:30:00Z",
+  }));
+  assert.equal(mixedThreeDay.receipt.status, "retest-recorded");
+  // Neither timestamp keeps the two-calendar-day rule.
+  const neither = applyGripEvent(dateOnly, config,
+    retestEvent({ eventId: "r-neither-2day", date: "2027-03-01" }));
+  assert.equal(neither.receipt.status, "retest-recorded");
+
+  // Same malformed class: +00:00 offset, timezone-less (host-local
+  // parse), lowercase z, and T24:00 rollover all throw and consume
+  // nothing.
+  for (const atIso of [
+    "2027-02-27T20:00:00+00:00",
+    "2027-02-27T20:00:00",
+    "2027-02-27T20:00:00z",
+    "2027-02-27T24:00:00Z",
+  ]) {
+    const fresh = withBaseline();
+    assert.throws(
+      () => applyGripEvent(fresh, config, session("sx", "2027-02-27", { atIso })),
+      /atIso/);
+    assert.equal(fresh.processedEvents["ev-sx"], undefined);
+    assert.equal(fresh.sessions.length, 0);
+  }
+
+  // Variable-precision Z forms order by parsed instant, not
+  // lexically: T10:00Z is earlier than T10:00:30Z though the
+  // string compares greater.
+  const precision = withLastSession([
+    session("s7b", "2027-02-27", { atIso: "2027-02-27T10:00:30Z" }),
+    session("s7c", "2027-02-27", { atIso: "2027-02-27T10:00Z" }),
+  ]);
+  assert.equal(
+    evaluateGrip(precision, config, "2027-02-28").lastCountedSessionAtIso,
+    "2027-02-27T10:00:30Z");
+});
+
 test("regression: boundary-symptom retest obeys finish/window ordering", () => {
   // Pre-finish: transient ordering artifact, eventId not consumed;
   // replaying the same event after the finish lands postpones.

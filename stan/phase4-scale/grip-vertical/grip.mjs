@@ -53,12 +53,19 @@
 // count early, and a baseline/pause/retest/claim dated after asOfDate
 // does not exist yet in that evaluation (progress, finish, awards).
 //
-// Timestamps: an event atIso, when supplied, must carry the same
-// calendar date as the event date; an inconsistent atIso is malformed
-// (throws, consumes nothing), so the 48-hour rule cannot be bypassed
-// by pairing an early date with a late timestamp. The gap check is
-// exact when both the last counted session and the retest carry an
-// atIso, and date-resolution when neither does. Mixed presence
+// Timestamps: an event atIso, when supplied, must be a UTC timestamp
+// ending in Z (YYYY-MM-DDTHH:MM[:SS[.fraction]]Z) whose UTC calendar
+// date equals the event date. Offset timestamps (including +00:00),
+// timezone-less timestamps, and rollover times (T24:00) are malformed:
+// they throw and consume nothing, so the caller/persistence adapter
+// must convert to UTC Z first. Under this contract the written date
+// and time are the UTC date and time everywhere below (last-session
+// selection, exact gap, mixed-presence calendar guarantee), so the
+// 48-hour rule cannot be bypassed by pairing an early date with a
+// late timestamp or by hiding the real instant behind an offset.
+// The gap check is exact when both the last counted session and
+// the retest carry an atIso, and date-resolution when neither
+// does. Mixed presence
 // (exactly one atIso) is conservative: the unknown time of day could
 // make a two-calendar-day gap shorter than the configured hours, so
 // mixed presence requires one extra calendar day (three for 48
@@ -82,17 +89,24 @@ function requireId(value, field) {
   return value;
 }
 
-// An atIso timestamp must agree with its event's calendar date (the
-// date as written in the timestamp). Inconsistent or unparseable
-// timestamps are malformed: they throw and consume no eventId.
+// An atIso timestamp must be UTC Z form and agree with its event's
+// calendar date. Offset forms (+14:00, even +00:00), timezone-less
+// forms (which Date.parse would read in the host timezone), and
+// unparseable timestamps are malformed: they throw and consume no
+// eventId. The round-trip UTC-date check also rejects rollover
+// times such as T24:00:00Z, whose written date is not the UTC date
+// of the instant it parses to. Callers and any future persistence
+// adapter convert to UTC Z before the event reaches the engine, so
+// stored atIso values are always canonical UTC.
 function requireConsistentAtIso(atIso, date) {
   if (atIso === undefined || atIso === null) return null;
   if (typeof atIso !== "string" ||
-      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(atIso) ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z$/.test(atIso) ||
       !Number.isFinite(Date.parse(atIso))) {
-    throw new TypeError("atIso must be an ISO timestamp");
+    throw new TypeError(
+      "atIso must be a UTC ISO timestamp ending in Z (convert offsets to UTC first)");
   }
-  if (atIso.slice(0, 10) !== date) {
+  if (new Date(Date.parse(atIso)).toISOString().slice(0, 10) !== date) {
     throw new TypeError("atIso calendar date must equal the event date");
   }
   return atIso;
@@ -299,7 +313,11 @@ export function evaluateGrip(state, config, asOfDate) {
             lastCounted.atIso = null;
             lastCounted.timeUnknownOnDate = true;
           } else if (!lastCounted.timeUnknownOnDate &&
-                     (lastCounted.atIso === null || atIso > lastCounted.atIso)) {
+                     (lastCounted.atIso === null ||
+                      Date.parse(atIso) > Date.parse(lastCounted.atIso))) {
+            // Parsed-instant compare, never lexical: variable-
+            // precision Z forms (T10:00Z vs T10:00:30Z, fractional
+            // seconds) do not order correctly as strings.
             lastCounted.atIso = atIso;
           }
         }
@@ -809,7 +827,8 @@ function retestAttempt(state, config, event) {
   // 48-hour rule, catalog basis: after the LAST COUNTED session (the
   // evaluation receipt's lastCountedSessionDate/AtIso), not after any
   // later routine session. Exact when both timestamps exist (each
-  // atIso is date-checked against its event date in applyGripEvent).
+  // atIso is UTC-Z and date-checked against its event date in
+  // applyGripEvent, so written dates below are UTC dates).
   // Neither timestamp: date-resolution, a retest two calendar days
   // after the last counted session is the earliest satisfying date.
   // Mixed presence (exactly one timestamp): the unknown time of day

@@ -23,6 +23,11 @@ export const GRIP_RECOMMENDATION_DEFAULTS = Object.freeze({
   // requires ceil(hours / 24) + 1 calendar days (three here), because
   // the unknown time of day could otherwise shrink the real gap
   // below the configured hours.
+  // atIso contract (enforced in grip.mjs, not a tunable): UTC Z form
+  // only, UTC calendar date equal to the event date. Offset forms
+  // (including +00:00), timezone-less forms, and rollover times are
+  // malformed and consume nothing; a caller/persistence adapter
+  // converts to UTC Z first, so stored timestamps stay canonical.
   retestMinHoursAfterLastSession: 48,
   retestGapBasis: "last-counted-session",
   retestExtensionDays: 7,
