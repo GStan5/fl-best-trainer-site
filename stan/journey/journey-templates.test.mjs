@@ -185,3 +185,115 @@ test("audit regressions: denied credit never issued/applied/replayed; access coe
   assert.deepEqual(wired.persistence.skipped.map((x) => x.fact),
     ["credit-issued", "credit-applied"]);
 });
+
+const wireWith = ({ ownershipAllowed = true, membershipAllowed = true,
+  guaranteeReceipt = { decision: "paid", issued: true, creditMinor: 500 },
+  billReceipt = { creditAppliedMinor: 500, chargedForDateIso: "2026-12-28" } } = {}) =>
+  wirePersistenceAndFixture({
+    config: JOURNEY_CONFIG, ownershipItemId: "flagship-package",
+    ownershipAccess: { allowed: ownershipAllowed },
+    membershipTierId: "membership-top-cycle",
+    membershipAccess: { allowed: membershipAllowed },
+    onboardingInputs: { days: [0, 2, 4], durationMin: 30 },
+    trackerDerived: { completeWeeks: 12,
+      guarantee: { retestRecordedOn: "2026-11-30" } },
+    tenure: { receipt: { freeWeeksGranted: 4 } },
+    guarantee: { receipt: guaranteeReceipt },
+    bill: { receipt: billReceipt },
+    moneyTenure: { weeksTowardNextEarn: 0 },
+  });
+
+test("checker P2: non-boolean allowed grants no ownership/membership in persistence", () => {
+  for (const allowed of ["yes", 1, "true", {}]) {
+    const wired = wireWith({ ownershipAllowed: allowed, membershipAllowed: allowed });
+    assert.deepEqual(wired.persistence.state.ownership, []);
+    assert.equal(wired.persistence.state.membership, null);
+    assert.deepEqual(wired.persistence.skipped.slice(0, 2), [
+      { fact: "ownership", reason: "webhook-access-not-granted" },
+      { fact: "membership", reason: "webhook-access-not-granted" },
+    ]);
+    const ids = wired.persistence.appends.map((a) => a.eventId);
+    assert.ok(!ids.includes("j-persist-ownership"));
+    assert.ok(!ids.includes("j-persist-membership"));
+  }
+});
+
+test("checker P2: non-boolean issued issues/applies/replays no credit", () => {
+  for (const issued of ["yes", 1, "true"]) {
+    const wired = wireWith({
+      guaranteeReceipt: { decision: "paid", issued, creditMinor: 500 } });
+    assert.equal(wired.persistence.state.creditBalanceCents, 0);
+    assert.equal(wired.persistence.creditReplay, null);
+    assert.deepEqual(wired.persistence.skipped, [
+      { fact: "credit-issued", reason: "guarantee-credit-not-issued" },
+      { fact: "credit-applied", reason: "credit-not-issued-or-exceeds-issued" },
+    ]);
+    const ids = wired.persistence.appends.map((a) => a.eventId);
+    assert.ok(!ids.includes("j-persist-credit-issued"));
+    assert.ok(!ids.includes("j-persist-credit-applied"));
+  }
+  // A non-integer amount on an issued receipt also issues nothing.
+  const wired = wireWith({
+    guaranteeReceipt: { decision: "paid", issued: true, creditMinor: "500" } });
+  assert.equal(wired.persistence.state.creditBalanceCents, 0);
+  assert.equal(wired.persistence.creditReplay, null);
+  assert.equal(wired.persistence.skipped[0].reason,
+    "guarantee-credit-amount-invalid");
+});
+
+test("checker P3: real vs fixture append receipts separated and labelled", () => {
+  const p = stage("persistence");
+  const f = stage("fixture-templates");
+  assert.equal(p.appends.length, 7);
+  assert.ok(p.appends.every((a) => a.accountId === p.accountId));
+  assert.ok(p.appends.every((a) => a.stage === "persistence"));
+  assert.ok(p.appends.every((a) => a.duplicate === false));
+  assert.ok(p.appends.every((a) => !a.eventId.includes("fixture")));
+  assert.equal(f.fixtureAppends.length, 22);
+  assert.ok(f.fixtureAppends.every((a) => a.accountId === f.fixtureAccountId));
+  assert.ok(f.fixtureAppends.every((a) => a.stage === "fixture-templates"));
+  assert.equal(f.fixtureAccountAppend.accountId, f.fixtureAccountId);
+  assert.equal(f.fixtureAccountAppend.stage, "fixture-templates");
+  assert.equal(f.fixtureReplay.accountId, f.fixtureAccountId);
+  assert.equal(f.fixtureReplay.stage, "fixture-templates");
+  assert.equal(f.fixtureReplay.duplicate, true);
+});
+
+test("checker P3: fixture progress preserves actual log order", () => {
+  const f = stage("fixture-templates");
+  const progress = f.fixtureState.progress;
+  assert.equal(progress.length, 22);
+  assert.deepEqual(progress.slice(0, 3).map((x) => x.label),
+    ["fixture-flagship-session", "fixture-flagship-session",
+     "fixture-flagship-session"]);
+  // Same-day partial was logged before the final full session and
+  // stays before it (no eventId lexical re-sort).
+  assert.match(progress.at(-2).value, /:partial$/);
+  assert.match(progress.at(-1).value, /:full$/);
+  assert.equal(progress.at(-2).value.split(":")[0],
+    progress.at(-1).value.split(":")[0]);
+  assert.deepEqual(f.fixtureAppends.map((a) => a.eventId).slice(-2),
+    ["j-persist-j-fixture-starter-log-partial",
+     "j-persist-j-fixture-starter-log-18"]);
+});
+
+test("checker P3: account screen claims no device saving or sync", () => {
+  const a = accountView(result);
+  const rendered = JSON.stringify(a);
+  for (const claim of ["Saved on this device", "saved on this device",
+    "Saved offline", "will sync", "Synced", "Waiting to sync",
+    "Account and saving"]) {
+    assert.ok(!rendered.includes(claim), claim);
+  }
+  assert.match(rendered, /In-memory only/);
+  const sync = Object.fromEntries(a.sections[2].rows.map((r) => [r.label, r.value]));
+  assert.equal(a.sections[2].title, "Storage (in-memory preview only)");
+  assert.equal(sync["Storage"], "In-memory only — no device storage, no sync");
+  assert.equal(sync["Held in offline queue (preview)"], "2");
+  const html = readFileSync(new URL("./preview/index.html", import.meta.url), "utf8");
+  for (const claim of ["Saved on this device", "Saved offline",
+    "will sync", "Waiting to sync", "Account and saving"]) {
+    assert.ok(!html.includes(claim), claim);
+  }
+  assert.ok(html.includes("Storage (in-memory preview only)"));
+});

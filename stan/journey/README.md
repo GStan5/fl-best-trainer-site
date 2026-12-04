@@ -47,7 +47,7 @@ receipt grants nothing. No sends, charges, database, network, or live
 site; nothing in the site imports Stan.
 
 Tests: `node --test stan/journey/journey.test.mjs
-stan/journey/journey-templates.test.mjs` (22/22 at build).
+stan/journey/journey-templates.test.mjs` (27/27 after checker fixes).
 Visual: `preview/index.html` generated from the view-model + receipts
 by `preview/generate.mjs` (no hand-mirrored copy); full-page captures
 at 390/768/1280/1920 via `preview/capture.mjs` (5 screens × 4 sizes),
@@ -58,5 +58,11 @@ Round 1 findings fixed — credit replay/apply now gated on actual
 issuance (a denied guarantee can never issue/apply/replay credit),
 non-boolean access coerces to unknown instead of throwing or granting,
 progress appends recorded in the append receipts, fixture durations
-read from template config instead of literals. Not claimed perfect;
-independent checker runs after the builder.
+read from template config instead of literals. Independent-checker
+findings then fixed: persistence grants/credit issue/apply/replay
+require strict boolean true receipts (truthy non-booleans grant and
+issue nothing, skipped reasons recorded), real vs fixture append
+receipts separated and stage-labelled with fixture progress in actual
+log order, and the account screen relabelled in-memory preview only
+(no device-storage or sync claim). Not claimed perfect; independent
+checker re-audits.

@@ -54,7 +54,7 @@ const section=(s)=>'<div class="card"><div><h2>'+s.title+'</h2>'+s.rows.map(r=>'
 const VIEWS={
  journey:()=>'<h1>Customer journey</h1>'+DATA.journey.map(card).join(""),
  templates:()=>'<h1>Program templates</h1>'+DATA.templates.map(section).join(""),
- account:()=>'<h1>Account and saving</h1>'+DATA.account.map(section).join(""),
+ account:()=>'<h1>Account (in-memory preview)</h1>'+DATA.account.map(section).join(""),
  branch:()=>'<h1>Trial branch</h1>'+DATA.branch.map(card).join(""),
  seams:()=>'<h1>Still gated</h1><div class="card"><div><h2>Open decisions stay open</h2>'+DATA.seams.map(s=>'<span class="seam">'+s.id+' — '+s.gateReason+'</span>').join("")+'</div></div>'};
 const tabs=document.getElementById("tabs"),main=document.getElementById("main");

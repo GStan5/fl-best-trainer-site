@@ -4,7 +4,7 @@
 export const SCREENS = Object.freeze([
   Object.freeze({ id: "journey", label: "Customer journey" }),
   Object.freeze({ id: "templates", label: "Program templates" }),
-  Object.freeze({ id: "account", label: "Account and saving" }),
+  Object.freeze({ id: "account", label: "Account (in-memory preview)" }),
   Object.freeze({ id: "branch", label: "Trial branch" }),
   Object.freeze({ id: "seams", label: "Still gated" }),
 ]);
@@ -106,30 +106,36 @@ export function templatesView(result) {
 }
 
 // Account screen derived from the persistence receipt + account
-// view-model: owned forever vs membership access, credit, sync, and
-// the restore / offline-conflict proof. In-memory only, no database.
+// view-model: owned forever vs membership access, credit, and the
+// restore / offline-conflict proof. The store is in-memory only, so
+// the upstream account screen's device/sync wording is relabelled
+// here at the journey layer: no device storage or sync is claimed.
 export function accountView(result) {
   const p = receiptOf(result, "persistence");
   const fixture = receiptOf(result, "fixture-templates");
   const overview = p.account.screens.find((s) => s.id === "overview");
   const sync = p.account.screens.find((s) => s.id === "sync");
+  const pending = Object.fromEntries(sync.rows)["Waiting to sync"];
   return Object.freeze({
     screen: "account", previewOnly: true, live: false, synthetic: true,
     sections: Object.freeze([
       Object.freeze({ id: "account-overview", title: overview.title,
         rows: rows(overview.rows) }),
-      Object.freeze({ id: "account-progress", title: "Progress facts saved",
+      Object.freeze({ id: "account-progress",
+        title: "Progress facts (in-memory preview)",
         rows: rows(p.state.progress.map((x) => [x.label, x.value])) }),
-      Object.freeze({ id: "account-sync", title: sync.title,
+      Object.freeze({ id: "account-sync",
+        title: "Storage (in-memory preview only)",
         rows: rows([
-          ...sync.rows,
-          ["Offline flush", `${p.offline.flush.receipts.length} saved, ${p.offline.flush.deadLettered} dead-lettered`],
+          ["Storage", "In-memory only — no device storage, no sync"],
+          ["Held in offline queue (preview)", pending],
+          ["Offline flush", `${p.offline.flush.receipts.length} appended in memory, ${p.offline.flush.deadLettered} dead-lettered`],
           ["Offline conflict", p.offline.conflict
             ? `${p.offline.conflict.code}; ${p.offline.pendingCount} event(s) retained, none dropped`
             : "none"],
           ["Snapshot restore", p.restore.stateMatches ? "state matches after restore" : "mismatch"],
           ["Cross-profile restore", `${p.restore.crossProfile.status} (${blank(p.restore.crossProfile.code)})`],
-          ["Fixture session facts saved", fixture.fixtureState.progress.length],
+          ["Fixture session facts (in-memory)", fixture.fixtureState.progress.length],
           ["Database", blank(p.database)],
         ]) }),
     ]),

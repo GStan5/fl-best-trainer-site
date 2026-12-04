@@ -45,8 +45,8 @@ export function realTemplateGate({ ownershipAccess, membershipAccess }) {
       access: accessView(TEMPLATE_CONFIG, "starter", inputs),
       placement: Object.freeze({ ...TEMPLATE_CONFIG.programs.starter.placement }),
     }),
-    trainable: flagship.trainable && starter.trainable,
-    sellable: flagship.sellable && starter.sellable,
+    trainable: flagship.trainable === true && starter.trainable === true,
+    sellable: flagship.sellable === true && starter.sellable === true,
   });
 }
 
@@ -68,26 +68,41 @@ export function wirePersistenceAndFixture({
 }) {
   const store = createStore({ profileId: config.profileId });
   const accountId = config.persistence.accountId;
+  // Real-account and fixture append receipts are kept in separate
+  // buckets, each labelled with its stage, so the persistence stage
+  // receipt never mixes fixture appends into the real account's list.
   const appends = [];
+  const fixtureAppendReceipts = [];
   const skipped = [];
-  const append = (event) => {
-    const receipt = store.appendEvent(event);
-    appends.push(receipt);
+  const append = (event, bucket, stage) => {
+    const receipt = Object.freeze({ ...store.appendEvent(event), stage });
+    if (bucket) bucket.push(receipt);
     return receipt;
   };
-  const appendProgress = (accountId, eventId, dateIso, label, value) =>
-    append(progressEvent(accountId, eventId, dateIso, label, value));
+  const appendProgress = (accountId, eventId, dateIso, label, value,
+    bucket = appends, stage = "persistence") =>
+    append(progressEvent(accountId, eventId, dateIso, label, value), bucket, stage);
 
   append({ accountId, eventId: "j-persist-account", type: "account_created",
-    atIso: at(config.startDateIso) });
-  if (ownershipAccess?.allowed && typeof ownershipItemId === "string" && ownershipItemId.trim()) {
+    atIso: at(config.startDateIso) }, appends, "persistence");
+  // Only a strict boolean true on the webhook receipt grants access;
+  // a truthy non-boolean ("yes", 1) is unknown and grants nothing.
+  if (ownershipAccess?.allowed === true &&
+      typeof ownershipItemId === "string" && ownershipItemId.trim()) {
     append({ accountId, eventId: "j-persist-ownership", type: "ownership_granted",
-      atIso: at(config.startDateIso), payload: { itemId: ownershipItemId } });
-  } else skipped.push({ fact: "ownership", reason: "webhook-access-not-granted" });
-  if (membershipAccess?.allowed && typeof membershipTierId === "string" && membershipTierId.trim()) {
+      atIso: at(config.startDateIso), payload: { itemId: ownershipItemId } },
+      appends, "persistence");
+  } else skipped.push({ fact: "ownership",
+    reason: ownershipAccess?.allowed === true
+      ? "ownership-item-missing" : "webhook-access-not-granted" });
+  if (membershipAccess?.allowed === true &&
+      typeof membershipTierId === "string" && membershipTierId.trim()) {
     append({ accountId, eventId: "j-persist-membership", type: "membership_started",
-      atIso: at(config.startDateIso), payload: { tier: membershipTierId } });
-  } else skipped.push({ fact: "membership", reason: "webhook-access-not-granted" });
+      atIso: at(config.startDateIso), payload: { tier: membershipTierId } },
+      appends, "persistence");
+  } else skipped.push({ fact: "membership",
+    reason: membershipAccess?.allowed === true
+      ? "membership-tier-missing" : "webhook-access-not-granted" });
 
   // Tracker/money facts, labelled as the receipts they came from. The
   // tenure_week_banked event is not used for the free-weeks grant: the
@@ -98,19 +113,29 @@ export function wirePersistenceAndFixture({
     "complete-weeks", trackerDerived.completeWeeks);
   appendProgress(accountId, "j-persist-free-weeks", retestDateIso,
     "free-weeks-granted", tenure.receipt.freeWeeksGranted);
-  const creditIssued = guarantee.receipt.decision === "paid" &&
-    guarantee.receipt.issued && guarantee.receipt.creditMinor > 0;
+  // Only a strict boolean true issued flag (with a paid decision and a
+  // positive safe-integer amount) issues credit; a truthy non-boolean
+  // issued value issues, applies, and replays nothing.
+  const creditMinor = guarantee.receipt?.creditMinor;
+  const creditIssued = guarantee.receipt?.decision === "paid" &&
+    guarantee.receipt?.issued === true &&
+    Number.isSafeInteger(creditMinor) && creditMinor > 0;
   if (creditIssued) {
     append({ accountId, eventId: "j-persist-credit-issued", type: "credit_issued",
       atIso: at(retestDateIso),
-      payload: { amountCents: guarantee.receipt.creditMinor } });
-  } else skipped.push({ fact: "credit-issued", reason: "guarantee-not-paid" });
-  if (creditIssued && bill.receipt.creditAppliedMinor > 0 &&
-      bill.receipt.creditAppliedMinor <= guarantee.receipt.creditMinor) {
+      payload: { amountCents: creditMinor } }, appends, "persistence");
+  } else skipped.push({ fact: "credit-issued",
+    reason: guarantee.receipt?.decision !== "paid" ? "guarantee-not-paid"
+      : guarantee.receipt?.issued !== true ? "guarantee-credit-not-issued"
+      : "guarantee-credit-amount-invalid" });
+  const creditAppliedMinor = bill.receipt?.creditAppliedMinor;
+  if (creditIssued && Number.isSafeInteger(creditAppliedMinor) &&
+      creditAppliedMinor > 0 && creditAppliedMinor <= creditMinor) {
     append({ accountId, eventId: "j-persist-credit-applied", type: "credit_applied",
       atIso: at(bill.receipt.chargedForDateIso),
-      payload: { amountCents: bill.receipt.creditAppliedMinor } });
-  } else if (bill.receipt.creditAppliedMinor > 0) {
+      payload: { amountCents: creditAppliedMinor } }, appends, "persistence");
+  } else if (creditAppliedMinor !== 0 && creditAppliedMinor != null &&
+      creditAppliedMinor !== false) {
     skipped.push({ fact: "credit-applied", reason: "credit-not-issued-or-exceeds-issued" });
   }
 
@@ -118,7 +143,7 @@ export function wirePersistenceAndFixture({
   const creditReplay = creditIssued
     ? store.appendEvent({ accountId, eventId: "j-persist-credit-issued",
         type: "credit_issued", atIso: at(retestDateIso),
-        payload: { amountCents: guarantee.receipt.creditMinor } })
+        payload: { amountCents: creditMinor } })
     : null;
 
   // Offline queue: one queued fact flushes in order; a version conflict
@@ -190,24 +215,26 @@ export function wirePersistenceAndFixture({
   const starterEvaluation = starterEngine.evaluate(lastStarter.dateIso);
 
   // Session-log receipts appended to a separate labelled fixture
-  // account (fixture progress never pollutes the real account view),
-  // in chronological order; a replayed append is a duplicate and the
-  // progress count does not double.
+  // account (fixture progress never pollutes the real account view or
+  // its append receipts), in actual log order — never re-sorted, so a
+  // same-day partial logged before the final full session stays before
+  // it. A replayed append is a duplicate and the progress count does
+  // not double.
   const fixtureAccountId = config.persistence.fixtureAccountId;
-  store.appendEvent({ accountId: fixtureAccountId,
+  const fixtureAccountAppend = append({ accountId: fixtureAccountId,
     eventId: "j-fixture-account", type: "account_created",
-    atIso: at(config.startDateIso) });
-  const sessionReceipts = [...flagshipLogs, ...starterLogs, partialLog, finalLog]
-    .sort((a, b) => a.dateIso.localeCompare(b.dateIso) ||
-                    a.eventId.localeCompare(b.eventId));
-  const fixtureAppends = sessionReceipts.map((r) => appendProgress(
+    atIso: at(config.startDateIso) }, null, "fixture-templates");
+  const sessionReceipts = [...flagshipLogs, ...starterLogs, partialLog, finalLog];
+  sessionReceipts.forEach((r) => appendProgress(
     fixtureAccountId, `j-persist-${r.eventId}`, r.dateIso,
-    `fixture-${r.programId}-session`, `${r.sessionId}:${r.status}`));
+    `fixture-${r.programId}-session`, `${r.sessionId}:${r.status}`,
+    fixtureAppendReceipts, "fixture-templates"));
   const fixtureReplay = appendProgress(
     fixtureAccountId, `j-persist-${sessionReceipts[0].eventId}`,
     sessionReceipts[0].dateIso,
     `fixture-${sessionReceipts[0].programId}-session`,
-    `${sessionReceipts[0].sessionId}:${sessionReceipts[0].status}`);
+    `${sessionReceipts[0].sessionId}:${sessionReceipts[0].status}`,
+    null, "fixture-templates");
   const fixtureState = store.getState(fixtureAccountId);
   const fixtureAccount = accountViewModel(fixtureState, { pendingCount: 0 });
 
@@ -266,7 +293,8 @@ export function wirePersistenceAndFixture({
       flagshipEvaluation,
       starterLogs: Object.freeze(starterLogs), partialLog,
       starterAtPartial, finalLog, starterEvaluation,
-      fixtureAccountId, fixtureAppends: Object.freeze(fixtureAppends),
+      fixtureAccountId, fixtureAccountAppend,
+      fixtureAppends: Object.freeze(fixtureAppendReceipts),
       fixtureReplay, fixtureState, fixtureAccount, lastTime,
     }),
   });
