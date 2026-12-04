@@ -28,7 +28,7 @@ fixtures (person, scores, catalog, template, trial starter amount) are
 labelled in `config.mjs`; nothing is customer data, proof, or a price
 claim. No sends, charges, persistence, database, network, or live site.
 
-Tests: `node --test stan/journey/journey.test.mjs` (10/10 at build).
+Tests: `node --test stan/journey/journey.test.mjs` (11/11 at build).
 Visual: `preview/index.html` generated from the view-model + receipts
 by `preview/generate.mjs` (no hand-mirrored copy); full-page captures
 at 390/768/1280/1920 via `preview/capture.mjs` (3 screens × 4 sizes),
