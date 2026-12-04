@@ -123,6 +123,7 @@ export function createStore({ profileId } = {}) {
   const accounts = new Map(); // accountId -> { version, events: [], byId: Map }
 
   function record(accountId) {
+    if (typeof accountId === "string") accountId = accountId.trim();
     const r = accounts.get(accountId);
     if (!r) fail("unknown_account", accountId);
     return r;
@@ -191,12 +192,14 @@ export function createStore({ profileId } = {}) {
     },
 
     getState(accountId) {
+      if (typeof accountId === "string") accountId = accountId.trim();
       const s = stateOf(accountId);
       if (s.deleted) return { accountId, profileId, deleted: true, ownership: [], membership: null, creditBalanceCents: 0, tenureWeeksBanked: 0, progress: [] };
       return structuredClone(s);
     },
 
     snapshot(accountId) {
+      if (typeof accountId === "string") accountId = accountId.trim();
       const r = record(accountId);
       if (stateOf(accountId).deleted) {
         // Tombstone compaction: history does not survive deletion in a snapshot.
@@ -272,6 +275,7 @@ export function createStore({ profileId } = {}) {
     },
 
     exportAccount(accountId) {
+      if (typeof accountId === "string") accountId = accountId.trim();
       const s = stateOf(accountId);
       if (s.deleted) return { accountId, profileId, deleted: true, state: null, events: null, omitted: ["events", "state"] };
       return {

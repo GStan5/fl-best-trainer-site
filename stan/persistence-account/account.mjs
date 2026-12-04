@@ -11,7 +11,7 @@ export function accountViewModel(state, { pendingCount = 0 } = {}) {
     Number.isSafeInteger(state.creditBalanceCents) && state.creditBalanceCents >= 0 &&
     Number.isSafeInteger(state.tenureWeeksBanked) && state.tenureWeeksBanked >= 0 &&
     Array.isArray(state.progress) &&
-    state.progress.every((x) => x && typeof x === "object" && typeof x.label === "string" && typeof x.value === "string") &&
+    state.progress.every((x) => x && typeof x === "object" && typeof x.label === "string" && x.label.trim() && typeof x.value === "string" && x.value.trim()) &&
     (state.membership === null || (state.membership && typeof state.membership.tier === "string" && state.membership.tier.trim() &&
       ["active", "cancelled"].includes(state.membership.status)));
   if (!shapeOk) {

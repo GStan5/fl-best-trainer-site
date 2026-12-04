@@ -203,3 +203,13 @@ test("id canonicalization + nested view-model validation", () => {
   assert.throws(() => accountViewModel({ ownership: [{}], membership: null, creditBalanceCents: -5, tenureWeeksBanked: -1, progress: [null] }),
     (e) => e.code === "invalid_state");
 });
+
+test("read APIs canonicalize accountId; blank progress rejected in view-model", () => {
+  const s = createStore({ profileId: "profile-1" });
+  s.appendEvent({ accountId: " a1 ", eventId: "e1", type: "account_created", atIso: T });
+  assert.equal(s.getState(" a1 ").accountId, "a1");
+  assert.equal(s.snapshot(" a1 ").accountId, "a1");
+  assert.equal(s.exportAccount(" a1 ").accountId, "a1");
+  assert.throws(() => accountViewModel({ ownership: [], membership: null, creditBalanceCents: 0, tenureWeeksBanked: 0, progress: [{ label: " ", value: " " }] }),
+    (e) => e.code === "invalid_state");
+});
