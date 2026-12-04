@@ -27,7 +27,7 @@ function fixtureConfig() {
   cfg.cycle.focusRotation = cfg.cycle.focusRotation.map((f) => ({
     ...f, contentId: `fixture-focus-${f.id}`, testId: `fixture-test-${f.id}`,
   }));
-  cfg.community.launchScope = "fixture-light-async";
+  cfg.community.launchScope = "light_async";
   cfg.community.rulesCopyId = "fixture-rules";
   cfg.community.promptContentIds = ["fixture-prompt-1"];
   cfg.production.labor = {

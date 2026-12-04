@@ -98,6 +98,14 @@ export function createCommunity(rawConfig) {
         entitlements: { ...config.tiers.free },
       };
     }
+    // A malformed lapse flag fails safe like every other boolean here:
+    // present-but-non-boolean grants no paid access.
+    if (snapped.lapsed !== undefined && typeof snapped.lapsed !== "boolean") {
+      return {
+        tier, effectiveTier: "free", status: "lapsed-flag-malformed",
+        entitlements: { ...config.tiers.free },
+      };
+    }
     if (snapped.lapsed === true || snapped.membershipActive !== true) {
       return {
         tier, effectiveTier: "free",
@@ -173,6 +181,12 @@ export function createCommunity(rawConfig) {
         reason: "no-post-entitlement", postId: event.postId,
       });
     }
+    if (event.date < member.joinedDate) {
+      return record(event, {
+        eventId: event.eventId, status: "rejected", duplicate: false,
+        reason: "post-before-join", postId: event.postId,
+      });
+    }
     if (posts.has(event.postId)) {
       return record(event, {
         eventId: event.eventId, status: "rejected", duplicate: false,
@@ -218,6 +232,12 @@ export function createCommunity(rawConfig) {
         reason: "not-a-member", postId: event.postId,
       });
     }
+    if (event.date < target.date) {
+      return record(event, {
+        eventId: event.eventId, status: "rejected", duplicate: false,
+        reason: "report-before-post", postId: event.postId,
+      });
+    }
     target.reports.push({ memberId: event.memberId, reason: event.reason, date: event.date });
     if (target.status === "visible") target.status = "reported";
     return record(event, {
@@ -251,10 +271,22 @@ export function createCommunity(rawConfig) {
         reason: "unknown-post", postId: event.postId,
       });
     }
+    if (event.moderatorId !== config.community.moderatorRoleId) {
+      return record(event, {
+        eventId: event.eventId, status: "rejected", duplicate: false,
+        reason: "not-the-moderator-role", postId: event.postId,
+      });
+    }
     if (event.moderatorId === target.authorId) {
       return record(event, {
         eventId: event.eventId, status: "rejected", duplicate: false,
         reason: "moderator-must-not-be-author", postId: event.postId,
+      });
+    }
+    if (event.date < target.date) {
+      return record(event, {
+        eventId: event.eventId, status: "rejected", duplicate: false,
+        reason: "moderate-before-post", postId: event.postId,
       });
     }
     if (target.status === "removed") {
@@ -295,6 +327,12 @@ export function createCommunity(rawConfig) {
         reason: "only-author-can-consent", postId: event.postId,
       });
     }
+    if (event.date < target.date) {
+      return record(event, {
+        eventId: event.eventId, status: "rejected", duplicate: false,
+        reason: "consent-before-post", postId: event.postId,
+      });
+    }
     // Strict boolean: anything else changes nothing.
     if (event.consent !== true && event.consent !== false) {
       return record(event, {
@@ -302,7 +340,7 @@ export function createCommunity(rawConfig) {
         reason: "consent-must-be-boolean", postId: event.postId,
       });
     }
-    consents.set(`${event.postId}:${event.memberId}`, event.consent);
+    consents.set(JSON.stringify([event.postId, event.memberId]), event.consent);
     return record(event, {
       eventId: event.eventId,
       status: event.consent ? "consent-granted" : "consent-revoked",
@@ -316,7 +354,7 @@ export function createCommunity(rawConfig) {
     if (target.status !== "visible") {
       return { postId, allowed: false, reason: `post-${target.status}` };
     }
-    const consent = consents.get(`${postId}:${target.authorId}`);
+    const consent = consents.get(JSON.stringify([postId, target.authorId]));
     if (consent !== true) {
       return { postId, allowed: false, reason: "author-consent-required" };
     }
@@ -340,6 +378,9 @@ export function createCommunity(rawConfig) {
   function readiness() {
     const blockers = [];
     if (config.community.launchScope === null) blockers.push("launch-scope-open");
+    if (config.community.launchScope === "demoted_no_claim") {
+      blockers.push("launch-scope-demoted");
+    }
     if (config.community.rulesCopyId === null) blockers.push("rules-seam-null");
     if (config.community.promptContentIds === null) blockers.push("prompt-content-seam-null");
     if (config.production.labor.moderatorMinutesPerCycle === null

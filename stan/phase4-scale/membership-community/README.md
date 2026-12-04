@@ -34,9 +34,11 @@ checker is never the author.
   test/retest windows, retest flag every 3 cycles, focus-repeat seam
   when the named rotation is exhausted) and item pipeline
   planned/blocked -> submitted -> checked -> scheduled ->
-  published-in-preview. Null content cannot submit or publish;
-  approval is strict boolean; checker != author; dates never
-  backdate (lateness reported, not rewritten); publish receipts carry
+  published-in-preview. No content id, no submit or publish — and a
+  caller-supplied id never names the config seam, so the delivery
+  claim stays off until seams are named in config. Approval is strict
+  boolean; checker != author; dates anchor to plan/join/post and
+  never backdate (lateness reported, not rewritten); publish receipts carry
   `sent: false, live: false`. Cost report is null until every labor
   seam is named — the gate reports unknown, never a fake pass.
   Readiness names every blocker and keeps the delivery claim off
@@ -74,8 +76,18 @@ Round 1 findings, fixed: undefined receipt fields (e.g. a free join
 with no `membershipActive`) broke plain-data snapshotting — undefined
 is now an allowed leaf and still grants nothing. Visual pass: phone
 nav wraps to an even 2-column grid, no overflow at any size, contrast
-tested >= 4.5:1. Builder-side only; perfect is not claimed — an
-independent checker (checker != builder) audits next.
+tested >= 4.5:1.
+Independent checker round 1 (checker != builder): 2 P2 + 5 P3, all
+fixed with regression tests — consent-map key collision across colon
+ids (structured key now), launch-scope claim gate accepting any
+string including a demotion (enum now: null / light_async /
+demoted_no_claim, demoted keeps claim off), unanchored dates and
+duplicate cycle index, moderation authority unmodeled (moderator role
+only; actions a closed keep/hide/remove set), overstated null-content
+rule (restated; config-seam blockers hold the claim), zero labor
+rates fake-passing the cost gate (rates null-or-positive), and
+non-boolean `lapsed` granting paid access (fails safe to free).
+Perfect is not claimed — a separate re-checker audits the fix pass.
 
 ## Not in scope / still owed
 

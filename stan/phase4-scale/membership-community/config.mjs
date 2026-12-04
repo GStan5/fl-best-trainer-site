@@ -33,7 +33,6 @@ import {
   isPlainObject,
   isNonEmptyString,
   isPosInt,
-  isNonNegativeInt,
   snapshotPlain,
   deepFreeze,
   unknownKeys,
@@ -114,9 +113,13 @@ export const MEMBERSHIP_COMMUNITY_CONFIG = {
     },
   },
   community: {
-    // OPEN: launch scope (light async + challenges vs demoted claim)
-    // is proposed, not decided. null = undecided.
+    // OPEN: launch scope is proposed, not decided. null = undecided;
+    // "light_async" = light async community claim on;
+    // "demoted_no_claim" = scope decided against the claim, claim off.
     launchScope: null,
+    // Moderation is a role, not any member: only this role id (which
+    // must be a configured production role) may moderate.
+    moderatorRoleId: "moderator",
     rulesCopyId: null,
     promptContentIds: null,
     // OPEN: no moderation SLA is decided. null = no promise made.
@@ -142,8 +145,10 @@ const LABOR_KEYS = [
 function nullOrPositive(v) {
   return v === null || (typeof v === "number" && Number.isFinite(v) && v > 0);
 }
-function nullOrNonNegativeInt(v) {
-  return v === null || isNonNegativeInt(v);
+function nullOrPositiveInt(v) {
+  // Zero is not unknown and not honest: named-but-zero labor would
+  // fake-pass the cost gate, so rates must be null or positive.
+  return v === null || isPosInt(v);
 }
 function nullOrId(v) {
   return v === null || isNonEmptyString(v);
@@ -255,8 +260,8 @@ export function validateMembershipCommunityConfig(config) {
       }
       for (const f of ["writerCostPerHourCents", "moderatorCostPerHourCents",
         "platformCostPerCycleCents", "memberCount"]) {
-        if (!nullOrNonNegativeInt(production.labor[f])) {
-          errors.push(`production.labor.${f} must be null (unknown) or a non-negative safe integer`);
+        if (!nullOrPositiveInt(production.labor[f])) {
+          errors.push(`production.labor.${f} must be null (unknown) or a positive safe integer`);
         }
       }
     }
@@ -278,11 +283,20 @@ export function validateMembershipCommunityConfig(config) {
     errors.push("community must be an object");
   } else {
     errors.push(...unknownKeys(community,
-      ["launchScope", "rulesCopyId", "promptContentIds", "moderationSlaDays",
+      ["launchScope", "moderatorRoleId", "rulesCopyId", "promptContentIds", "moderationSlaDays",
         "publicRepostConsentRequired", "oneToOnePromise", "reportReasons", "moderationActions"],
       "community"));
-    if (!nullOrId(community.launchScope)) {
-      errors.push("community.launchScope must be null (open) or a scope id");
+    if (community.launchScope !== null
+      && community.launchScope !== "light_async"
+      && community.launchScope !== "demoted_no_claim") {
+      errors.push("community.launchScope must be null (open), light_async, or demoted_no_claim");
+    }
+    if (!isNonEmptyString(community.moderatorRoleId)) {
+      errors.push("community.moderatorRoleId must be a non-empty string");
+    } else if (isPlainObject(config.production)
+      && Array.isArray(config.production.roles)
+      && !config.production.roles.includes(community.moderatorRoleId)) {
+      errors.push("community.moderatorRoleId must be a configured production role");
     }
     if (!nullOrId(community.rulesCopyId)) {
       errors.push("community.rulesCopyId must be null (seam) or an id");
@@ -302,8 +316,9 @@ export function validateMembershipCommunityConfig(config) {
     if (!uniqueStringList(community.reportReasons)) {
       errors.push("community.reportReasons must be a non-empty list of unique strings");
     }
-    if (!uniqueStringList(community.moderationActions)) {
-      errors.push("community.moderationActions must be a non-empty list of unique strings");
+    if (!uniqueStringList(community.moderationActions)
+      || community.moderationActions.some((a) => !["keep", "hide", "remove"].includes(a))) {
+      errors.push("community.moderationActions must be a unique subset of keep/hide/remove");
     }
   }
   return errors;

@@ -99,6 +99,12 @@ export function createMembershipProduction(rawConfig) {
         reason: "cycle-already-planned", cycleId: event.cycleId,
       });
     }
+    if ([...cycles.values()].some((c) => c.cycleIndex === event.cycleIndex)) {
+      return record(event, {
+        eventId: event.eventId, status: "rejected", duplicate: false,
+        reason: "cycle-index-already-planned", cycleId: event.cycleId,
+      });
+    }
 
     const weeks = config.cycle.weeksPerCycle;
     const endDate = addDays(event.startDate, weeks * 7 - 1);
@@ -149,6 +155,7 @@ export function createMembershipProduction(rawConfig) {
       cycleIndex: event.cycleIndex,
       profileId: config.profileId,
       startDate: event.startDate,
+      plannedDate: event.date,
       endDate,
       focusId: focus ? focus.id : null,
       focusSeam,
@@ -206,9 +213,14 @@ export function createMembershipProduction(rawConfig) {
         reason: `cannot-submit-from-${item.status}`, itemId: item.itemId,
       });
     }
-    if (event.date > item.dueDate && item.kind === "letter") {
-      // Late submission is allowed but reported late; never backdated.
+    const cycle = cycles.get(item.cycleId);
+    if (cycle && event.date < cycle.plannedDate) {
+      return record(event, {
+        eventId: event.eventId, status: "rejected", duplicate: false,
+        reason: "submit-before-cycle-planned", itemId: item.itemId,
+      });
     }
+    // Late submission is allowed but reported late; never backdated.
     item.contentId = contentId;
     item.authorRole = event.authorRole;
     item.checkerRole = null;
@@ -285,6 +297,12 @@ export function createMembershipProduction(rawConfig) {
       return record(event, {
         eventId: event.eventId, status: "rejected", duplicate: false,
         reason: `cannot-schedule-from-${item.status}`, itemId: item.itemId,
+      });
+    }
+    if (event.scheduledDate < event.date) {
+      return record(event, {
+        eventId: event.eventId, status: "rejected", duplicate: false,
+        reason: "schedule-in-the-past", itemId: item.itemId,
       });
     }
     if (event.scheduledDate < item.checkedDate) {
@@ -376,7 +394,26 @@ export function createMembershipProduction(rawConfig) {
     if (!cycle) return { cycleId, status: "unknown-cycle", claimAllowed: false };
     const cycleItems = cycle.itemIds.map((id) => items.get(id));
     const blockers = [];
+    const seamByKind = {
+      program: config.delivery.contentSeams.programVersionId,
+      letter: config.delivery.contentSeams.letterCopyId,
+      numbers: config.delivery.contentSeams.numbersReportId,
+      community: config.community.promptContentIds,
+      form_library: config.delivery.contentSeams.formLibraryId,
+    };
     for (const item of cycleItems) {
+      // A caller-supplied content id proves pipeline mechanics; it does
+      // not name the config seam. The claim stays off until the seam
+      // itself is named in config.
+      if (item.kind in seamByKind && !seamByKind[item.kind]) {
+        blockers.push(`${item.itemId}:config-content-seam-null`);
+      }
+      if (item.kind === "focus") {
+        const focusCfg = config.cycle.focusRotation.find((f) => f.id === item.focusId);
+        if (!focusCfg || !focusCfg.contentId) {
+          blockers.push(`${item.itemId}:config-content-seam-null`);
+        }
+      }
       if (item.status === "blocked-content-seam") blockers.push(`${item.itemId}:content-seam-null`);
       if (item.focusSeam) blockers.push(`${item.itemId}:${item.focusSeam}`);
       if (item.kind === "focus" && !item.focusTestId) {
@@ -384,6 +421,9 @@ export function createMembershipProduction(rawConfig) {
       }
     }
     if (config.community.launchScope === null) blockers.push("community:launch-scope-open");
+    if (config.community.launchScope === "demoted_no_claim") {
+      blockers.push("community:launch-scope-demoted");
+    }
     if (config.community.rulesCopyId === null) blockers.push("community:rules-seam-null");
     const cost = costReport();
     if (cost.fitsFoundingEarner === null) blockers.push("cost:labor-seams-unknown");

@@ -21,7 +21,7 @@ function fixtureConfig() {
   cfg.cycle.focusRotation = cfg.cycle.focusRotation.map((f) => ({
     ...f, contentId: `fixture-focus-${f.id}`, testId: `fixture-test-${f.id}`,
   }));
-  cfg.community.launchScope = "fixture-light-async";
+  cfg.community.launchScope = "light_async";
   cfg.community.rulesCopyId = "fixture-rules";
   cfg.community.promptContentIds = ["fixture-prompt-1"];
   cfg.production.labor = {
@@ -114,7 +114,7 @@ test("real config plan blocks every content item and the delivery claim", () => 
   assert.ok(readiness.blockers.includes("cost:labor-seams-unknown"));
 });
 
-test("null content seam cannot be submitted or published", () => {
+test("no content id, no submit or publish; claim gate holds on null seams", () => {
   const production = createMembershipProduction(MEMBERSHIP_COMMUNITY_CONFIG);
   production.planCycle({
     eventId: "p1", cycleId: "c1", cycleIndex: 1,
@@ -201,10 +201,10 @@ test("dates never backdate: check/schedule/publish ordering enforced", () => {
   }).reason, "check-before-submit");
   production.checkItem({
     eventId: "chk-1", itemId, checkerRole: "checker",
-    approved: true, date: "2027-01-06",
+    approved: true, date: "2027-01-07",
   });
   assert.equal(production.scheduleItem({
-    eventId: "sch-early", itemId, scheduledDate: "2027-01-05", date: "2027-01-06",
+    eventId: "sch-early", itemId, scheduledDate: "2027-01-06", date: "2027-01-06",
   }).reason, "schedule-before-check");
   production.scheduleItem({
     eventId: "sch-1", itemId, scheduledDate: "2027-01-10", date: "2027-01-06",
@@ -308,9 +308,9 @@ test("join/post/report/moderate with moderator != author", () => {
   assert.equal(community.moderate({
     eventId: "mod-self", postId: "post-1", moderatorId: "m-free",
     action: "keep", date: "2027-01-06",
-  }).reason, "moderator-must-not-be-author");
+  }).reason, "not-the-moderator-role");
   const moderated = community.moderate({
-    eventId: "mod-1", postId: "post-1", moderatorId: "moderator-role",
+    eventId: "mod-1", postId: "post-1", moderatorId: "moderator",
     action: "hide", date: "2027-01-06",
   });
   assert.equal(moderated.postStatus, "hidden");
@@ -416,4 +416,146 @@ test("contrast palette pairs meet 4.5:1", () => {
   assert.ok(ratio("#33415C", "#FFFFFF") >= 4.5);
   assert.ok(ratio("#7A4A00", "#FFF4E0") >= 4.5);
   assert.ok(ratio("#0A1A3F", "#F59E0B") >= 4.5);
+});
+
+test("checker P2-1: consent key cannot collide across colon ids", () => {
+  const community = createCommunity(fixtureConfig());
+  community.join({ eventId: "j1", memberId: "c", tier: "free", date: "2027-01-04" });
+  community.join({ eventId: "j2", memberId: "b:c", tier: "free", date: "2027-01-04" });
+  community.post({
+    eventId: "post-1", postId: "a:b", memberId: "c",
+    body: "Fixture.", date: "2027-01-05",
+  });
+  community.post({
+    eventId: "post-2", postId: "a", memberId: "b:c",
+    body: "Fixture.", date: "2027-01-05",
+  });
+  community.setRepostConsent({
+    eventId: "consent-1", postId: "a:b", memberId: "c",
+    consent: true, date: "2027-01-05",
+  });
+  assert.equal(community.publicRepostCheck("a:b").allowed, true);
+  assert.equal(community.publicRepostCheck("a").allowed, false);
+  community.setRepostConsent({
+    eventId: "consent-2", postId: "a", memberId: "b:c",
+    consent: false, date: "2027-01-06",
+  });
+  assert.equal(community.publicRepostCheck("a:b").allowed, true);
+});
+
+test("checker P2-2: demoted launch scope keeps the claim off", () => {
+  const cfg = fixtureConfig();
+  cfg.community.launchScope = "demoted_no_claim";
+  const readiness = createCommunity(cfg).readiness();
+  assert.equal(readiness.claimAllowed, false);
+  assert.ok(readiness.blockers.includes("launch-scope-demoted"));
+  const production = createMembershipProduction(cfg);
+  production.planCycle({
+    eventId: "p1", cycleId: "c1", cycleIndex: 1,
+    startDate: "2027-01-04", date: "2027-01-04",
+  });
+  assert.equal(production.readiness("c1", "2027-01-04").claimAllowed, false);
+  const bad = fixtureConfig();
+  bad.community.launchScope = "full-live-with-1to1-calls";
+  assert.ok(validateMembershipCommunityConfig(bad).length > 0);
+});
+
+test("checker P3-1: dates anchor to plan/join/post; duplicate cycle index rejected", () => {
+  const production = plannedFixture();
+  assert.equal(production.planCycle({
+    eventId: "p-dup-index", cycleId: "c1-again", cycleIndex: 1,
+    startDate: "2027-02-01", date: "2027-02-01",
+  }).reason, "cycle-index-already-planned");
+  assert.equal(production.submitItem({
+    eventId: "s-backdated", itemId: "c1:letter:1", authorRole: "writer",
+    contentId: "fixture-letter-1", date: "2020-01-01",
+  }).reason, "submit-before-cycle-planned");
+  production.submitItem({
+    eventId: "s1", itemId: "c1:letter:1", authorRole: "writer",
+    contentId: "fixture-letter-1", date: "2027-01-04",
+  });
+  production.checkItem({
+    eventId: "chk-1", itemId: "c1:letter:1", checkerRole: "checker",
+    approved: true, date: "2027-01-05",
+  });
+  assert.equal(production.scheduleItem({
+    eventId: "sch-past", itemId: "c1:letter:1",
+    scheduledDate: "2020-01-03", date: "2027-01-05",
+  }).reason, "schedule-in-the-past");
+
+  const community = createCommunity(fixtureConfig());
+  community.join({ eventId: "j1", memberId: "m1", tier: "free", date: "2027-01-10" });
+  assert.equal(community.post({
+    eventId: "post-early", postId: "post-1", memberId: "m1",
+    body: "Fixture.", date: "2027-01-05",
+  }).reason, "post-before-join");
+  community.post({
+    eventId: "post-1", postId: "post-1", memberId: "m1",
+    body: "Fixture.", date: "2027-01-11",
+  });
+  assert.equal(community.moderate({
+    eventId: "mod-early", postId: "post-1", moderatorId: "moderator",
+    action: "remove", date: "2027-01-05",
+  }).reason, "moderate-before-post");
+});
+
+test("checker P3-2: only the moderator role moderates; actions are a closed set", () => {
+  const community = createCommunity(fixtureConfig());
+  community.join({ eventId: "j1", memberId: "moderator", tier: "free", date: "2027-01-04" });
+  community.post({
+    eventId: "post-1", postId: "post-1", memberId: "moderator",
+    body: "Fixture.", date: "2027-01-05",
+  });
+  assert.equal(community.moderate({
+    eventId: "mod-self", postId: "post-1", moderatorId: "moderator",
+    action: "keep", date: "2027-01-06",
+  }).reason, "moderator-must-not-be-author");
+  const bad = fixtureConfig();
+  bad.community.moderationActions = ["keep", "hide", "delete"];
+  assert.ok(validateMembershipCommunityConfig(bad).length > 0);
+});
+
+test("checker P3-3: invented content id never names the config seam or the claim", () => {
+  const production = createMembershipProduction(MEMBERSHIP_COMMUNITY_CONFIG);
+  production.planCycle({
+    eventId: "p1", cycleId: "c1", cycleIndex: 1,
+    startDate: "2027-01-04", date: "2027-01-04",
+  });
+  production.submitItem({
+    eventId: "s1", itemId: "c1:letter:1", authorRole: "writer",
+    contentId: "invented-not-in-config", date: "2027-01-04",
+  });
+  production.checkItem({
+    eventId: "chk-1", itemId: "c1:letter:1", checkerRole: "checker",
+    approved: true, date: "2027-01-04",
+  });
+  production.scheduleItem({
+    eventId: "sch-1", itemId: "c1:letter:1",
+    scheduledDate: "2027-01-04", date: "2027-01-04",
+  });
+  const published = production.publishItem({
+    eventId: "pub-1", itemId: "c1:letter:1", date: "2027-01-04",
+  });
+  assert.equal(published.status, "published_preview");
+  const readiness = production.readiness("c1", "2027-01-04");
+  assert.equal(readiness.claimAllowed, false);
+  assert.ok(readiness.blockers.includes("c1:letter:1:config-content-seam-null"));
+});
+
+test("checker P3-4: zero labor rates cannot fake-pass the cost gate", () => {
+  const cfg = fixtureConfig();
+  cfg.production.labor.writerCostPerHourCents = 0;
+  assert.ok(validateMembershipCommunityConfig(cfg).length > 0);
+  const cfg2 = fixtureConfig();
+  cfg2.production.labor.memberCount = 0;
+  assert.ok(validateMembershipCommunityConfig(cfg2).length > 0);
+});
+
+test("checker P3-5: non-boolean lapsed flag fails safe to free", () => {
+  const community = createCommunity(MEMBERSHIP_COMMUNITY_CONFIG);
+  for (const lapsed of ["yes", 1, {}, null]) {
+    const ent = community.entitlement({ tier: "top", membershipActive: true, lapsed });
+    assert.equal(ent.effectiveTier, "free");
+    assert.equal(ent.entitlements.program, false);
+  }
 });
