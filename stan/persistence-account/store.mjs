@@ -132,7 +132,8 @@ export function createStore({ profileId } = {}) {
   return {
     profileId,
 
-    appendEvent({ accountId, eventId, type, atIso, payload = {}, expectedVersion } = {}) {
+    appendEvent(input = {}) {
+      const { accountId, eventId, type, atIso, payload = {}, expectedVersion } = input ?? {};
       if (typeof accountId !== "string" || !accountId) fail("invalid_account", "accountId required");
       if (typeof eventId !== "string" || !eventId) fail("invalid_event", "eventId required");
       if (!PERSISTENCE_CONFIG.eventTypes.includes(type)) fail("unknown_event_type", type);
