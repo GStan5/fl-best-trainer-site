@@ -63,4 +63,9 @@ export const JOURNEY_CONFIG = Object.freeze({
   // gated open, so this is a synthetic fixture input only, never shown
   // as a price claim (seam: starter-shape-open).
   trialStarterFixtureMinor: 3700,
+  // Decided program parameters, in config not orchestrator literals.
+  moneyPolicy: Object.freeze({
+    cycleWeeks: 4, tenureQualifyingWeeks: 12, tenureFreeWeeks: 4,
+    guaranteeCompleteWeeks: 12,
+  }),
 });

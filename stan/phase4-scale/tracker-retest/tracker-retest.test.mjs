@@ -621,7 +621,7 @@ test("inputs are never mutated", () => {
   assert.equal(JSON.stringify(state), snapshot);
 });
 
-// --- checker-pass regressions (Derived owner-lens owner lens + adversarial probes) ---
+// --- checker-pass regressions (Derived owner-lens + adversarial probes) ---
 
 test("checker: baseline after logged training is rejected", () => {
   let state = fresh();

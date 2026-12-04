@@ -117,11 +117,20 @@ export function runJourney(config = JOURNEY_CONFIG) {
     checkoutRequestId: "j-req-membership", profileId: config.profileId,
     itemId: "membership-top", resolver: resolverInput(topCycle.priceMinor) });
   const memPay = payWebhook(checkout, config, "j-evt-membership", mem.session, "sim-sub-1");
+  const ownershipAccess = checkout.canAccess({ kind: "owned_item", itemId: "flagship-package" });
+  const membershipAccess = checkout.canAccess({ kind: "membership" });
   stage(timeline, "checkout", "Paid; ownership + membership granted by webhook", {
     packageDueMinor: packageDue, accessBefore,
     packagePayment: pkgPay, membershipPayment: memPay,
-    ownership: checkout.canAccess({ kind: "owned_item", itemId: "flagship-package" }),
-    membership: checkout.canAccess({ kind: "membership" }) });
+    ownership: ownershipAccess, membership: membershipAccess });
+  // Downstream paid stages consume webhook access; without it the
+  // journey stops here instead of running paid stages on literals.
+  if (!ownershipAccess.allowed || !membershipAccess.allowed) {
+    seams.push({ id: "paid-access", gateReason: "webhook-access-not-granted" });
+    return Object.freeze({ previewOnly: true, live: false, synthetic: true,
+      timeline: Object.freeze(timeline), branch: Object.freeze([]),
+      seams: Object.freeze(seams) });
+  }
 
   // Purchase facts flow back into email + referral (buyer, not a pitch).
   email.upsertPerson({ eventId: "j-person-bought", person: {
@@ -140,7 +149,7 @@ export function runJourney(config = JOURNEY_CONFIG) {
     equipment: ["bands"], level: "starting", days: [0, 2, 4], durationMin: 30,
     cycle: { cycleId: "sim-c1", opensIso: config.startDateIso,
              closesIso: addDaysIso(config.startDateIso, 27) },
-    entitlement: { ownsFlagship: true, membership: true } });
+    entitlement: { ownsFlagship: ownershipAccess.allowed, membership: membershipAccess.allowed } });
   const paid = onboarding.paidSession({
     inputs: free.inputs, feedbackChoice: null,
     history: [{ slotId: "slot-a", dateIso: config.startDateIso,
@@ -155,7 +164,7 @@ export function runJourney(config = JOURNEY_CONFIG) {
   // the money spine; nothing is caller-asserted twice.
   const tracker = createTrackerSimulation({
     memberId: config.mainPersonId, startDateIso: config.startDateIso,
-    resolver: () => ({ guaranteeEligible: true, tenureEligible: true,
+    resolver: () => ({ guaranteeEligible: membershipAccess.allowed, tenureEligible: membershipAccess.allowed,
                        guaranteePriceCents: topCycle.priceMinor }) });
   tracker.recordBaseline({ eventId: "j-baseline", recordedOn: config.startDateIso,
     values: { ...config.baselineScores } });
@@ -184,20 +193,32 @@ export function runJourney(config = JOURNEY_CONFIG) {
   // 7. Money spine consumes tracker facts + resolver price: tenure
   // shifts billing, guarantee pays credit (never cash), both pay.
   const money = createProductFlowSimulation({
-    cyclePriceMinor: topCycle.priceMinor, cycleWeeks: 4,
-    tenure: { qualifyingWeeks: 12, freeWeeks: 4 },
-    guarantee: { completeWeeksRequired: 12, creditMinor: topCycle.priceMinor },
+    cyclePriceMinor: topCycle.priceMinor, cycleWeeks: config.moneyPolicy.cycleWeeks,
+    tenure: { qualifyingWeeks: config.moneyPolicy.tenureQualifyingWeeks,
+              freeWeeks: config.moneyPolicy.tenureFreeWeeks },
+    guarantee: { completeWeeksRequired: config.moneyPolicy.guaranteeCompleteWeeks,
+                 creditMinor: topCycle.priceMinor },
     nextChargeDateIso: config.startDateIso });
   money.startMembership({ eventId: "j-money-start" });
+  // Cycles bill on schedule while the 12 weeks are being earned;
+  // tenure/guarantee facts land only after the retest date.
+  const interimBills = [money.billNextCycle({ eventId: "j-money-bill-1" }),
+                        money.billNextCycle({ eventId: "j-money-bill-2" })];
   const tenure = money.recordCompleteWeeks({
     eventId: "j-money-weeks", completeWeeks: derived.completeWeeks });
+  // Claim mechanics are open_not_decided in the tracker slice; this
+  // claim is a labelled fixture event proving credit wiring only.
+  seams.push({ id: "claim-mechanics", gateReason: "open_not_decided" });
   const guarantee = money.claimGuarantee({
     eventId: "j-money-claim", creditId: "j-guarantee-credit",
     claimWindowId: "j-window-1", completeWeeks: derived.completeWeeks,
     improved: derived.guarantee.nothingImproved === false });
   const bill = money.billNextCycle({ eventId: "j-money-bill" });
   stage(timeline, "money", "Free weeks earned; guarantee credit applied", {
-    tenure, guarantee, bill, snapshot: money.snapshot() });
+    interimBills, tenure,
+    guarantee: { ...guarantee, claimMechanicsFixture: true,
+                 claimMechanics: derived.guarantee.claimMechanics },
+    bill, snapshot: money.snapshot() });
 
   // 8. Side-plan match (synthetic catalog fixture) + completion credit.
   const side = createSidePlanSimulation({
@@ -274,7 +295,10 @@ export function runJourney(config = JOURNEY_CONFIG) {
   for (const s of trial.sessions()) trial.workoutDone({ sessionId: s.sessionId, dateIso: s.dateIso });
   const panel = trial.panel(addDaysIso(config.startDateIso, 13));
   trial.expire(addDaysIso(config.startDateIso, 28));
-  const choice = trial.choiceScreen(addDaysIso(config.startDateIso, 28));
+  const rawChoice = trial.choiceScreen(addDaysIso(config.startDateIso, 28));
+  const choice = { ...rawChoice, screen: { ...rawChoice.screen,
+    options: rawChoice.screen.options.map((o) => o.id === "starter"
+      ? { ...o, syntheticFixture: true, gateReason: "starter-shape-open" } : o) } };
   const completerOffer = offers.resolveFor({ trialCompleted: true });
   winback.runJourney([{ type: "reason_tap", eventId: "j-winback-tap",
     personId: config.branchPersonId, segment: "price",

@@ -101,3 +101,24 @@ test("palette contrast >= 4.5:1 for text pairs", () => {
     assert.ok(ratio >= 4.5, `${fg} on ${bg}: ${ratio}`);
   }
 });
+
+import { readFileSync } from "node:fs";
+test("checker regressions: chronological money, claim seam, starter flag, preview sync", () => {
+  const m = stage("money");
+  // Interim cycles bill before the 12 weeks/retest facts land.
+  assert.deepEqual(m.interimBills.map((b) => b.receipt.chargedForDateIso),
+    ["2026-10-05", "2026-11-02"]);
+  assert.ok(m.interimBills.every((b) => b.receipt.netDueMinor > 0));
+  assert.equal(m.tenure.receipt.nextChargeDateBeforeIso, "2026-11-30");
+  assert.equal(m.bill.receipt.chargedForDateIso, "2026-12-28");
+  assert.equal(m.guarantee.claimMechanicsFixture, true);
+  assert.equal(m.guarantee.claimMechanics, "open_not_decided");
+  assert.ok(result.seams.some((s) => s.id === "claim-mechanics"));
+  const starter = result.branch[0].receipt.choice.screen.options
+    .find((o) => o.id === "starter");
+  assert.equal(starter.syntheticFixture, true);
+  assert.equal(starter.gateReason, "starter-shape-open");
+  const html = readFileSync(new URL("./preview/index.html", import.meta.url), "utf8");
+  for (const s of journeyView(result).stages) assert.ok(html.includes(s.label), s.label);
+  for (const s of result.seams) assert.ok(html.includes(s.id), s.id);
+});

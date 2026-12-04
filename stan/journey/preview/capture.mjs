@@ -48,7 +48,7 @@ for (const [w, h] of sizes) {
   for (const screen of screens) {
     await send("Page.navigate", { url: `file://${join(dir, "index.html")}?screen=${screen}` });
     await sleep(600);
-    const { data } = await send("Page.captureScreenshot", { format: "png" });
+    const { data } = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
     writeFileSync(join(out, `${screen}-${w}.png`), Buffer.from(data, "base64"));
     console.log(`captured ${screen}-${w}.png`);
   }

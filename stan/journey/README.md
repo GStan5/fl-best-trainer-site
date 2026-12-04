@@ -21,11 +21,15 @@ Your Plan → expiry → completer price gated → segmented winback
 
 Open decisions stay gated/null in their owning slice and are reported
 as seams: starter shape, founder eligibility, trial completer price,
-referral reward, deliverability, content/copy (later phase). Synthetic
+referral reward, deliverability, claim mechanics (the guarantee claim
+is a labelled fixture event proving credit wiring only), content/copy
+(later phase). Synthetic
 fixtures (person, scores, catalog, template, trial starter amount) are
 labelled in `config.mjs`; nothing is customer data, proof, or a price
 claim. No sends, charges, persistence, database, network, or live site.
 
 Tests: `node --test stan/journey/journey.test.mjs` (10/10 at build).
-Visual: `preview/index.html`, captures at 390/768/1280/1920 via
-`preview/capture.mjs` (3 screens × 4 sizes), pixel-inspected.
+Visual: `preview/index.html` generated from the view-model + receipts
+by `preview/generate.mjs` (no hand-mirrored copy); full-page captures
+at 390/768/1280/1920 via `preview/capture.mjs` (3 screens × 4 sizes),
+pixel-inspected.
