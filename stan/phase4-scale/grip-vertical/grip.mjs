@@ -8,6 +8,8 @@
 //   too light: re-baseline heavier the next day, clock not started.
 // - Trial load must land in the catalog band; adjustments are capped,
 //   then baseline moves to the next day rather than starting fatigued.
+//   The engine counts adjustment attempts itself, per calendar day, in
+//   state; a caller-supplied adjustmentsUsed is never trusted.
 // - Void attempts are narrow: a setup-slip drop inside the void window,
 //   one redo, reason logged. Any other stop is the result.
 // - Frequency locks at baseline. A counted week is a 7-day block from
@@ -16,9 +18,19 @@
 // - Finish: the configured counted weeks inside the configured calendar
 //   window (missed blocks allowed), extended day-for-day by one pause
 //   up to the configured maximum. Sessions during a pause do not count.
-//   Finish date is the last day of the block completing the count.
+//   Finish date is the last day of the block completing the count. The
+//   deadline is inclusive: baseline is day 1 of the window, so the last
+//   permissible day is baseline + window days - 1 + pause days. (The
+//   catalog prose "Day 1 + 70 days" is ambiguous against this; see the
+//   README — prose correction/confirmation is owed, terms unchanged.)
+//   A pause must be declared inside the window, overlap the window,
+//   start no earlier than its declaration (minus configured grace),
+//   and not be declared after it ends: no future pause extending the
+//   deadline from outside the window, no retroactive resurrection.
 // - Retest opens on the finish date, at least the configured hours
-//   after the last counted session, and closes after the configured
+//   after the last counted session (catalog basis; later routine
+//   sessions do not restart the gap, though training the same day
+//   still invalidates), and closes after the configured
 //   deadline days; one self-declared symptom extension. Comparison is
 //   the tracker-retest slice's any-one-variable rule: nothing-improved
 //   only when every variable was measured and none improved.
@@ -30,7 +42,21 @@
 //
 // Idempotency: every well-formed event is consumed once by eventId;
 // replays (even mutated) return the original receipt. Malformed events
-// throw and consume nothing.
+// throw and consume nothing. One exception, by design: ordering-
+// artifact rejections (a session/pause before any baseline, a retest
+// or claim before its prerequisite exists) do NOT consume the eventId
+// and do not mutate state, so replaying the same event after the
+// prerequisite lands processes it fresh instead of being lost forever.
+//
+// As-of semantics: evaluateGrip(state, config, asOfDate) uses only
+// facts dated on or before asOfDate — future-dated sessions never
+// count early, and a baseline/pause/retest/claim dated after asOfDate
+// does not exist yet in that evaluation (progress, finish, awards).
+//
+// Timestamps: an event atIso, when supplied, must carry the same
+// calendar date as the event date; an inconsistent atIso is malformed
+// (throws, consumes nothing), so the 48-hour rule cannot be bypassed
+// by pairing an early date with a late timestamp.
 
 import { requireValidGripConfig } from "./config.mjs";
 import { addDaysIso, diffDaysIso, requireIsoDate } from "../tracker-retest/tracker.mjs";
@@ -44,6 +70,22 @@ function requireId(value, field) {
     throw new TypeError(`${field} must be a non-empty string`);
   }
   return value;
+}
+
+// An atIso timestamp must agree with its event's calendar date (the
+// date as written in the timestamp). Inconsistent or unparseable
+// timestamps are malformed: they throw and consume no eventId.
+function requireConsistentAtIso(atIso, date) {
+  if (atIso === undefined || atIso === null) return null;
+  if (typeof atIso !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(atIso) ||
+      !Number.isFinite(Date.parse(atIso))) {
+    throw new TypeError("atIso must be an ISO timestamp");
+  }
+  if (atIso.slice(0, 10) !== date) {
+    throw new TypeError("atIso calendar date must equal the event date");
+  }
+  return atIso;
 }
 
 export function createGripState({ memberId, planId, memberTier, pricePaidMinor, ownershipSource }) {
@@ -63,6 +105,9 @@ export function createGripState({ memberId, planId, memberTier, pricePaidMinor, 
     ownershipSource: ownershipSource ?? null,
     baseline: null,
     baselineAttempts: [],
+    // Engine-counted trial load-adjustment attempts, by calendar date.
+    // Never taken from a caller's self-report.
+    trialAdjustmentsByDate: {},
     sessions: [],
     pause: null,
     retest: null,
@@ -138,22 +183,25 @@ function validateLoad(config, load) {
 
 // ---------- derived evaluation ----------
 
-function pauseDays(state) {
-  if (!state.pause) return 0;
-  return diffDaysIso(state.pause.startDate, state.pause.endDate) + 1;
+function pauseDays(pause) {
+  if (!pause) return 0;
+  return diffDaysIso(pause.startDate, pause.endDate) + 1;
 }
 
-function windowDeadline(config, state) {
+function windowDeadline(config, state, pause = state.pause) {
   if (!state.baseline) return null;
-  const totalDays = config.maxCalendarWeeks * config.weekDays + pauseDays(state);
+  const totalDays = config.maxCalendarWeeks * config.weekDays + pauseDays(pause);
+  // Inclusive: baseline is day 1, so the last permissible day is
+  // baseline + totalDays - 1.
   return addDaysIso(state.baseline.date, totalDays - 1);
 }
 
-function classifySession(config, state, session, deadline) {
+function classifySession(config, state, session, deadline, pause = state.pause, asOfDate = null) {
+  if (asOfDate !== null && session.date > asOfDate) return "excluded-after-as-of-date";
   if (session.boundarySymptoms) return "excluded-boundary-symptoms";
   if (!session.fullyLogged) return "excluded-not-fully-logged";
   if (session.date <= state.baseline.date) return "excluded-baseline-day-or-earlier";
-  if (state.pause && session.date >= state.pause.startDate && session.date <= state.pause.endDate) {
+  if (pause && session.date >= pause.startDate && session.date <= pause.endDate) {
     return "excluded-during-pause";
   }
   if (deadline && session.date > deadline) return "excluded-after-window";
@@ -167,8 +215,11 @@ export function evaluateGrip(state, config, asOfDate) {
     planId: state.planId,
     memberId: state.memberId,
     asOfDate,
-    baselineDate: state.baseline?.date ?? null,
-    frequencyPerWeek: state.baseline?.frequencyPerWeek ?? null,
+    // As-of: a baseline dated after asOfDate does not exist yet here.
+    baselineDate: state.baseline && state.baseline.date <= asOfDate
+      ? state.baseline.date : null,
+    frequencyPerWeek: state.baseline && state.baseline.date <= asOfDate
+      ? state.baseline.frequencyPerWeek : null,
     countedWeeks: 0,
     countedWeeksRequired: config.countedWeeks,
     blocks: [],
@@ -185,9 +236,17 @@ export function evaluateGrip(state, config, asOfDate) {
     claimWindow: null,
     awards: awardIntents(state, config, null, null),
   };
-  if (!state.baseline) return { ...base, status: "no-baseline" };
+  if (!state.baseline || state.baseline.date > asOfDate) {
+    return { ...base, status: "no-baseline" };
+  }
+  // Facts dated after asOfDate do not exist yet in this evaluation.
+  const pause = state.pause && state.pause.declaredOn <= asOfDate ? state.pause : null;
+  const retest = state.retest && state.retest.date <= asOfDate ? state.retest : null;
+  const claim = state.claim && state.claim.date <= asOfDate ? state.claim : null;
+  const retestExtension = state.retestExtension &&
+    state.retestExtension.declaredOn <= asOfDate ? state.retestExtension : null;
 
-  const deadline = windowDeadline(config, state);
+  const deadline = windowDeadline(config, state, pause);
   const totalDays = diffDaysIso(state.baseline.date, deadline) + 1;
   const blockCount = Math.ceil(totalDays / config.weekDays);
   const blocks = [];
@@ -204,7 +263,7 @@ export function evaluateGrip(state, config, asOfDate) {
     const classified = inBlock.map((s) => ({
       sessionId: s.sessionId,
       date: s.date,
-      classification: classifySession(config, state, s, deadline),
+      classification: classifySession(config, state, s, deadline, pause, asOfDate),
     }));
     const countedDays = [...new Set(
       classified.filter((c) => c.classification === "counted-candidate").map((c) => c.date),
@@ -215,10 +274,13 @@ export function evaluateGrip(state, config, asOfDate) {
     if (counted && finishDate === null) {
       countedWeeks += 1;
       for (const c of classified) {
-        if (c.classification === "counted-candidate" &&
-            (lastCounted === null || c.date > lastCounted.date)) {
-          const session = state.sessions.find((s) => s.sessionId === c.sessionId);
-          lastCounted = { date: c.date, atIso: session.atIso ?? null };
+        if (c.classification !== "counted-candidate") continue;
+        const session = state.sessions.find((s) => s.sessionId === c.sessionId);
+        const atIso = session.atIso ?? null;
+        if (lastCounted === null || c.date > lastCounted.date ||
+            (c.date === lastCounted.date && atIso !== null &&
+             (lastCounted.atIso === null || atIso > lastCounted.atIso))) {
+          lastCounted = { date: c.date, atIso };
         }
       }
       if (countedWeeks === config.countedWeeks) {
@@ -256,7 +318,11 @@ export function evaluateGrip(state, config, asOfDate) {
           status: asOfDate > restEnd ? "after-finish" : asOfDate >= restStart ? "in-progress" : "future",
           sessions: state.sessions
             .filter((s) => s.date >= restStart && s.date <= restEnd)
-            .map((s) => ({ sessionId: s.sessionId, date: s.date, classification: "routine-after-finish" })),
+            .map((s) => ({
+              sessionId: s.sessionId, date: s.date,
+              classification: s.date > asOfDate
+                ? "excluded-after-as-of-date" : "routine-after-finish",
+            })),
         });
       }
       break;
@@ -265,19 +331,20 @@ export function evaluateGrip(state, config, asOfDate) {
 
   const missedBlocks = blocks.filter((b) => b.status === "missed").length;
   const windowExpired = finishDate === null && !finishPending && asOfDate > deadline;
-  const comparison = compareGripRetest(state, config);
+  const comparison = compareGripRetest({ ...state, retest }, config);
   const retestWindow = finishDate === null ? null : {
     opensDate: finishDate,
     closesDate: addDaysIso(
       finishDate,
-      config.retestDeadlineDays + (state.retestExtension ? config.retestExtensionDays : 0),
+      config.retestDeadlineDays + (retestExtension ? config.retestExtensionDays : 0),
     ),
-    extensionUsed: state.retestExtension !== null,
+    extensionUsed: retestExtension !== null,
     minHoursAfterLastCountedSession: config.retestMinHoursAfterLastSession,
+    gapBasis: config.retestGapBasis,
   };
-  const claimWindow = state.retest && comparison?.status === "nothing_improved" ? {
-    opensDate: state.retest.date,
-    closesDate: addDaysIso(state.retest.date, config.claimWindowDays),
+  const claimWindow = retest && comparison?.status === "nothing_improved" ? {
+    opensDate: retest.date,
+    closesDate: addDaysIso(retest.date, config.claimWindowDays),
     claimMechanics: config.claimMechanics,
   } : null;
 
@@ -298,19 +365,19 @@ export function evaluateGrip(state, config, asOfDate) {
     retestWindow,
     comparison,
     claimWindow,
-    awards: awardIntents(state, config, finishDate, comparison),
+    awards: awardIntents(state, config, finishDate, comparison, claim),
   };
 }
 
 // Award intents are derived, never stored: materializing them twice is
 // the vertical's idempotency problem, solved with deterministic ids.
-function awardIntents(state, config, finishDate, comparison) {
+function awardIntents(state, config, finishDate, comparison, claim = state.claim) {
   const finished = finishDate !== null;
   const pricePaid = state.pricePaidMinor;
   const premium = state.memberTier === config.completionCreditTier;
   const completionAmount = finished && premium && pricePaid !== null ? pricePaid : null;
   const guaranteeEligible = finished && comparison?.status === "nothing_improved" &&
-    state.claim !== null;
+    claim !== null;
   // Recommendation seam: completion + guarantee return the price paid
   // once in total. The guarantee intent is only the remainder.
   const guaranteeAdditional = guaranteeEligible && pricePaid !== null
@@ -423,23 +490,52 @@ function recordReceipt(state, event, receipt) {
   return { state: next, receipt: clone(receipt), duplicate: false };
 }
 
+// Ordering-artifact rejection: the prerequisite fact has not landed
+// yet, so the eventId is NOT consumed and state is not mutated.
+// Replaying the same event after the prerequisite lands processes it
+// fresh. Receipts say so explicitly.
+function transientReceipt(state, receipt) {
+  return {
+    state,
+    receipt: { ...clone(receipt), eventIdConsumed: false, orderingArtifact: true },
+    duplicate: false,
+  };
+}
+
 function baselineAttempt(state, config, event) {
   requireIsoDate(event.date, "date");
   const attemptLog = { eventId: event.eventId, date: event.date };
-  const reject = (status, extra = {}) => {
+  const reject = (status, extra = {}, mutate = null) => {
     const next = clone(state);
+    if (mutate) mutate(next);
     next.baselineAttempts.push({ ...attemptLog, status });
     const receipt = { status, date: event.date, baselineRecorded: false, values: null, ...extra };
     next.processedEvents[event.eventId] = clone(receipt);
     return { state: next, receipt, duplicate: false };
   };
   if (state.baseline) return reject("baseline-locked");
-  const lastAttempt = state.baselineAttempts[state.baselineAttempts.length - 1];
-  if (lastAttempt && event.date <= lastAttempt.date &&
-      lastAttempt.status !== "load-adjustment-required") {
+  // Ordering is judged against the latest attempt DATE on record, so a
+  // rejected backdated attempt cannot lower the bar for the next one.
+  const latestAttemptDate = state.baselineAttempts.reduce(
+    (max, a) => (max === null || a.date > max ? a.date : max), null,
+  );
+  const latestAttempt = latestAttemptDate === null ? null
+    : [...state.baselineAttempts].reverse().find((a) => a.date === latestAttemptDate);
+  if (latestAttempt && event.date < latestAttemptDate) {
+    // Backdated baseline: the load-adjustment exemption is same-date
+    // only; an earlier date never records, whatever the last status.
+    return reject("rejected-baseline-date-before-last-attempt", {
+      earliestDate: latestAttempt.status === "load-adjustment-required"
+        ? latestAttemptDate : addDaysIso(latestAttemptDate, 1),
+    });
+  }
+  if (latestAttempt && event.date === latestAttemptDate &&
+      latestAttempt.status !== "load-adjustment-required") {
     // Postponed / ceiling / load-postponed days retry the next day at
     // the earliest; a same-day retry is a fatigued or mis-loaded test.
-    return reject("too-early-retry-next-day", { earliestDate: addDaysIso(lastAttempt.date, 1) });
+    // The one same-day exemption is a load adjustment: adjust and
+    // re-trial the same day, counted by the engine below.
+    return reject("too-early-retry-next-day", { earliestDate: addDaysIso(latestAttemptDate, 1) });
   }
   if (event.boundarySymptoms === true) {
     // Postpone, never zero: no values are stored for this day.
@@ -454,9 +550,15 @@ function baselineAttempt(state, config, event) {
   const load = validateLoad(config, event.load);
   const trial = event.trial ?? {};
   const trialSeconds = floorSeconds(trial.seconds, "trial.seconds");
-  if (!Number.isSafeInteger(trial.adjustmentsUsed) || trial.adjustmentsUsed < 0) {
-    throw new RangeError("trial.adjustmentsUsed must be a non-negative integer");
+  if (trial.adjustmentsUsed !== undefined && trial.adjustmentsUsed !== null &&
+      (!Number.isSafeInteger(trial.adjustmentsUsed) || trial.adjustmentsUsed < 0)) {
+    throw new RangeError("trial.adjustmentsUsed must be a non-negative integer when supplied");
   }
+  // The cap is enforced from the engine's own per-day count in state.
+  // A caller self-report (trial.adjustmentsUsed) is validated for
+  // shape when present and otherwise ignored: claiming 0 forever
+  // cannot mint extra adjustments.
+  const adjustmentsUsed = state.trialAdjustmentsByDate?.[event.date] ?? 0;
   const [bandLow, bandHigh] = config.loadBandSeconds;
   const trialInBand = trialSeconds >= bandLow && trialSeconds <= bandHigh;
   const trialTooHeavy = trialSeconds < config.trialTooHeavyBelowSeconds;
@@ -464,14 +566,23 @@ function baselineAttempt(state, config, event) {
     // Between the too-heavy floor and the band: a legitimate easy start
     // for a weaker member; the band guides, it does not exclude.
   } else if (!trialInBand) {
-    if (trial.adjustmentsUsed < config.maxTrialAdjustments) {
+    if (adjustmentsUsed < config.maxTrialAdjustments) {
       return reject("load-adjustment-required", {
         direction: trialSeconds > bandHigh ? "heavier" : "lighter",
         trialSeconds, loadBandSeconds: [...config.loadBandSeconds],
+        adjustmentsUsed: adjustmentsUsed + 1,
+        adjustmentsRemaining: config.maxTrialAdjustments - (adjustmentsUsed + 1),
+        adjustmentsSource: "engine-counted",
+      }, (next) => {
+        next.trialAdjustmentsByDate ??= {};
+        next.trialAdjustmentsByDate[event.date] = adjustmentsUsed + 1;
       });
     }
     return reject("baseline-postponed-load", {
       trialSeconds, loadBandSeconds: [...config.loadBandSeconds],
+      adjustmentsUsed,
+      adjustmentsRemaining: 0,
+      adjustmentsSource: "engine-counted",
       earliestDate: addDaysIso(event.date, 1),
     });
   }
@@ -536,7 +647,8 @@ function sessionLog(state, config, event) {
     throw new RangeError(`schedule must be one of ${config.schedules.join(", ")}`);
   }
   if (!state.baseline) {
-    return recordReceipt(state, event, { status: "rejected-no-baseline", sessionId: event.sessionId });
+    // Ordering artifact: do not consume the eventId (see header).
+    return transientReceipt(state, { status: "rejected-no-baseline", sessionId: event.sessionId });
   }
   if (state.sessions.some((s) => s.sessionId === event.sessionId)) {
     return recordReceipt(state, event, { status: "duplicate-session-ignored", sessionId: event.sessionId });
@@ -569,19 +681,38 @@ function pauseDeclare(state, config, event) {
   requireIsoDate(event.startDate, "startDate");
   requireIsoDate(event.endDate, "endDate");
   const reject = (status) => recordReceipt(state, event, { status });
-  if (!state.baseline) return reject("rejected-no-baseline");
+  if (!state.baseline) {
+    return transientReceipt(state, { status: "rejected-no-baseline" });
+  }
   if (state.pause) return reject("rejected-pause-already-used");
   if (event.endDate < event.startDate) return reject("rejected-pause-end-before-start");
   const days = diffDaysIso(event.startDate, event.endDate) + 1;
   if (days > config.pauseMaxDays) return reject("rejected-pause-too-long");
   if (event.startDate < state.baseline.date) return reject("rejected-pause-before-baseline");
+  if (event.declaredOn < state.baseline.date) {
+    return reject("rejected-pause-declared-before-baseline");
+  }
   const originalDeadline = addDaysIso(
     state.baseline.date, config.maxCalendarWeeks * config.weekDays - 1,
   );
   if (event.declaredOn > originalDeadline) {
     // A pause declared after the original window cannot resurrect an
-    // expired on-ramp.
+    // expired on-ramp, however its period is dated.
     return reject("rejected-pause-declared-after-window");
+  }
+  if (event.startDate > originalDeadline) {
+    // The pause period must overlap the window: a wholly future pause
+    // cannot extend the deadline early from outside it.
+    return reject("rejected-pause-outside-window");
+  }
+  if (event.declaredOn > event.endDate) {
+    // Declared after the pause already ended: retroactive.
+    return reject("rejected-pause-declared-after-end");
+  }
+  if (event.startDate < addDaysIso(event.declaredOn, -config.pauseDeclarationGraceDays)) {
+    // No retroactive start beyond the configured grace (zero default):
+    // days already lived cannot be reclassified as pause days.
+    return reject("rejected-pause-start-before-declaration");
   }
   const evaluation = evaluateGrip(state, config, event.declaredOn);
   if (evaluation.finishDate || evaluation.finishPendingBlockEnd) return reject("rejected-already-finished");
@@ -606,7 +737,9 @@ function retestPostpone(state, config, event) {
   requireIsoDate(event.date, "date");
   const reject = (status) => recordReceipt(state, event, { status, values: null });
   const evaluation = evaluateGrip(state, config, event.date);
-  if (!evaluation.finishDate) return reject("rejected-not-finished");
+  if (!evaluation.finishDate) {
+    return transientReceipt(state, { status: "rejected-not-finished", values: null });
+  }
   if (state.retest && Object.keys(state.retest.values).length === config.variables.length) {
     return reject("rejected-retest-already-recorded");
   }
@@ -640,24 +773,27 @@ function retestAttempt(state, config, event) {
     return reject("postponed-boundary-symptoms", { values: null });
   }
   const evaluation = evaluateGrip(state, config, event.date);
-  if (!evaluation.finishDate) return reject("rejected-not-finished");
+  if (!evaluation.finishDate) {
+    return transientReceipt(state, {
+      status: "rejected-not-finished", date: event.date,
+    });
+  }
   if (event.date < evaluation.retestWindow.opensDate) return reject("rejected-retest-too-early");
   if (event.date > evaluation.retestWindow.closesDate) return reject("rejected-retest-too-late");
-  // 48-hour rule: exact when both timestamps exist, date-resolution
-  // otherwise (a retest two calendar days after the last counted
-  // session is the earliest date that can satisfy it).
-  const priorSessions = state.sessions.filter(
-    (s) => s.fullyLogged && !s.boundarySymptoms && s.date <= event.date,
-  );
-  const lastSession = priorSessions.length
-    ? priorSessions.reduce((a, b) => (b.date >= a.date ? b : a))
-    : null;
-  if (event.atIso && lastSession?.atIso) {
-    const hours = (Date.parse(event.atIso) - Date.parse(lastSession.atIso)) / 3600000;
+  // 48-hour rule, catalog basis: after the LAST COUNTED session (the
+  // evaluation receipt's lastCountedSessionDate/AtIso), not after any
+  // later routine session. Exact when both timestamps exist (each
+  // atIso is date-checked against its event date in applyGripEvent),
+  // date-resolution otherwise: a retest two calendar days after the
+  // last counted session is the earliest date that can satisfy it.
+  const lastCountedDate = evaluation.lastCountedSessionDate;
+  const lastCountedAtIso = evaluation.lastCountedSessionAtIso;
+  if (event.atIso && lastCountedAtIso) {
+    const hours = (Date.parse(event.atIso) - Date.parse(lastCountedAtIso)) / 3600000;
     if (!Number.isFinite(hours)) throw new TypeError("atIso must be an ISO timestamp");
     if (hours < config.retestMinHoursAfterLastSession) return reject("rejected-retest-too-soon-after-session");
-  } else if (lastSession &&
-             diffDaysIso(lastSession.date, event.date) * 24 <
+  } else if (lastCountedDate &&
+             diffDaysIso(lastCountedDate, event.date) * 24 <
                config.retestMinHoursAfterLastSession) {
     return reject("rejected-retest-too-soon-after-session");
   }
@@ -748,12 +884,19 @@ function claimRequest(state, config, event) {
   });
   if (state.claim) return reject("already-claimed");
   const evaluation = evaluateGrip(state, config, event.date);
-  if (!evaluation.finishDate) return reject("rejected-not-finished");
-  if (!state.retest) return reject("rejected-no-retest");
+  const transient = (status) => transientReceipt(state, {
+    status, claimMechanics: config.claimMechanics, decision: null,
+  });
+  if (!evaluation.finishDate) return transient("rejected-not-finished");
+  if (!state.retest) return transient("rejected-no-retest");
+  if (event.date < state.retest.date) return reject("rejected-claim-before-retest");
   const comparison = evaluation.comparison;
   if (comparison.status === "improved") return reject("rejected-improved-no-guarantee");
-  if (comparison.status !== "nothing_improved") return reject("rejected-retest-indeterminate");
-  if (event.date < state.retest.date) return reject("rejected-claim-before-retest");
+  if (comparison.status !== "nothing_improved") {
+    // A partial retest can still be completed by a later event dated
+    // on or before this claim; do not consume the claim eventId.
+    return transient("rejected-retest-indeterminate");
+  }
   if (event.date > evaluation.claimWindow.closesDate) return reject("rejected-claim-window-closed");
   const next = clone(state);
   next.claim = { eventId: event.eventId, date: event.date };
@@ -789,6 +932,12 @@ export function applyGripEvent(state, config, event) {
   }
   const handler = HANDLERS[event.type];
   if (!handler) throw new TypeError(`unknown grip event type: ${event.type}`);
+  if (event.date !== undefined) {
+    requireIsoDate(event.date, "date");
+    requireConsistentAtIso(event.atIso, event.date);
+  } else if (event.atIso !== undefined && event.atIso !== null) {
+    throw new TypeError("atIso requires an event date to agree with");
+  }
   return handler(state, config, event);
 }
 

@@ -27,38 +27,75 @@ sends, charges, or persists.
 
 - `config.mjs` — config built from the catalog row (shape, test,
   finish values read from data, consistency-checked, fail closed).
-  Prose/recommendation values (48-hour retest gap, 7-day extension,
-  void window, claim mechanics `open_not_decided`, stacking and
-  price-paid recommendation seams) are labelled config data.
+  Prose/recommendation values (48-hour retest gap with basis
+  `last-counted-session`, 7-day extension, pause declaration grace
+  0 days, void window, claim mechanics `open_not_decided`, stacking
+  and price-paid recommendation seams) are labelled config data.
+  The vertical freezes the config after its tier override.
 - `grip.mjs` — on-ramp engine. Baseline validity (boundary day
   postpones, never zero; both hands at cap re-baselines heavier next
-  day; trial load band with capped adjustments; narrow void rule),
-  frequency lock, counted weeks (different days, no banking, missed
-  blocks, one pause extending the deadline day-for-day, window
-  expiry), finish on the completing block's last day, retest window
-  (opens finish date, 48 hours after last session, deadline plus one
-  symptom extension, lost-object substitution rules, partial retest
-  indeterminate), claim window, and derived award intents. Comparison
-  is the tracker-retest slice's any-one-variable rule via an adapter.
-  Every well-formed event is idempotent by eventId; mutated replays
-  return the original receipt.
+  day; trial load band with engine-counted capped adjustments — a
+  caller self-report is never trusted; narrow void rule; the
+  load-adjustment same-day exemption is same-date only, backdated
+  baselines are rejected), frequency lock, counted weeks (different
+  days, no banking, missed blocks, one pause extending the deadline
+  day-for-day, window expiry), finish on the completing block's last
+  day, retest window (opens finish date, 48 hours after the last
+  counted session per catalog wording — later routine sessions do
+  not restart the gap, training the same day still invalidates —
+  deadline plus one symptom extension, lost-object substitution
+  rules, partial retest indeterminate), claim window, and derived
+  award intents. Comparison is the tracker-retest slice's
+  any-one-variable rule via an adapter. Every well-formed event is
+  idempotent by eventId; mutated replays return the original
+  receipt. Ordering-artifact rejections (session/pause before a
+  baseline, retest/claim before its prerequisite) do not consume
+  the eventId, so replaying after the prerequisite lands processes
+  the event fresh. An event `atIso` must carry the same calendar
+  date as the event date; inconsistent timestamps are malformed
+  (throw, consume nothing), so the 48-hour rule cannot be bypassed
+  by pairing an early date with a late timestamp. Evaluations are
+  as-of: facts dated after the as-of date (sessions, baseline,
+  pause declaration, retest, claim) do not exist yet in that
+  evaluation's progress, finish, or awards. A pause must be
+  declared inside the window, overlap the window, start no earlier
+  than its declaration minus the configured grace, and not be
+  declared after it ends: no wholly-future pause extending the
+  deadline from outside the window, no retroactive resurrection of
+  an expired window.
 - `vertical.mjs` — stage wiring plus award materialization into the
   money-spine credit ledger and the support Written Fix queue with
-  deterministic ids (replay-safe). Credit only, never cash; premium
-  completion + guarantee return the price paid once in total under the
-  labelled stacking recommendation; free grant ($0) earns no credit
-  and still earns the Written Fix; unknown price paid stays null.
+  deterministic ids (replay-safe). Materialization re-derives awards
+  from state + config as of the supplied evaluation's as-of date;
+  caller-supplied award amounts are never trusted, so a forged
+  evaluation mints nothing beyond the derived intents. Credit only,
+  never cash; premium completion + guarantee return the price paid
+  once in total under the labelled stacking recommendation.
+  Aggregate proof level is blank (null) below the minimum sample.
+  Free grant ($0) earns no credit and still earns the Written Fix,
+  and unknown price paid stays null — both proven at engine/award
+  level only; a checkout-level free grant is not wired and is not
+  claimed as vertical-level proof.
 - `view-model.mjs` + `preview/` — five screens generated from receipts
   (real gated detail, fixture baseline, counted-weeks progress,
   retest improved, retest nothing-improved with encouragement seam and
-  claim seam). Content areas render as labelled seams.
+  claim seam). Guarantee/credit/Written Fix lines are formatted from
+  the award receipts; proof is labelled by variable id with blank
+  rates guarded. Content areas render as labelled seams.
 
-Interpretation recorded: the window deadline is the last permissible
-day (baseline + calendar-window days + pause days, inclusive), so
-baseline-to-finish never exceeds the configured weeks plus pause. A
-trial hold between the too-heavy floor and the load band is a
-legitimate easy start; the band guides load choice and the ceiling
-guard catches a too-light load.
+Deadline definition, recorded exactly: the window deadline is
+inclusive — baseline (Day 1) is day 1 of the calendar window, so the
+last permissible day is baseline + window days - 1 + pause days
+(for the catalog values: baseline + 69 days + pause days, a 70-day
+window including Day 1). The catalog prose says "deadline = Day 1 +
+70 days + pause days (max 14 weeks)", which read literally as
+baseline + 70 would be one day longer (71 days including Day 1).
+The engine does not silently change the terms either way: the
+inclusive definition above is what is built and tested, and a
+catalog prose correction/confirmation is owed before any printed
+terms rely on it. A trial hold between the too-heavy floor and the
+load band is a legitimate easy start; the band guides load choice
+and the ceiling guard catches a too-light load.
 
 ## Run
 
@@ -68,28 +105,41 @@ node stan/phase4-scale/grip-vertical/preview/generate.mjs <catalog.json>
 node stan/phase4-scale/grip-vertical/preview/capture.mjs <out-dir> <abs path to preview/index.html>
 ```
 
-29/29 pass with the real catalog at build time (2026-12-04), including
-gated-real checkout refusal, fixture replay duplicates, same-day and
-banking rules, pause expiry/abuse, retest early/late/partial,
-improved-denies-guarantee, flat-pays-once, stacking seam, free-grant
-zero case, and boundary postpone never zero. Preview captures at
-390/768/1280/1920 pixel-inspected; contrast ratios all above 4.5:1
-(muted on card 10.24, seam ink on seam background 6.86, navy on amber
-7.93). A 768px grid-overflow defect found in capture was fixed
-(min-width and breakpoint) and recaptured.
+41/41 pass with the real catalog (2026-12-04 fix pass; 40/40
+standalone synthetic), including gated-real checkout refusal,
+fixture replay duplicates, same-day and banking rules, pause
+expiry/abuse, retest early/late/partial, improved-denies-guarantee,
+flat-pays-once, stacking seam, free-grant zero case, boundary
+postpone never zero, and checker-fix regressions: forged evaluation
+mints nothing beyond derived awards, future-dated sessions/facts do
+not count as of today, pause overlap/no-retroactivity, engine-counted
+trial adjustments, atIso/date consistency with exact 48-hour gap
+from the last counted session, backdated baseline rejection, frozen
+config, ordering-artifact eventIds not consumed, inclusive deadline,
+receipt-derived view-model lines with blank aggregate level.
+Preview captures at 390/768/1280/1920 pixel-inspected; contrast
+ratios all above 4.5:1 (muted on card 10.24, seam ink on seam
+background 6.86, navy on amber 7.93).
 
 ## Derived owner-lens audit-fix (derived, not a quote)
 
-Round 1 findings, fixed: completion-credit tier was a logic literal
-(now config data overridden from the match config receipt); match
-readiness derived from the shelf receipt instead of the mode flag;
-fixture currency is a resolver input, not a logic constant; email
-arbitration time derives from the as-of receipt; tracker proof
+Builder Round 1 findings, fixed: completion-credit tier was a logic
+literal (now config data overridden from the match config receipt);
+match readiness derived from the shelf receipt instead of the mode
+flag; fixture currency is a resolver input, not a logic constant;
+email arbitration time derives from the as-of receipt; tracker proof
 defaults come from the tracker config; fixture checkout cannot open
 on a null price; frequency-1 path and fixture free-plan claim gate
-now tested. Round 2 re-audit: zero findings within this slice's stated
-boundaries. This is builder-side only; a separate checker audits next
-and perfect is not claimed.
+tested. A separate checker then audited and found 6 P2 + P3
+findings (forged-evaluation credit, future-dated sessions counting
+early, pause detached from its period, self-reported trial
+adjustments, 48-hour bypass via inconsistent timestamps, backdated
+baseline exemption, plus config freeze, ordering-artifact eventId
+consumption, 48-hour basis, view-model receipt derivation, deadline
+prose drift, free-grant proof level, aggregate blanking, and visual
+token-wrap/orphan/label issues). The fix pass addressed each with
+regression tests and builder-side adversarial probes; a separate
+checker re-audits after the fix pass. Perfect is not claimed.
 
 ## Seams remaining / maturity
 
@@ -97,6 +147,8 @@ Content (moves, cues, demos, entry bands, load steps), customer name
 and shelf copy, encouragement copy and honest examples, legal review,
 real price in the offer resolver, guarantee-test decision, claim
 mechanics decision, stacking and price-paid confirmation, free-plan
-scope, screening package adoption, persistence and account UI.
-Catalog remains 0 shipped; maturity is preview-proven wiring only,
-not operating, nothing live, nothing sellable.
+scope, screening package adoption, persistence and account UI,
+catalog deadline-prose correction/confirmation, checkout-level free
+grant (engine-level only today). Catalog remains 0 shipped;
+maturity is preview-proven wiring only, not operating, nothing
+live, nothing sellable.

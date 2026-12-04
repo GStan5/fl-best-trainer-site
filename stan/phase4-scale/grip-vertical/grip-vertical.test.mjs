@@ -9,6 +9,7 @@ import test from "node:test";
 import { gripConfigFromCatalog } from "./config.mjs";
 import { createGripState, applyGripEvent, applyGripEvents, evaluateGrip } from "./grip.mjs";
 import { runGripVertical, fixtureScenario, materializeAwards } from "./vertical.mjs";
+import { gripScreens } from "./view-model.mjs";
 import { emptyLedger } from "../../phase3-money/credits.mjs";
 import { createCapacityQueue } from "../support-capacity/queue.mjs";
 
@@ -220,7 +221,9 @@ test("fixture improved path wires every stage and labels itself synthetic", () =
   const proof = stage(run, "proof");
   assert.equal(proof.abilities[0].level, 24);
   assert.equal(proof.aggregate.status, "single_dot_hypothesis");
-  assert.equal(proof.aggregate.level, 1);
+  // Blank below the minimum sample: sample 1 never surfaces a level.
+  assert.equal(proof.aggregate.sample, 1);
+  assert.equal(proof.aggregate.level, null);
 });
 
 test("fixture flat core path: guarantee credit pays once, encouragement seam owed", () => {
@@ -293,8 +296,17 @@ test("load band: trial outside band adjusts, exhausted adjustments postpone", ()
   const light = applyGripEvent(state(), config,
     baselineEvent({ trial: { seconds: 8, adjustmentsUsed: 1 } }));
   assert.equal(light.receipt.direction, "lighter");
-  const exhausted = applyGripEvent(state(), config,
-    baselineEvent({ trial: { seconds: 50, adjustmentsUsed: 2 } }));
+  // Exhaustion is reached through the engine's own count over
+  // sequential same-day trials, not a self-reported number.
+  let current = state();
+  for (const eventId of ["t1", "t2"]) {
+    const step = applyGripEvent(current, config,
+      baselineEvent({ eventId, trial: { seconds: 50, adjustmentsUsed: 0 } }));
+    assert.equal(step.receipt.status, "load-adjustment-required");
+    current = step.state;
+  }
+  const exhausted = applyGripEvent(current, config,
+    baselineEvent({ eventId: "t3", trial: { seconds: 50, adjustmentsUsed: 0 } }));
   assert.equal(exhausted.receipt.status, "baseline-postponed-load");
   assert.equal(exhausted.state.baseline, null);
 });
@@ -372,7 +384,9 @@ test("baseline-day, boundary, and partial sessions never count", () => {
 
 test("missed weeks move the finish date; finish lands on block last day", () => {
   const current = finishedState({}, [2, 5]); // two missed blocks
-  const midBlock = evaluateGrip(current, config, "2027-03-10");
+  // Block 10 sessions land 2027-03-09 and 2027-03-11; as of the
+  // second session the dose is met but the block has not ended.
+  const midBlock = evaluateGrip(current, config, "2027-03-11");
   assert.equal(midBlock.countedWeeks, 8);
   assert.equal(midBlock.finishPendingBlockEnd, true);
   assert.equal(midBlock.finishDate, null);
@@ -611,4 +625,296 @@ test("frequency 1 locks a one-session counted week", () => {
   assert.equal(evaluation.status, "finished");
   assert.equal(evaluation.countedWeeks, 8);
   assert.equal(evaluation.blocks[0].requiredDays, 1);
+});
+
+// ---------- checker fix-pass regressions ----------
+
+test("regression: forged evaluation awards mint nothing beyond derived intents", () => {
+  const current = finishedState(); // premium, finished 2027-02-28
+  const forged = {
+    asOfDate: "2027-02-28",
+    awards: {
+      writtenFix: { earned: true, count: 1, issuedOn: "2027-02-28" },
+      premiumCompletionCredit: { earned: true, amountMinor: 999999 },
+      guaranteeCredit: { eligible: true, additionalAmountMinor: 999999 },
+    },
+  };
+  const result = materializeAwards({
+    state: current, config, evaluation: forged,
+    ledger: emptyLedger(), queue: createCapacityQueue(),
+  });
+  assert.equal(result.creditBalanceMinor, FIXTURE_PRICE);
+  assert.equal(result.evaluation.awards.premiumCompletionCredit.amountMinor, FIXTURE_PRICE);
+  assert.equal(result.evaluation.awards.guaranteeCredit.eligible, false);
+
+  const unfinished = withBaseline();
+  const minted = materializeAwards({
+    state: unfinished, config, evaluation: forged,
+    ledger: emptyLedger(), queue: createCapacityQueue(),
+  });
+  assert.equal(minted.creditBalanceMinor, 0);
+  assert.deepEqual(minted.receipts, []);
+  assert.throws(() => materializeAwards({
+    state: current, config, evaluation: { awards: forged.awards },
+    ledger: emptyLedger(), queue: createCapacityQueue(),
+  }));
+});
+
+test("regression: future-dated sessions do not count as of today (progress and awards)", () => {
+  const current = finishedState(); // all 16 sessions logged, dated ahead
+  const today = evaluateGrip(current, config, "2027-01-04");
+  assert.equal(today.status, "in-progress");
+  assert.equal(today.countedWeeks, 0);
+  assert.equal(today.finishPendingBlockEnd, false);
+  assert.equal(today.awards.writtenFix.earned, false);
+  assert.equal(today.blocks[0].sessions[0].classification, "excluded-after-as-of-date");
+  const twoWeeks = evaluateGrip(current, config, "2027-01-18");
+  assert.equal(twoWeeks.countedWeeks, 2);
+  const minted = materializeAwards({
+    state: current, config, evaluation: today,
+    ledger: emptyLedger(), queue: createCapacityQueue(),
+  });
+  assert.equal(minted.creditBalanceMinor, 0);
+  assert.deepEqual(minted.receipts, []);
+  // A baseline dated after as-of does not exist yet in the evaluation.
+  const beforeBaseline = evaluateGrip(current, config, "2027-01-03");
+  assert.equal(beforeBaseline.status, "no-baseline");
+  assert.equal(beforeBaseline.baselineDate, null);
+});
+
+test("regression: future retest and claim do not exist in an earlier evaluation", () => {
+  let current = finishedState({}, []);
+  current = applyGripEvent(current, config, retestEvent()).state; // 2027-03-03 flat
+  current = applyGripEvent(current, config,
+    { type: "claim_request", eventId: "c1", date: "2027-03-05" }).state;
+  const beforeRetest = evaluateGrip(current, config, "2027-03-02");
+  assert.equal(beforeRetest.comparison.status, "no_retest");
+  assert.equal(beforeRetest.claimWindow, null);
+  assert.equal(beforeRetest.awards.guaranteeCredit.eligible, false);
+  const afterClaim = evaluateGrip(current, config, "2027-03-05");
+  assert.equal(afterClaim.awards.guaranteeCredit.eligible, true);
+});
+
+test("regression: pause must overlap the window and cannot be retroactive", () => {
+  const current = withBaseline(); // deadline 2027-03-14 inclusive
+  const future = applyGripEvent(current, config, {
+    type: "pause_declare", eventId: "pf", declaredOn: "2027-01-10",
+    startDate: "2027-06-01", endDate: "2027-06-14",
+  });
+  assert.equal(future.receipt.status, "rejected-pause-outside-window");
+  assert.equal(future.state.pause, null);
+  assert.equal(evaluateGrip(future.state, config, "2027-01-10").windowDeadline, "2027-03-14");
+  const afterEnd = applyGripEvent(current, config, {
+    type: "pause_declare", eventId: "pa", declaredOn: "2027-02-20",
+    startDate: "2027-02-01", endDate: "2027-02-14",
+  });
+  assert.equal(afterEnd.receipt.status, "rejected-pause-declared-after-end");
+  const retroStart = applyGripEvent(current, config, {
+    type: "pause_declare", eventId: "pr", declaredOn: "2027-02-10",
+    startDate: "2027-02-01", endDate: "2027-02-14",
+  });
+  assert.equal(retroStart.receipt.status, "rejected-pause-start-before-declaration");
+  const resurrect = applyGripEvent(current, config, {
+    type: "pause_declare", eventId: "px", declaredOn: "2027-03-15",
+    startDate: "2027-03-01", endDate: "2027-03-14",
+  });
+  assert.equal(resurrect.receipt.status, "rejected-pause-declared-after-window");
+  // A valid advance declaration still works, and only extends the
+  // deadline from its declaration date in as-of evaluations.
+  const valid = applyGripEvent(current, config, {
+    type: "pause_declare", eventId: "pv", declaredOn: "2027-01-10",
+    startDate: "2027-01-18", endDate: "2027-01-24",
+  });
+  assert.equal(valid.receipt.status, "pause-declared");
+  assert.equal(valid.receipt.windowDeadline, "2027-03-21");
+  assert.equal(evaluateGrip(valid.state, config, "2027-01-09").windowDeadline, "2027-03-14");
+  assert.equal(evaluateGrip(valid.state, config, "2027-01-10").windowDeadline, "2027-03-21");
+  // The grace is config data: with a 3-day grace a 2-day-early start passes.
+  const graceConfig = { ...config, pauseDeclarationGraceDays: 3 };
+  const graced = applyGripEvent(current, graceConfig, {
+    type: "pause_declare", eventId: "pg", declaredOn: "2027-02-10",
+    startDate: "2027-02-08", endDate: "2027-02-14",
+  });
+  assert.equal(graced.receipt.status, "pause-declared");
+});
+
+test("regression: trial adjustments are engine-counted, self-report ignored", () => {
+  let current = state();
+  const statuses = [];
+  for (let i = 1; i <= 6; i += 1) {
+    const step = applyGripEvent(current, config, baselineEvent({
+      eventId: `trial-${i}`, trial: { seconds: 50, adjustmentsUsed: 0 },
+    }));
+    statuses.push(step.receipt.status);
+    current = step.state;
+  }
+  assert.deepEqual(statuses, [
+    "load-adjustment-required", "load-adjustment-required",
+    "baseline-postponed-load", "too-early-retry-next-day",
+    "too-early-retry-next-day", "too-early-retry-next-day",
+  ]);
+  assert.deepEqual(current.trialAdjustmentsByDate, { "2027-01-04": 2 });
+  assert.equal(current.baseline, null);
+  // Next day the count resets and an in-band trial baselines.
+  const nextDay = applyGripEvent(current, config,
+    baselineEvent({ eventId: "trial-next", date: "2027-01-05" }));
+  assert.equal(nextDay.receipt.status, "baseline-recorded");
+  // Self-report is ignored in both directions and may be absent.
+  const inflated = applyGripEvent(state(), config, baselineEvent({
+    trial: { seconds: 50, adjustmentsUsed: 99 },
+  }));
+  assert.equal(inflated.receipt.status, "load-adjustment-required");
+  assert.equal(inflated.receipt.adjustmentsUsed, 1);
+  assert.equal(inflated.receipt.adjustmentsSource, "engine-counted");
+  const absent = applyGripEvent(state(), config, baselineEvent({
+    trial: { seconds: 50 },
+  }));
+  assert.equal(absent.receipt.status, "load-adjustment-required");
+});
+
+test("regression: atIso must agree with the event date; 48h gap is exact", () => {
+  let current = withBaseline();
+  assert.throws(() => applyGripEvent(current, config, session("s1", "2027-01-05", {
+    atIso: "2027-01-24T09:00:00Z",
+  })), /atIso calendar date/);
+  // The malformed event consumed nothing: corrected replay records.
+  const corrected = applyGripEvent(current, config, session("s1", "2027-01-05", {
+    atIso: "2027-01-05T09:00:00Z",
+  }));
+  assert.equal(corrected.receipt.status, "session-logged");
+  assert.equal(corrected.duplicate, false);
+
+  // Last counted session 2027-02-27 10:00; finish 2027-02-28.
+  current = applyGripEvents(withBaseline(), config, [
+    ...countedSessions([], 2, 7),
+    session("s7a", "2027-02-23"),
+    session("s7b", "2027-02-27", { atIso: "2027-02-27T10:00:00Z" }),
+  ]).state;
+  const evaluation = evaluateGrip(current, config, "2027-02-28");
+  assert.equal(evaluation.finishDate, "2027-02-28");
+  assert.equal(evaluation.lastCountedSessionDate, "2027-02-27");
+  assert.equal(evaluation.lastCountedSessionAtIso, "2027-02-27T10:00:00Z");
+  // Early retest date paired with a late timestamp is malformed.
+  assert.throws(() => applyGripEvent(current, config, retestEvent({
+    date: "2027-02-28", atIso: "2027-03-19T09:00:00Z",
+  })), /atIso calendar date/);
+  const tooSoon = applyGripEvent(current, config, retestEvent({
+    eventId: "r-soon", date: "2027-03-01", atIso: "2027-03-01T09:00:00Z",
+  }));
+  assert.equal(tooSoon.receipt.status, "rejected-retest-too-soon-after-session");
+  const exact = applyGripEvent(current, config, retestEvent({
+    eventId: "r-exact", date: "2027-03-01", atIso: "2027-03-01T10:00:00Z",
+  }));
+  assert.equal(exact.receipt.status, "retest-recorded");
+});
+
+test("regression: 48h gap runs from the last counted session, not routine sessions", () => {
+  let current = finishedState(); // last counted session 2027-02-25
+  current = applyGripEvent(current, config, session("routine", "2027-03-02")).state;
+  const retest = applyGripEvent(current, config, retestEvent({ date: "2027-03-03" }));
+  assert.equal(retest.receipt.status, "retest-recorded");
+  // Training the same day still invalidates, counted or not.
+  const trained = applyGripEvent(current, config, retestEvent({
+    eventId: "r-trained", date: "2027-03-03", afterTrainingThatDay: true,
+  }));
+  assert.equal(trained.receipt.status, "invalid-retest-conditions-after-training");
+});
+
+test("regression: backdated baseline after load adjustment is rejected", () => {
+  const adjustment = applyGripEvent(state(), config, baselineEvent({
+    eventId: "adj", date: "2027-01-10", trial: { seconds: 50, adjustmentsUsed: 0 },
+  }));
+  assert.equal(adjustment.receipt.status, "load-adjustment-required");
+  const backdated = applyGripEvent(adjustment.state, config,
+    baselineEvent({ eventId: "back", date: "2027-01-05" }));
+  assert.equal(backdated.receipt.status, "rejected-baseline-date-before-last-attempt");
+  assert.equal(backdated.state.baseline, null);
+  // The exemption is same-date only, and still works after the
+  // rejected backdated attempt.
+  const sameDay = applyGripEvent(backdated.state, config,
+    baselineEvent({ eventId: "same", date: "2027-01-10" }));
+  assert.equal(sameDay.receipt.status, "baseline-recorded");
+});
+
+test("regression: config is frozen after the tier override", () => {
+  const run = runGripVertical({ catalogDoc: syntheticCatalog, mode: "real" });
+  assert.equal(Object.isFrozen(run.config), true);
+  assert.throws(() => { run.config.countedWeeks = 99; }, TypeError);
+  assert.equal(run.config.countedWeeks, 8);
+});
+
+test("regression: ordering-artifact rejections do not consume the eventId", () => {
+  const earlySession = session("s1", "2027-01-05");
+  const rejected = applyGripEvent(state(), config, earlySession);
+  assert.equal(rejected.receipt.status, "rejected-no-baseline");
+  assert.equal(rejected.receipt.eventIdConsumed, false);
+  assert.equal(rejected.state.sessions.length, 0);
+  assert.equal(rejected.state.processedEvents[earlySession.eventId], undefined);
+  const based = applyGripEvent(rejected.state, config, baselineEvent()).state;
+  const replayed = applyGripEvent(based, config, earlySession);
+  assert.equal(replayed.receipt.status, "session-logged");
+  assert.equal(replayed.duplicate, false);
+
+  const claim = { type: "claim_request", eventId: "c-early", date: "2027-03-05" };
+  const finished = finishedState({}, []);
+  const claimRejected = applyGripEvent(finished, config, claim);
+  assert.equal(claimRejected.receipt.status, "rejected-no-retest");
+  assert.equal(claimRejected.receipt.eventIdConsumed, false);
+  const withRetest = applyGripEvent(finished, config, retestEvent()).state;
+  const claimReplayed = applyGripEvent(withRetest, config, claim);
+  assert.equal(claimReplayed.receipt.status, "claim-recorded-preview-seam");
+});
+
+test("regression: window deadline is inclusive (baseline is day 1)", () => {
+  const result = applyGripEvent(state(), config, baselineEvent());
+  assert.equal(result.receipt.windowDeadline, "2027-03-14");
+  const spanDays = (Date.parse(result.receipt.windowDeadline) -
+    Date.parse("2027-01-04")) / 86400000;
+  assert.equal(spanDays, 69); // 70 calendar days including Day 1
+});
+
+test("regression: view-model lines derive from receipts; proof labelled by variable", () => {
+  const real = runGripVertical({ catalogDoc: syntheticCatalog, mode: "real" });
+  const improvedScenario = fixtureScenario("improved");
+  const improved = runGripVertical({
+    catalogDoc: syntheticCatalog, mode: "fixture",
+    fixturePriceMinor: FIXTURE_PRICE, events: improvedScenario.events,
+    asOfDate: improvedScenario.retestDate,
+  });
+  const flatScenario = fixtureScenario("flat");
+  const flat = runGripVertical({
+    catalogDoc: syntheticCatalog, mode: "fixture", memberTier: "core",
+    fixturePriceMinor: FIXTURE_PRICE, events: flatScenario.events,
+    asOfDate: addDays(flatScenario.retestDate, 2),
+  });
+  const progressEvents = improvedScenario.events.filter((e) => e.date <= "2027-02-02");
+  const progressRun = runGripVertical({
+    catalogDoc: syntheticCatalog, mode: "fixture",
+    fixturePriceMinor: FIXTURE_PRICE, events: progressEvents, asOfDate: "2027-02-02",
+  });
+  const progressEvaluation = evaluateGrip(progressRun.state, progressRun.config, "2027-02-02");
+  // Null rate/level must render blank, never throw.
+  const proofReceipt = improved.stages.find((s) => s.id === "proof").receipt;
+  proofReceipt.abilities[0].ratePerWeek = null;
+  proofReceipt.abilities[0].level = null;
+  const screens = gripScreens({ real, improved, flat, progressEvaluation });
+  const lines = (id) => Object.fromEntries(screens.find((s) => s.id === id).lines);
+  const improvedLines = lines("fixture-retest-improved");
+  assert.equal(improvedLines["Guarantee credit eligible"], "false");
+  assert.equal(improvedLines["Premium completion amount (fixture minor units)"],
+    String(FIXTURE_PRICE));
+  assert.equal(improvedLines["Written Fix count"], "1");
+  assert.match(improvedLines["Proof level (right_hold_seconds)"], /blank/);
+  assert.ok("Proof level (left_hold_seconds)" in improvedLines);
+  assert.match(improvedLines["Aggregate proof"], /level blank/);
+  const flatLines = lines("fixture-retest-flat-claim");
+  assert.equal(flatLines["Guarantee credit eligible"], "true");
+  assert.equal(flatLines["Guarantee additional (fixture minor units)"],
+    String(FIXTURE_PRICE));
+  assert.equal(flatLines["Credit balance (fixture minor units)"], String(FIXTURE_PRICE));
+  const progressLines = lines("fixture-progress");
+  assert.equal(progressLines["Counted weeks still needed"], "4");
+  assert.equal(progressLines["Calendar blocks left in window (incl. current)"], "6");
+  assert.ok(real.seams.some((s) => s.includes("engine level only")));
+  assert.ok(improved.seams.some((s) => s.includes("deadline prose")));
 });

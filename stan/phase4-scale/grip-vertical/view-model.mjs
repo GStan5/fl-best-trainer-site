@@ -1,14 +1,36 @@
 // Grip vertical preview view-model: screens shaped only from vertical
 // receipts. No hand-mirrored facts, no authored customer copy: content
 // areas render as labelled seams, fixture areas as labelled synthetic.
+// Guarantee / credit / Written Fix lines are formatted from the award
+// receipts themselves, never asserted in prose here.
 
 const stage = (run, id) => run.stages.find((s) => s.id === id).receipt;
+
+const blank = (value) => (value === null || value === undefined ? "blank" : String(value));
+
+function awardLines(evaluation, awardsStage) {
+  const awards = evaluation.awards;
+  return [
+    ["Guarantee credit eligible", String(awards.guaranteeCredit.eligible)],
+    ["Guarantee additional (fixture minor units)", blank(awards.guaranteeCredit.additionalAmountMinor)],
+    ["Premium completion credit earned", String(awards.premiumCompletionCredit.earned)],
+    ["Premium completion amount (fixture minor units)", blank(awards.premiumCompletionCredit.amountMinor)],
+    ["Payout method", awards.premiumCompletionCredit.payoutMethod],
+    ["Cash paid (minor units)", String(awards.premiumCompletionCredit.cashPaidMinor)],
+    ["Written Fix earned", String(awards.writtenFix.earned)],
+    ["Written Fix count", String(awards.writtenFix.count)],
+    ["Written Fix issued on", blank(awards.writtenFix.issuedOn)],
+    ["Written Fix queue kind", blank(awardsStage.queueSnapshot?.kind)],
+    ["Credit balance (fixture minor units)", String(awardsStage.creditBalanceMinor)],
+  ];
+}
 
 export function gripScreens({ real, improved, flat, progressEvaluation }) {
   const realShelf = stage(real, "shelf").grip;
   const realCheckout = stage(real, "checkout");
   const improvedEngine = stage(improved, "grip-engine");
   const baselineReceipt = improvedEngine.eventReceipts.find((r) => r.type === "baseline_attempt");
+  const improvedAwards = stage(improved, "awards");
   const flatEngine = stage(flat, "grip-engine");
   const flatRetest = flatEngine.eventReceipts.find((r) => r.type === "retest_attempt");
   const flatClaim = flatEngine.eventReceipts.find((r) => r.type === "claim_request");
@@ -42,12 +64,13 @@ export function gripScreens({ real, improved, flat, progressEvaluation }) {
       lines: [
         ["Status", baselineReceipt.status],
         ["Date (Day 1)", baselineReceipt.date],
-        ["Right hold", `${baselineReceipt.values.right_hold_seconds} seconds`],
-        ["Left hold", `${baselineReceipt.values.left_hold_seconds} seconds`],
+        ...Object.entries(baselineReceipt.values).map(([variable, seconds]) => [
+          variable, `${seconds} seconds`,
+        ]),
         ["Frequency locked", `${baselineReceipt.frequencyPerWeek} days/week`],
         ["Position", baselineReceipt.position],
-        ["Test load", "fixture-object-1 (synthetic)"],
-        ["Window deadline", baselineReceipt.windowDeadline],
+        ["Test load", `${baselineReceipt.load.objectId} (synthetic)`],
+        ["Window deadline (inclusive)", baselineReceipt.windowDeadline],
         ["Boundary line", real.config.boundaryWording],
         ["Moves and cues", "seam: content owed; fixture content id only"],
       ],
@@ -61,9 +84,12 @@ export function gripScreens({ real, improved, flat, progressEvaluation }) {
       badge: `${progressEvaluation.countedWeeks} of ${progressEvaluation.countedWeeksRequired} counted weeks`,
       lines: [
         ["Status", progressEvaluation.status],
-        ["Missed blocks", String(progressEvaluation.missedBlocks)],
-        ["Blocks remaining", String(progressEvaluation.blocksRemaining)],
-        ["Window deadline", progressEvaluation.windowDeadline],
+        ["Counted weeks still needed",
+          String(progressEvaluation.countedWeeksRequired - progressEvaluation.countedWeeks)],
+        ["Missed blocks so far", String(progressEvaluation.missedBlocks)],
+        ["Calendar blocks left in window (incl. current)",
+          String(progressEvaluation.blocksRemaining)],
+        ["Window deadline (inclusive)", progressEvaluation.windowDeadline],
         ["Finish date", progressEvaluation.finishDate ?? "not yet"],
       ],
       listTitle: "Blocks",
@@ -81,11 +107,16 @@ export function gripScreens({ real, improved, flat, progressEvaluation }) {
           v.variable,
           `${v.baselineSeconds}s to ${v.retestSeconds}s (${v.changeSeconds >= 0 ? "+" : ""}${v.changeSeconds}s)`,
         ]),
-        ["Guarantee", "does not pay: any one variable improving is progress"],
-        ["Premium completion credit", "fixture price paid back as credit; never cash"],
-        ["Written Fix", "1 free on finish, queued"],
-        ["Proof level (right)", `${proof.abilities[0].level} seconds, rate ${proof.abilities[0].ratePerWeek.toFixed(2)}/week`],
-        ["Aggregate proof", `${proof.aggregate.status}; sample ${proof.aggregate.sample}`],
+        ...awardLines(improved.evaluation, improvedAwards),
+        ...proof.abilities.map((ability) => [
+          `Proof level (${ability.abilityId})`,
+          `${blank(ability.level)} ${ability.unit}, rate ${
+            ability.ratePerWeek === null || ability.ratePerWeek === undefined
+              ? "blank" : `${ability.ratePerWeek.toFixed(2)}/week`
+          }, status ${ability.status}`,
+        ]),
+        ["Aggregate proof",
+          `${proof.aggregate.status}; sample ${proof.aggregate.sample} of minimum ${proof.aggregate.minSample}; level ${blank(proof.aggregate.level)}`],
       ],
       listTitle: "Seams still open",
       list: [...improved.seams],
@@ -103,10 +134,8 @@ export function gripScreens({ real, improved, flat, progressEvaluation }) {
         ]),
         ["Encouragement copy", `seam: ${flatRetest.encouragementSeam.copyKey} (${flatRetest.encouragementSeam.copyStatus})`],
         ["Claim tap", flatRetest.encouragementSeam.claimTapPresent ? "present beside encouragement" : "absent"],
-        ["Claim mechanics", `${flatClaim.claimMechanics}; decision: none made here`],
-        ["Credit", "fixture price paid back as membership credit; never cash"],
-        ["Credit balance (fixture minor units)", String(flatAwards.creditBalanceMinor)],
-        ["Written Fix", "1 free on finish, queued"],
+        ["Claim mechanics", `${flatClaim.claimMechanics}; decision: ${blank(flatClaim.decision)}`],
+        ...awardLines(flat.evaluation, flatAwards),
       ],
       listTitle: "Seams still open",
       list: [...flat.seams],

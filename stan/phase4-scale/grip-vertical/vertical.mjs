@@ -97,10 +97,16 @@ function payWebhook(checkout, eventId, session) {
 // Materialize derived award intents into the money ledger and the
 // Written Fix queue. Deterministic ids make replay a no-op in both
 // slices. Zero-amount intents issue nothing and say so.
+//
+// The caller's evaluation is never trusted for award facts: awards are
+// re-derived here from state + config as of evaluation.asOfDate (the
+// only field read from it). A forged evaluation claiming earned
+// awards or larger amounts mints nothing beyond the derived intents.
 export function materializeAwards({ state, config, evaluation, ledger, queue }) {
+  const derivedEvaluation = evaluateGrip(state, config, evaluation?.asOfDate);
   const receipts = [];
   let currentLedger = ledger;
-  const awards = evaluation.awards;
+  const awards = derivedEvaluation.awards;
   if (awards.writtenFix.earned) {
     receipts.push({
       kind: "written-fix-queue",
@@ -162,6 +168,8 @@ export function materializeAwards({ state, config, evaluation, ledger, queue }) 
     receipts,
     creditBalanceMinor: creditBalance(currentLedger),
     ledgerViolations: validateLedger(currentLedger),
+    // The re-derived evaluation the awards actually came from.
+    evaluation: derivedEvaluation,
   };
 }
 
@@ -215,12 +223,23 @@ function proofStage({ state, config, evaluation, asOfDate }) {
     ? buildProofReport(trackerStateForGrip(state, config), trackerConfig, { asOfDateIso: asOfDate })
     : null;
   const comparison = evaluation.comparison;
-  const aggregate = buildAggregateProofReport(trackerConfig, {
+  const rawAggregate = buildAggregateProofReport(trackerConfig, {
     currentOutcomes: comparison && comparison.status !== "no_retest"
       ? [{ improved: comparison.status === "improved" ? true
           : comparison.status === "nothing_improved" ? false : null }]
       : [],
   });
+  // Blank below the minimum sample: a sample of 1 must not surface a
+  // level of 0 or 1 as if it were a measured rate. Status and sample
+  // still show; the level stays null until judgeable.
+  const aggregate = {
+    ...rawAggregate,
+    level: rawAggregate.sample >= rawAggregate.minSample
+      ? rawAggregate.level : null,
+    priorLevel: rawAggregate.priorSample !== null &&
+        rawAggregate.priorSample >= rawAggregate.minSample
+      ? rawAggregate.priorLevel : null,
+  };
   return {
     // Individual level/rate/single-dot discipline from the tracker slice.
     // Its prescription/week model is not grip's counted-week model, so
@@ -256,7 +275,11 @@ export function runGripVertical({ catalogDoc, mode, memberId = "member-1", membe
   };
 
   const row = gripRow(catalogDoc);
-  const config = { ...gripConfigFromCatalog(row), completionCreditTier: SIDE_PLAN_CONFIG.completionCreditTier };
+  // Frozen after the tier override: no stage may mutate tunables.
+  const config = Object.freeze({
+    ...gripConfigFromCatalog(row),
+    completionCreditTier: SIDE_PLAN_CONFIG.completionCreditTier,
+  });
 
   // 1. Catalog -> shelf view-model (fail closed on the real row).
   const shelfDoc = fixture
@@ -418,12 +441,16 @@ export function runGripVertical({ catalogDoc, mode, memberId = "member-1", membe
       "credit stacking recommendation seam",
       "free-plan scope open",
       "screening package proposed-not-adopted",
+      "catalog deadline prose vs inclusive engine definition: confirmation owed",
+      "free-grant/unknown-price proven at engine level only, not checkout level",
     ] : [
       ...shelfRow.gateReasons,
       "claim mechanics open_not_decided",
       "credit stacking recommendation seam",
       "free-plan scope open",
       "screening package proposed-not-adopted",
+      "catalog deadline prose vs inclusive engine definition: confirmation owed",
+      "free-grant/unknown-price proven at engine level only, not checkout level",
     ],
   };
 }

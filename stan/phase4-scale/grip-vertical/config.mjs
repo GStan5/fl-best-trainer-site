@@ -14,8 +14,15 @@
 
 export const GRIP_RECOMMENDATION_DEFAULTS = Object.freeze({
   // Prose values from the catalog row / draft, as data.
+  // Catalog wording: "48+ hours after last counted session" — the basis
+  // is the last session that counted toward the finish, not any later
+  // routine session (a same-day-training retest is still invalid).
   retestMinHoursAfterLastSession: 48,
+  retestGapBasis: "last-counted-session",
   retestExtensionDays: 7,
+  // A pause may not start before it is declared, beyond this grace.
+  // Zero = no retroactive pause start. Changing it is a config change.
+  pauseDeclarationGraceDays: 0,
   trialTooHeavyBelowSeconds: 10,
   voidWindowSeconds: 3,
   voidReasons: Object.freeze(["setup-slip"]),
@@ -157,6 +164,14 @@ export function validateGripConfig(config) {
   if (!Array.isArray(config.variables) || config.variables.length === 0) {
     errors.push("variables required");
   }
+  if (!Number.isSafeInteger(config.pauseDeclarationGraceDays) ||
+      config.pauseDeclarationGraceDays < 0) {
+    errors.push("pauseDeclarationGraceDays must be a non-negative integer");
+  }
+  if (config.retestGapBasis !== "last-counted-session") {
+    errors.push("retestGapBasis must be last-counted-session (catalog wording)");
+  }
+  posInt(errors, "retestMinHoursAfterLastSession", config.retestMinHoursAfterLastSession);
   if (config.claimMechanics !== "open_not_decided") {
     errors.push("claimMechanics must stay open_not_decided until decided");
   }

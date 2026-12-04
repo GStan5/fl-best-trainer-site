@@ -22,9 +22,13 @@ const improved = runGripVertical({
   events: improvedScenario.events, asOfDate: improvedScenario.retestDate,
 });
 const flatScenario = fixtureScenario("flat");
+// As of the claim date (retest + 2 days in the fixture scenario), so
+// the evaluation receipt includes the claim it displays.
+const flatClaimDate = new Date(`${flatScenario.retestDate}T00:00:00Z`);
+flatClaimDate.setUTCDate(flatClaimDate.getUTCDate() + 2);
 const flat = runGripVertical({
   catalogDoc, mode: "fixture", memberTier: "core", fixturePriceMinor: FIXTURE_PRICE_MINOR,
-  events: flatScenario.events, asOfDate: flatScenario.retestDate,
+  events: flatScenario.events, asOfDate: flatClaimDate.toISOString().slice(0, 10),
 });
 // Mid-on-ramp progress: replay only the first weeks of fixture events.
 const progressEvents = improvedScenario.events.filter((e) => e.date <= "2027-02-02");
@@ -36,13 +40,18 @@ const progressEvaluation = evaluateGrip(progressRun.state, progressRun.config, "
 
 const screens = gripScreens({ real, improved, flat, progressEvaluation });
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// Break opportunities only at token separators, never mid-token and
+// never inside a date.
+const softBreaks = (s) => esc(s)
+  .replace(/([._/])/g, "$1<wbr>")
+  .replace(/(\d{4}-\d{2}-\d{2})/g, '<span class="nowrap">$1</span>');
 const screenHtml = (screen) => `<section class="card" id="${esc(screen.id)}">
   <p><span class="badge ${screen.synthetic ? "fixture" : "gate"}">${screen.synthetic ? "synthetic fixture" : "real catalog"}</span>
   <span class="badge">${esc(screen.badge)}</span></p>
   <h2>${esc(screen.title)}</h2>
-  <dl>${screen.lines.map(([k, v]) => `<div class="row"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+  <dl>${screen.lines.map(([k, v]) => `<div class="row"><dt>${softBreaks(k)}</dt><dd>${softBreaks(v)}</dd></div>`).join("")}</dl>
   <h3>${esc(screen.listTitle)}</h3>
-  <ul>${screen.list.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>
+  <ul>${screen.list.map((item) => `<li>${softBreaks(item)}</li>`).join("")}</ul>
 </section>`;
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -62,11 +71,11 @@ main{max-width:1200px;margin:0 auto;padding:16px 20px 40px}h1{font-size:34px;lin
 .badge.gate{background:var(--seam-bg);color:var(--seam-ink);border-color:var(--seam-ink)}
 .badge.fixture{background:var(--navy);color:#fff}
 dl{margin:0}.row{display:grid;grid-template-columns:1fr;gap:0;padding:7px 0;border-top:1px solid var(--line)}
-dt{font-weight:700;min-width:0}dd{margin:0;color:var(--muted);min-width:0;overflow-wrap:anywhere}
-ul{margin:0;padding-left:22px}li{margin:0 0 5px}
+dt{font-weight:700;min-width:0;overflow-wrap:break-word}dd{margin:0;color:var(--muted);min-width:0;overflow-wrap:break-word}
+ul{margin:0;padding-left:22px}li{margin:0 0 5px;overflow-wrap:break-word}.nowrap{white-space:nowrap}
 footer{padding:0 20px 36px;color:var(--muted);font-size:16px;max-width:1200px;margin:0 auto}
-@media(min-width:700px){h1{font-size:38px}.row{grid-template-columns:190px minmax(0,1fr);gap:12px}}
-@media(min-width:1000px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(min-width:700px){h1{font-size:38px}.row{grid-template-columns:215px minmax(0,1fr);gap:12px}}
+@media(min-width:1000px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.card:last-child{grid-column:span 2}}
 @media(min-width:1600px){body{font-size:20px}main,footer,header .inner{max-width:1500px}.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}}
 </style></head><body>
 <div class="bar">Preview only — development build. Real grip plan is gated and not for sale; fixture screens are synthetic wiring proof.</div>
