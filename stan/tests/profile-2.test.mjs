@@ -18,10 +18,10 @@ import {
 } from "../core/registry.mjs";
 import { validateProfile } from "../core/profile-schema.mjs";
 import {
-  exportProfile,
   hasPermission,
   validateAuditEntry,
 } from "../core/contracts.mjs";
+import { exportValidatedProfile } from "../core/data-portability.mjs";
 import { evaluateProposal, validateBusinessContext } from "../core/context.mjs";
 import {
   scorePartnerTarget,
@@ -138,7 +138,7 @@ test("isolation: export, permissions, audit, and keys never cross profiles", () 
     orders: [{ profile_id: "profile-2", id: "o2" }],
     content: [{ profile_id: "profile-2", id: "k2" }],
   };
-  const exported2 = exportProfile(PROFILE_2_FIXTURE, [...entries1, ...entries2], collections);
+  const exported2 = exportValidatedProfile(PROFILE_2_FIXTURE, [...entries1, ...entries2], collections);
   assert.equal(exported2.profile_id, "profile-2");
   assert.equal(exported2.registry.length, 175);
   assert.ok(exported2.registry.every((e) => e.profile_id === "profile-2"));
@@ -146,11 +146,13 @@ test("isolation: export, permissions, audit, and keys never cross profiles", () 
   assert.deepEqual(exported2.customers, []);
   assert.deepEqual(exported2.orders.map((r) => r.id), ["o2"]);
   assert.deepEqual(exported2.content.map((r) => r.id), ["k2"]);
-  assert.deepEqual(exported2.deletion, {
-    supported: true,
-    scope: "profile config, registry state, events, customers, orders, content",
-  });
-  const exported1 = exportProfile(PROFILE_1, [...entries1, ...entries2], collections);
+  assert.equal(exported2.deletion.supported, true);
+  assert.equal(
+    exported2.deletion.scope,
+    "profile config, registry state, events, customers, orders, content",
+  );
+  assert.equal(exported2.diagnostics.complete, true);
+  const exported1 = exportValidatedProfile(PROFILE_1, [...entries1, ...entries2], collections);
   assert.ok(exported1.registry.every((e) => e.profile_id === "profile-1"));
   assert.deepEqual(exported1.orders, []);
 
@@ -187,15 +189,12 @@ test("adapter declarations cover the known surfaces and stay unconnected", () =>
       assert.ok(!/^n\/?a$/i.test(contract.idempotency.duplicate_behavior));
       assert.ok(!/^n\/?a$/i.test(contract.idempotency.replay_behavior));
     }
-    // Declaration only: no provider, credential, or live-status field
-    // exists in the contract shape to assert a connection with.
-    assert.deepEqual(Object.keys(contract).sort(), [
-      "error_behavior",
-      "idempotency",
-      "kind",
-      "operations",
-      "profile_id",
-    ]);
+    // Declaration only: gated status, no provider, no credential
+    // reference, and no evidence date asserting a connection.
+    assert.equal(contract.status, "declared-gated");
+    assert.equal(contract.provider, null);
+    assert.equal(contract.credential_ref, null);
+    assert.equal(contract.evidence_date, null);
   }
 });
 

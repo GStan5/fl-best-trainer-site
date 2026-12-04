@@ -16,7 +16,8 @@ import {
   validateRegistryEntry,
 } from "../core/registry.mjs";
 import { validateProfile } from "../core/profile-schema.mjs";
-import { exportProfile, hasPermission, validateAuditEntry, validateDecisionQueue } from "../core/contracts.mjs";
+import { hasPermission, validateAuditEntry, validateDecisionQueue } from "../core/contracts.mjs";
+import { exportValidatedProfile } from "../core/data-portability.mjs";
 import { PROFILE_1 } from "../profile/profile-1.mjs";
 import {
   adapterError,
@@ -201,8 +202,13 @@ test("profile 1 validates; bad configs are rejected", () => {
 
 test("adapter contract shape, idempotency, and error contract", () => {
   const good = {
+    id: "payments-primary",
     kind: "payments",
     profile_id: "profile-1",
+    status: "declared-gated",
+    provider: null,
+    credential_ref: null,
+    evidence_date: null,
     operations: ["charge", "refund-as-credit"],
     idempotency: {
       key_source: "caller-supplied logical operation id",
@@ -230,7 +236,7 @@ test("adapter contract shape, idempotency, and error contract", () => {
     retryable: true,
   });
   assert.throws(() => adapterError("provider_said_no", "nope"), /unknown adapter error code/);
-  assert.equal(idempotencyKey("profile-1", "charge", "order-1"), "profile-1:charge:order-1");
+  assert.equal(idempotencyKey("profile-1", "charge", "order-1"), "adapter:profile-1:charge:order-1");
   assert.notEqual(
     idempotencyKey("profile-1", "charge", "order-1"),
     idempotencyKey("profile-2", "charge", "order-1"),
@@ -436,6 +442,6 @@ test("core contracts: decision queue, permissions, audit log, export isolation",
   assert.equal(hasPermission([{ profile_id: "profile-1", role: "owner" }], "profile-2", "owner"), false);
   assert.deepEqual(validateAuditEntry({ profile_id: "profile-1", actor_role: "ai-operator", action: "propose", target: "slice", dry_run: true, approved_by: null, created_at: "2026-12-03" }), []);
   const entries = generateRegistry(FRAMEWORKS, PROFILE_1);
-  assert.equal(exportProfile(PROFILE_1, entries).registry.length, 175);
+  assert.equal(exportValidatedProfile(PROFILE_1, entries, { events: [], customers: [], orders: [], content: [] }).registry.length, 175);
   assert.throws(() => generateRegistry(FRAMEWORKS, { ...PROFILE_1, framework_state: {} }), /missing explicit state/);
 });

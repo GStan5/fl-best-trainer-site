@@ -28,7 +28,8 @@
 
 export const PROFILE_2_FIXTURE = Object.freeze({
   profile_id: "profile-2",
-  schema_version: 1,
+  schema_version: 2,
+  compliance_status: "gated",
   identity: {
     business_name: "Mikayla Klauber",
     legal_entity: null,
@@ -37,10 +38,10 @@ export const PROFILE_2_FIXTURE = Object.freeze({
     description: null,
   },
   offers: [
-    { id: "starter-kit-15", name: "Starter kit (contents gated)", price_amount: 15, currency: "USD", interval: "one-time", decision_status: "open", contents: null, delivery: "physical fulfillment; method and charges gated", standalone_value_amount: null, unit_cost_amount: null },
-    { id: "starter-kit-29", name: "Starter kit (contents gated)", price_amount: 29, currency: "USD", interval: "one-time", decision_status: "open", contents: null, delivery: "physical fulfillment; method and charges gated", standalone_value_amount: null, unit_cost_amount: null },
-    { id: "starter-kit-49", name: "Starter kit (contents gated)", price_amount: 49, currency: "USD", interval: "one-time", decision_status: "open", contents: null, delivery: "physical fulfillment; method and charges gated", standalone_value_amount: null, unit_cost_amount: null },
-    { id: "starter-kit-79", name: "Starter kit (contents gated)", price_amount: 79, currency: "USD", interval: "one-time", decision_status: "open", contents: null, delivery: "physical fulfillment; method and charges gated", standalone_value_amount: null, unit_cost_amount: null },
+    { id: "starter-kit-15", name: "Starter kit (contents gated)", price_amount: 15, currency: "USD", interval: "one-time", decision_status: "open", sellable: false, contents: null, delivery: "physical fulfillment; method and charges gated", standalone_value_amount: null, unit_cost_amount: null, guarantee_terms: null, shipping_charge_amount: null, inventory_status: "unknown", tax_treatment: null },
+    { id: "starter-kit-29", name: "Starter kit (contents gated)", price_amount: 29, currency: "USD", interval: "one-time", decision_status: "open", sellable: false, contents: null, delivery: "physical fulfillment; method and charges gated", standalone_value_amount: null, unit_cost_amount: null, guarantee_terms: null, shipping_charge_amount: null, inventory_status: "unknown", tax_treatment: null },
+    { id: "starter-kit-49", name: "Starter kit (contents gated)", price_amount: 49, currency: "USD", interval: "one-time", decision_status: "open", sellable: false, contents: null, delivery: "physical fulfillment; method and charges gated", standalone_value_amount: null, unit_cost_amount: null, guarantee_terms: null, shipping_charge_amount: null, inventory_status: "unknown", tax_treatment: null },
+    { id: "starter-kit-79", name: "Starter kit (contents gated)", price_amount: 79, currency: "USD", interval: "one-time", decision_status: "open", sellable: false, contents: null, delivery: "physical fulfillment; method and charges gated", standalone_value_amount: null, unit_cost_amount: null, guarantee_terms: null, shipping_charge_amount: null, inventory_status: "unknown", tax_treatment: null },
   ],
   channels: ["guide", "blog", "shop", "newsletter"],
   compliance_rules: [
@@ -55,7 +56,7 @@ export const PROFILE_2_FIXTURE = Object.freeze({
     "Owner confirmation of contents, values, costs, compliance, and fulfillment is required before any operating use.",
   ],
   default_live_gate:
-    "Validation fixture only; nothing live until the owner confirms the gated facts and decides to operate.",
+    "Validation fixture only; nothing in this fixture is live, merged, sent, or spent.",
   business_context: {
     development_stage: "development",
     paying_customers: null,
@@ -94,6 +95,57 @@ export const PROFILE_2_FIXTURE = Object.freeze({
       { id: "governance-continuity", ready_threshold: 100, minimum_completeness: 1, checks: [{ id: "checker-independent", label: "Checker is never the builder", weight: 1 }, { id: "export-tested", label: "Export and deletion contract is tested", weight: 1 }] },
     ],
   },
+  // No business-specific metric has been decided for this fixture.
+  // Generic Core metrics still resolve; no Profile 1 funnel metric
+  // leaks in through Core.
+  metric_definitions: [],
+  metric_overrides: [],
+  adapters: [
+    {
+      id: "site-primary", kind: "site", profile_id: "profile-2",
+      status: "declared-gated", provider: null, credential_ref: null, evidence_date: null,
+      operations: ["publish-content", "read-content"],
+      idempotency: {
+        key_source: "caller-supplied logical operation id",
+        duplicate_behavior: "returns the original result without publishing twice",
+        replay_behavior: "replayed events are acknowledged and ignored",
+      },
+      error_behavior: "provider failures map to the shared adapter error codes",
+    },
+    {
+      id: "payments-primary", kind: "payments", profile_id: "profile-2",
+      status: "declared-gated", provider: null, credential_ref: null, evidence_date: null,
+      operations: ["charge", "refund"],
+      idempotency: {
+        key_source: "caller-supplied logical operation id",
+        duplicate_behavior: "returns the original result without charging again",
+        replay_behavior: "webhook replay is acknowledged and ignored",
+      },
+      error_behavior: "provider failures map to the shared adapter error codes",
+    },
+    {
+      id: "email-primary", kind: "email", profile_id: "profile-2",
+      status: "declared-gated", provider: null, credential_ref: null, evidence_date: null,
+      operations: ["send", "suppress"],
+      idempotency: {
+        key_source: "caller-supplied logical operation id",
+        duplicate_behavior: "returns the original result without sending again",
+        replay_behavior: "webhook replay is acknowledged and ignored",
+      },
+      error_behavior: "provider failures map to the shared adapter error codes",
+    },
+    {
+      id: "fulfillment-primary", kind: "fulfillment", profile_id: "profile-2",
+      status: "declared-gated", provider: null, credential_ref: null, evidence_date: null,
+      operations: ["reserve", "ship", "track"],
+      idempotency: {
+        key_source: "caller-supplied logical operation id",
+        duplicate_behavior: "returns the original result without shipping twice",
+        replay_behavior: "webhook replay is acknowledged and ignored",
+      },
+      error_behavior: "provider failures map to the shared adapter error codes",
+    },
+  ],
   decision_queue: [
     { id: "legal-entity-and-avatar", question: "What are the legal entity and avatar, confirmed by the owner?", recommendation: "No recommendation recorded; owner confirmation required", default_build_path: "Stay null and gated; build nothing live from this fixture", blocks: "identity and avatar claims", status: "open" },
     { id: "kit-contents-values-costs", question: "What does each kit contain, and what are its standalone value and unit cost?", recommendation: "No recommendation recorded; owner confirmation required", default_build_path: "Offers stay open and unsellable with null contents, values, and costs", blocks: "selling any kit", status: "open" },
@@ -283,54 +335,7 @@ export const PROFILE_2_FIXTURE = Object.freeze({
   },
 });
 
-// Adapter contract declarations for the fixture profile. Declarations
-// only: no provider is named, no credential is referenced, nothing is
-// connected, and no operation below can run. Analytics and support
-// adapters are deliberately absent until the owner decides they are
-// needed; see the adapter-selection decision above.
-export const PROFILE_2_ADAPTERS = Object.freeze([
-  {
-    kind: "site",
-    profile_id: "profile-2",
-    operations: ["publish-content", "read-content"],
-    idempotency: {
-      key_source: "caller-supplied logical operation id",
-      duplicate_behavior: "returns the original result without publishing twice",
-      replay_behavior: "replayed events are acknowledged and ignored",
-    },
-    error_behavior: "provider failures map to the shared adapter error codes",
-  },
-  {
-    kind: "payments",
-    profile_id: "profile-2",
-    operations: ["charge", "refund"],
-    idempotency: {
-      key_source: "caller-supplied logical operation id",
-      duplicate_behavior: "returns the original result without charging again",
-      replay_behavior: "webhook replay is acknowledged and ignored",
-    },
-    error_behavior: "provider failures map to the shared adapter error codes",
-  },
-  {
-    kind: "email",
-    profile_id: "profile-2",
-    operations: ["send", "suppress"],
-    idempotency: {
-      key_source: "caller-supplied logical operation id",
-      duplicate_behavior: "returns the original result without sending again",
-      replay_behavior: "webhook replay is acknowledged and ignored",
-    },
-    error_behavior: "provider failures map to the shared adapter error codes",
-  },
-  {
-    kind: "fulfillment",
-    profile_id: "profile-2",
-    operations: ["reserve", "ship", "track"],
-    idempotency: {
-      key_source: "caller-supplied logical operation id",
-      duplicate_behavior: "returns the original result without shipping twice",
-      replay_behavior: "webhook replay is acknowledged and ignored",
-    },
-    error_behavior: "provider failures map to the shared adapter error codes",
-  },
-]);
+// Adapter declarations are part of validated profile config above.
+// This alias keeps the fixture surface explicit for tests; it is the
+// same gated declaration set, not a second source of truth.
+export const PROFILE_2_ADAPTERS = PROFILE_2_FIXTURE.adapters;

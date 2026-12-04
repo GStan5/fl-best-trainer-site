@@ -47,7 +47,7 @@ export const VISUAL_VERDICTS = Object.freeze([
   "not-applicable",
 ]);
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+import { daysBetween, isValidIsoDate, todayIsoDate } from "./dates.mjs";
 
 function isPlainObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -63,7 +63,7 @@ function checkExactKeys(obj, allowed, path, problems) {
 }
 
 function checkStringArray(value, path, problems) {
-  if (!Array.isArray(value) || value.some((v) => typeof v !== "string" || v.length === 0)) {
+  if (!Array.isArray(value) || value.some((v) => typeof v !== "string" || v.trim().length === 0)) {
     problems.push(`${path} must be an array of non-empty strings`);
   }
 }
@@ -121,6 +121,9 @@ export function validateBusinessContext(context) {
       "business_context.capacity",
       problems,
     );
+    if (typeof context.capacity.human_hours_per_week === "number" && context.capacity.human_hours_per_week > 168) {
+      problems.push("business_context.capacity.human_hours_per_week cannot exceed 168");
+    }
     if (context.capacity.human_hours_per_week !== null) {
       checkNonNegativeNumber(
         context.capacity.human_hours_per_week,
@@ -130,8 +133,15 @@ export function validateBusinessContext(context) {
     }
     checkStringArray(context.capacity.notes, "business_context.capacity.notes", problems);
   }
-  if (!ISO_DATE.test(context.evidence_date ?? "")) {
-    problems.push("business_context.evidence_date must be an ISO date (YYYY-MM-DD)");
+  if (!isValidIsoDate(context.evidence_date)) {
+    problems.push("business_context.evidence_date must be a valid ISO calendar date (YYYY-MM-DD)");
+  } else if (context.evidence_date > todayIsoDate()) {
+    problems.push("business_context.evidence_date must not be in the future");
+  } else if (daysBetween(context.evidence_date, todayIsoDate()) > 366) {
+    problems.push("business_context.evidence_date is stale: older than 366 days");
+  }
+  if (context.paying_customers !== null && !Number.isInteger(context.paying_customers)) {
+    problems.push("business_context.paying_customers must be an integer or null");
   }
   return problems;
 }
@@ -167,6 +177,11 @@ export function evaluateProposal(proposal, context) {
     return { status: "fail", findings: ["proposal must be an object"] };
   }
 
+  for (const key of Object.keys(proposal)) {
+    if (!["id", "touches_frontend", "minimum_stage", "requires_paying_customers", "requires_live_surface", "visual_evidence", "decision"].includes(key)) {
+      findings.push(`proposal: unknown field: ${key}`);
+    }
+  }
   // Business-state fit: stage, customers, live surface.
   let deferred = false;
   const stageIndex = BUSINESS_STAGES.indexOf(context.development_stage);
@@ -180,6 +195,11 @@ export function evaluateProposal(proposal, context) {
     findings.push(
       `deferred: needs stage ${proposal.minimum_stage}, business is at ${context.development_stage}`,
     );
+  }
+  for (const field of ["touches_frontend", "requires_paying_customers", "requires_live_surface"]) {
+    if (typeof proposal[field] !== "boolean") {
+      findings.push(`proposal.${field} must be true or false`);
+    }
   }
   if (proposal.requires_paying_customers === true) {
     if (context.paying_customers === null) {
@@ -206,18 +226,32 @@ export function evaluateProposal(proposal, context) {
     if (!isPlainObject(evidence)) {
       findings.push("frontend proposal needs visual_evidence for every screen size");
     } else {
+      const captures = SCREEN_CLASSES.map((screen) => evidence[screen]?.capture);
+      if (
+        captures.every((capture) => typeof capture === "string" && capture.trim().length > 0) &&
+        new Set(captures.map((capture) => capture.trim())).size !== captures.length
+      ) {
+        findings.push("visual evidence captures must be distinct for every screen size");
+      }
       for (const screen of SCREEN_CLASSES) {
         const entry = evidence[screen];
         if (!isPlainObject(entry)) {
           findings.push(`visual evidence missing for ${screen}`);
           continue;
         }
-        if (typeof entry.capture !== "string" || entry.capture.length === 0) {
+        if (typeof entry.capture !== "string" || entry.capture.trim().length === 0) {
           findings.push(`visual evidence for ${screen} needs a capture reference`);
         }
         if (!isPlainObject(entry.checks)) {
           findings.push(`visual checks missing for ${screen}`);
           continue;
+        }
+        for (const dimension of VISUAL_DIMENSIONS) {
+          if (entry.checks[dimension] === "not-applicable") {
+            findings.push(
+              `visual checks for ${screen} ${dimension} cannot be not-applicable`,
+            );
+          }
         }
         for (const dimension of VISUAL_DIMENSIONS) {
           const verdict = entry.checks[dimension];
@@ -246,11 +280,11 @@ export function evaluateProposal(proposal, context) {
       findings.push("proposal.decision must be an object");
     } else {
       for (const field of ["upside", "downside", "reversibility"]) {
-        if (typeof d[field] !== "string" || d[field].length === 0) {
-          findings.push(`proposal.decision.${field} must be a non-empty string`);
+        if (typeof d[field] !== "string" || d[field].trim().length < 3) {
+          findings.push(`proposal.decision.${field} must be a substantive string`);
         }
       }
-      if (typeof d.probability !== "number" || d.probability < 0 || d.probability > 1) {
+      if (typeof d.probability !== "number" || !Number.isFinite(d.probability) || d.probability < 0 || d.probability > 1) {
         findings.push("proposal.decision.probability must be a number from 0 to 1");
       }
       if (d.ruin_possible === true) {
@@ -259,20 +293,22 @@ export function evaluateProposal(proposal, context) {
         findings.push("proposal.decision.ruin_possible must be true or false");
       }
       if (!Array.isArray(d.alternatives) || d.alternatives.length < 2 ||
+          d.alternatives.some((a) => typeof a !== "string" || a.trim().length === 0) ||
+          new Set(d.alternatives.map((a) => typeof a === "string" ? a.trim().toLowerCase() : a)).size !== d.alternatives.length ||
           !d.alternatives.includes("do-nothing")) {
         findings.push("proposal.decision.alternatives must compare at least two alternatives including do-nothing");
       }
-      if (typeof d.builder_role !== "string" || d.builder_role.length === 0 ||
-          typeof d.checker_role !== "string" || d.checker_role.length === 0) {
+      if (typeof d.builder_role !== "string" || d.builder_role.trim().length === 0 ||
+          typeof d.checker_role !== "string" || d.checker_role.trim().length === 0) {
         findings.push("proposal.decision.builder_role and checker_role must be named");
-      } else if (d.builder_role === d.checker_role) {
+      } else if (d.builder_role.trim().toLowerCase() === d.checker_role.trim().toLowerCase()) {
         findings.push("checker is never the builder: builder_role and checker_role must differ");
       }
       if (!isPlainObject(d.consequences)) {
         findings.push("proposal.decision.consequences must name first, second, and third order");
       } else {
         for (const order of ["first", "second", "third"]) {
-          if (typeof d.consequences[order] !== "string" || d.consequences[order].length === 0) {
+          if (typeof d.consequences[order] !== "string" || d.consequences[order].trim().length < 3) {
             findings.push(`proposal.decision.consequences.${order} must be a non-empty string`);
           }
         }

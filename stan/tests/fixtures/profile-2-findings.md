@@ -50,7 +50,7 @@ mapping could not see.
   no invented weights or thresholds, and scoring any target is an
   unconfigured-type error, never a verdict. Profile 1 types and
   scoring are unchanged.
-- F3. Offers may carry optional `contents` and `delivery` (string or
+- F3. Offers carry required-but-nullable `contents` and `delivery` (string or
   null) and `standalone_value_amount` / `unit_cost_amount`
   (non-negative number or null). Generic to physical, digital, and
   service offers; negative or non-numeric economics are rejected in
@@ -69,38 +69,30 @@ mapping could not see.
   cross-profile export filtering with mixed collections and a
   no-Profile-1-leak check on identity, offers, and channels.
 
-## Logged, not fixed in this slice
+## Fixed in the generic launch-systems slice (2026-12-04)
 
-- F6. Core metric definitions still carry Profile-1-shaped funnel
-  metrics (trial-start, trial-to-buyer, retest-completion) beside
-  the generic opt-in and lead-to-buyer rates, and profiles have no
-  metric-config field. The core-purity scan does not catch funnel
-  nouns. Recommended next slice: generic metrics stay in Core,
-  funnel metrics move to profile config, both profiles tested.
-  Not fixed here because it changes Profile 1's metric surface.
-- F7. Export filters collections by `profile_id` and declares
-  deletion supported, but there is no delete implementation,
-  tombstone, or post-deletion verification, export does not
-  re-validate the profile, and rows missing `profile_id` are
-  silently dropped from export (safe direction for isolation,
-  silent for data loss). Deletion remains a contract to implement
-  per business codebase, with its own test.
-- F8. `stan/scripts/generate-registry.mjs` is hardcoded to Profile 1
-  and one output path. The Core generator is profile-generic and
-  is what the fixture tests use; the script is not parameterized.
-  Parameterizing it belongs with a real second codebase, not with
-  wiring a test fixture into a generator.
-- F9. Adapter contracts have no provider, credential-reference, or
-  gated-versus-connected status field, the kind list has no CRM,
-  AI-operator, or separate inventory/shipping kind (fulfillment
-  covers the last two), and the profile schema has no adapters
-  field, so an adapter set is not part of validated profile config.
-  Fixture consistency (every contract carries profile-2) is
-  test-asserted only.
-- F10. Offer schema still has no guarantee terms, shipping charges,
-  inventory/stock, or tax treatment. A physical offer is therefore
-  expressible for validation but incomplete for operating; the
-  fixture gates selling until the owner confirms those facts.
+- F6. Core metric definitions are generic only (opt-in and
+  lead-to-buyer). Business-specific funnel metrics moved to
+  `profile.metric_definitions`; Profile 2 resolves generic metrics
+  only. Observation judging enforces blank-never-zero, minimum
+  sample, level/rate, and bar verdicts. Scan guards the generic
+  metric/contract modules against profile funnel metric ids.
+- F7. Export validates the profile first and reports rows missing
+  `profile_id` in diagnostics instead of dropping them silently.
+  The generic deletion contract produces a tombstone and verifies
+  remaining rows; missing-owner rows make verification incomplete.
+  Storage deletion itself remains per-business implementation.
+- F8. Registry generator accepts a profile module, export name,
+  and output path, confined to `stan/` and `stan/generated/`.
+- F9. Adapters are validated profile config with id, status,
+  provider, credential reference, and evidence date. Connected
+  requires all three; gated declarations assert no connection.
+  CRM, AI-operator, inventory, and shipping kinds exist.
+- F10. Offer schema carries required-but-nullable guarantee terms, shipping
+  charge, inventory status, and tax treatment, each null/unknown
+  until confirmed. Fixture kits remain open and unsellable.
+
+## Logged, not fixed in this slice
 - F11. Gap systems force all 12 systems with checks and thresholds
   in every profile, by anti-drop design. There is no unconfigured
   state, so the fixture records strict defaults (threshold 100,
@@ -119,13 +111,19 @@ mapping could not see.
 
 ## Checker pass
 
-Builder and checker are the same agent in this slice, so the audit
-was run as a separate adversarial pass over the finished diff
-(re-read, 12 mutation probes all rejected for the intended reason,
-scan, both suites re-run) and the coordinator re-run is the
-independent check. Round 1 fixed two wording items (a wrapped
-schema comment and the fixture evidence-date meaning); round 2
-found nothing new. Findings F6-F13 above are each logged with a
-disposition; no unaddressed finding remains within this scope. Visual
-gate: no frontend was built or changed, so no captures apply; the
-gate itself is test-pinned to fail without visual evidence.
+Original Profile 2 validation slice: builder and checker were the
+same agent, so that audit was a separate adversarial pass over the
+finished diff (re-read, 12 mutation probes, scan, both suites
+re-run), with coordinator re-run as the independent check.
+
+Generic launch-systems slice (2026-12-04): an independent checker
+(checker != builder) found P1 false
+assurance in gated adapter/secret handling, offer sellability, and
+export/deletion completeness; P2 issues in Core metric bars,
+observation window/freshness, generator confinement, scan scope,
+schema versioning, and this findings record; plus P3 adapter,
+price, layering, and visual-gate gaps. Fixes were applied and
+regression-tested; the re-check verdict is recorded in the Stan
+build log. Visual gate: no frontend was built or changed in this
+slice, so no captures apply; the gate remains test-pinned to fail
+without evidence at phone, tablet, desktop, and wide sizes.

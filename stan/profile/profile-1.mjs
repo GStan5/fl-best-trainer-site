@@ -8,7 +8,8 @@
 /** @type {import("../core/profile-schema.mjs")} */
 export const PROFILE_1 = Object.freeze({
   profile_id: "profile-1",
-  schema_version: 1,
+  schema_version: 2,
+  compliance_status: "gated",
   identity: {
     business_name: "FL Best Trainer",
     legal_entity: "FL Best Trainer LLC",
@@ -18,20 +19,20 @@ export const PROFILE_1 = Object.freeze({
       "Adults over 50 who want to lift weights correctly and safely, at home or in a gym, and stay independent for life.",
   },
   offers: [
-    { id: "membership-core", name: "Membership core", price_amount: 97, currency: "USD", interval: "4 weeks" },
-    { id: "membership-top", name: "Membership top", price_amount: 196, currency: "USD", interval: "4 weeks" },
-    { id: "membership-founding", name: "Membership founding (top tier)", price_amount: 92, currency: "USD", interval: "4 weeks", cap: 20 },
-    { id: "membership-core-annual", name: "Membership core annual", price_amount: 1072, currency: "USD", interval: "year" },
-    { id: "membership-top-annual", name: "Membership top annual", price_amount: 2166, currency: "USD", interval: "year" },
-    { id: "membership-founding-annual", name: "Membership founding annual", price_amount: 1017, currency: "USD", interval: "year" },
-    { id: "flagship-package", name: "Flagship package", price_amount: 1200, currency: "USD", interval: "one-time" },
-    { id: "flagship-package-completer", name: "Flagship package completer price", price_amount: 763, currency: "USD", interval: "one-time", decision_status: "open" },
-    { id: "flagship-program-only", name: "Flagship program-only", price_amount: 900, currency: "USD", interval: "one-time" },
-    { id: "flagship-program-only-completer", name: "Flagship program-only completer price", price_amount: 463, currency: "USD", interval: "one-time", decision_status: "open" },
-    { id: "starter-open-shape", name: "Starter (shape open, undecided)", price_amount: 149, currency: "USD", interval: "one-time", decision_status: "open" },
-    { id: "starter-first-premium-month-open", name: "Starter first premium month (shape open, undecided)", price_amount: 37, currency: "USD", interval: "first month", decision_status: "open" },
-    { id: "side-plan", name: "Side plan", price_amount: 249, currency: "USD", interval: "one-time" },
-    { id: "side-plan-premium", name: "Side plan premium member price", price_amount: 149, currency: "USD", interval: "one-time" },
+    { id: "membership-core", name: "Membership core", price_amount: 97, currency: "USD", interval: "4 weeks" , decision_status: "decided", sellable: false, contents: null, delivery: null, standalone_value_amount: null, unit_cost_amount: null, guarantee_terms: null, shipping_charge_amount: 0, inventory_status: "not-applicable", tax_treatment: null },
+    { id: "membership-top", name: "Membership top", price_amount: 196, currency: "USD", interval: "4 weeks" , decision_status: "decided", sellable: false, contents: null, delivery: null, standalone_value_amount: null, unit_cost_amount: null, guarantee_terms: null, shipping_charge_amount: 0, inventory_status: "not-applicable", tax_treatment: null },
+    { id: "membership-founding", name: "Membership founding (top tier)", price_amount: 92, currency: "USD", interval: "4 weeks", cap: 20 , decision_status: "decided", sellable: false, contents: null, delivery: null, standalone_value_amount: null, unit_cost_amount: null, guarantee_terms: null, shipping_charge_amount: 0, inventory_status: "not-applicable", tax_treatment: null },
+    { id: "membership-core-annual", name: "Membership core annual", price_amount: 1072, currency: "USD", interval: "year" , decision_status: "decided", sellable: false, contents: null, delivery: null, standalone_value_amount: null, unit_cost_amount: null, guarantee_terms: null, shipping_charge_amount: 0, inventory_status: "not-applicable", tax_treatment: null },
+    { id: "membership-top-annual", name: "Membership top annual", price_amount: 2166, currency: "USD", interval: "year" , decision_status: "decided", sellable: false, contents: null, delivery: null, standalone_value_amount: null, unit_cost_amount: null, guarantee_terms: null, shipping_charge_amount: 0, inventory_status: "not-applicable", tax_treatment: null },
+    { id: "membership-founding-annual", name: "Membership founding annual", price_amount: 1017, currency: "USD", interval: "year" , decision_status: "decided", sellable: false, contents: null, delivery: null, standalone_value_amount: null, unit_cost_amount: null, guarantee_terms: null, shipping_charge_amount: 0, inventory_status: "not-applicable", tax_treatment: null },
+    { id: "flagship-package", name: "Flagship package", price_amount: 1200, currency: "USD", interval: "one-time" , decision_status: "decided", sellable: false, contents: null, delivery: null, standalone_value_amount: null, unit_cost_amount: null, guarantee_terms: null, shipping_charge_amount: 0, inventory_status: "not-applicable", tax_treatment: null },
+    { id: "flagship-package-completer", name: "Flagship package completer price", price_amount: 763, currency: "USD", interval: "one-time", decision_status: "open" , sellable: false, contents: null, delivery: null, standalone_value_amount: null, unit_cost_amount: null, guarantee_terms: null, shipping_charge_amount: 0, inventory_status: "not-applicable", tax_treatment: null },
+    { id: "flagship-program-only", name: "Flagship program-only", price_amount: 900, currency: "USD", interval: "one-time" , decision_status: "decided", sellable: false, contents: null, delivery: null, standalone_value_amount: null, unit_cost_amount: null, guarantee_terms: null, shipping_charge_amount: 0, inventory_status: "not-applicable", tax_treatment: null },
+    { id: "flagship-program-only-completer", name: "Flagship program-only completer price", price_amount: 463, currency: "USD", interval: "one-time", decision_status: "open" , sellable: false, contents: null, delivery: null, standalone_value_amount: null, unit_cost_amount: null, guarantee_terms: null, shipping_charge_amount: 0, inventory_status: "not-applicable", tax_treatment: null },
+    { id: "starter-open-shape", name: "Starter (shape open, undecided)", price_amount: 149, currency: "USD", interval: "one-time", decision_status: "open" , sellable: false, contents: null, delivery: null, standalone_value_amount: null, unit_cost_amount: null, guarantee_terms: null, shipping_charge_amount: 0, inventory_status: "not-applicable", tax_treatment: null },
+    { id: "starter-first-premium-month-open", name: "Starter first premium month (shape open, undecided)", price_amount: 37, currency: "USD", interval: "first month", decision_status: "open" , sellable: false, contents: null, delivery: null, standalone_value_amount: null, unit_cost_amount: null, guarantee_terms: null, shipping_charge_amount: 0, inventory_status: "not-applicable", tax_treatment: null },
+    { id: "side-plan", name: "Side plan", price_amount: 249, currency: "USD", interval: "one-time" , decision_status: "decided", sellable: false, contents: null, delivery: null, standalone_value_amount: null, unit_cost_amount: null, guarantee_terms: null, shipping_charge_amount: 0, inventory_status: "not-applicable", tax_treatment: null },
+    { id: "side-plan-premium", name: "Side plan premium member price", price_amount: 149, currency: "USD", interval: "one-time" , decision_status: "decided", sellable: false, contents: null, delivery: null, standalone_value_amount: null, unit_cost_amount: null, guarantee_terms: null, shipping_charge_amount: 0, inventory_status: "not-applicable", tax_treatment: null },
   ],
   channels: [
     "blog (live)",
@@ -55,7 +56,7 @@ export const PROFILE_1 = Object.freeze({
     "Search Console verification, partner tracking, and email deliverability are Gavin-gated and tracked separately.",
   ],
   default_live_gate:
-    "Preview only; nothing live until Gavin says the whole online business is complete.",
+    "Preview only until Gavin says the whole online business is complete; launch is all at once.",
   // Business-state context: proposals are ranked against this, and
   // later-stage machinery is deferred until the state reaches it.
   business_context: {
@@ -202,6 +203,74 @@ export const PROFILE_1 = Object.freeze({
   // entries name one canonical owner, one acceptance test, dated
   // evidence. Parked/blocked entries name their trigger. Duplicate
   // rows cross-reference one canonical owner via canonical_ref.
+  // Business-specific funnel metrics live in profile config. Core
+  // supplies only generic opt-in and lead-to-buyer definitions.
+  // Bars are null until decided; unknown data stays blank.
+  metric_definitions: [
+    { id: "trial-start-rate", numerator: "trial starts", denominator: "leads", minimum_sample: 100, window_days: 28, bar: null, direction: "higher-is-better" },
+    { id: "trial-to-buyer-rate", numerator: "buyers", denominator: "trial starts", minimum_sample: 30, window_days: 28, bar: null, direction: "higher-is-better" },
+    { id: "retest-completion-rate", numerator: "retests", denominator: "baselines due", minimum_sample: 30, window_days: 28, bar: null, direction: "higher-is-better" },
+  ],
+  metric_overrides: [],
+  // Adapter declarations only. Nothing here is connected, no
+  // provider is asserted, and no credential value is stored.
+  adapters: [
+    {
+      id: "site-primary", kind: "site", profile_id: "profile-1",
+      status: "declared-gated", provider: null, credential_ref: null, evidence_date: null,
+      operations: ["publish-content", "read-content"],
+      idempotency: {
+        key_source: "caller-supplied logical operation id",
+        duplicate_behavior: "returns the original result without publishing twice",
+        replay_behavior: "replayed events are acknowledged and ignored",
+      },
+      error_behavior: "provider failures map to the shared adapter error codes",
+    },
+    {
+      id: "payments-primary", kind: "payments", profile_id: "profile-1",
+      status: "declared-gated", provider: null, credential_ref: null, evidence_date: null,
+      operations: ["charge", "refund-as-credit"],
+      idempotency: {
+        key_source: "caller-supplied logical operation id",
+        duplicate_behavior: "returns the original result without charging again",
+        replay_behavior: "webhook replay is acknowledged and ignored",
+      },
+      error_behavior: "provider failures map to the shared adapter error codes",
+    },
+    {
+      id: "email-primary", kind: "email", profile_id: "profile-1",
+      status: "declared-gated", provider: null, credential_ref: null, evidence_date: null,
+      operations: ["send", "suppress"],
+      idempotency: {
+        key_source: "caller-supplied logical operation id",
+        duplicate_behavior: "returns the original result without sending again",
+        replay_behavior: "webhook replay is acknowledged and ignored",
+      },
+      error_behavior: "provider failures map to the shared adapter error codes",
+    },
+    {
+      id: "analytics-primary", kind: "analytics", profile_id: "profile-1",
+      status: "declared-gated", provider: null, credential_ref: null, evidence_date: null,
+      operations: ["read-metrics"],
+      idempotency: {
+        key_source: "caller-supplied logical operation id",
+        duplicate_behavior: "returns the original result without recording twice",
+        replay_behavior: "replayed events are acknowledged and ignored",
+      },
+      error_behavior: "provider failures map to the shared adapter error codes",
+    },
+    {
+      id: "support-primary", kind: "support", profile_id: "profile-1",
+      status: "declared-gated", provider: null, credential_ref: null, evidence_date: null,
+      operations: ["read-cases", "record-resolution"],
+      idempotency: {
+        key_source: "caller-supplied logical operation id",
+        duplicate_behavior: "returns the original result without recording twice",
+        replay_behavior: "replayed events are acknowledged and ignored",
+      },
+      error_behavior: "provider failures map to the shared adapter error codes",
+    },
+  ],
   decision_queue: [
     { id: "starter-shape", question: "Starter keep narrowed, keep as-is, merge, or cut?", recommendation: "Keep narrowed as quiet beginner downsell", default_build_path: "Build behind config flag, never beside trial", blocks: "downsell presentation", status: "open" },
     { id: "trial-completer-price", question: "Does trial completion earn completer price?", recommendation: "No; Starter completion only", default_build_path: "List price after trial, trade stated up front", blocks: "trial choice screen copy", status: "open" },

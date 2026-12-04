@@ -7,6 +7,8 @@
 // registry is regenerated (stan/scripts/generate-registry.mjs).
 
 /** Phase names in fixed order. Phases are taxonomy, not build order. */
+import { daysBetween, isValidIsoDate, todayIsoDate } from "./dates.mjs";
+
 export const PHASE_NAMES = Object.freeze({
   1: "Offer",
   2: "Leads",
@@ -109,16 +111,16 @@ export function validateRegistryEntry(entry) {
   for (const field of REGISTRY_ENTRY_FIELDS) {
     if (!(field in entry)) problems.push(`missing field: ${field}`);
   }
-  if (typeof entry.profile_id !== "string" || entry.profile_id.length === 0) {
+  if (typeof entry.profile_id !== "string" || entry.profile_id.trim().length === 0 || entry.profile_id !== entry.profile_id.trim()) {
     problems.push("profile_id must be a non-empty string");
   }
-  if (typeof entry.framework_id !== "string" || entry.framework_id.length === 0) {
+  if (typeof entry.framework_id !== "string" || entry.framework_id.trim().length === 0) {
     problems.push("framework_id must be a non-empty string");
   }
   if (![1, 2, 3, 4].includes(entry.phase)) {
     problems.push("phase must be 1, 2, 3, or 4");
   }
-  if (!Number.isInteger(entry.order) || entry.order < 1) {
+  if (!Number.isInteger(entry.order) || entry.order < 1 || entry.order > 175) {
     problems.push("order must be a positive integer");
   }
   if (!MATURITIES.includes(entry.maturity)) {
@@ -128,18 +130,18 @@ export function validateRegistryEntry(entry) {
     problems.push(`applicability must be one of: ${APPLICABILITIES.join(", ")}`);
   }
   for (const field of ["owner_module", "acceptance_test"]) {
-    if (entry[field] !== null && (typeof entry[field] !== "string" || entry[field].length === 0)) {
+    if (entry[field] !== null && (typeof entry[field] !== "string" || entry[field].trim().length === 0)) {
       problems.push(`${field} must be a non-empty string or null`);
     }
   }
-  if (entry.evidence_date !== null && !ISO_DATE.test(entry.evidence_date ?? "")) {
+  if (entry.evidence_date !== null && !isValidIsoDate(entry.evidence_date)) {
     problems.push("evidence_date must be an ISO date (YYYY-MM-DD) or null");
   }
-  if (typeof entry.live_gate !== "string" || entry.live_gate.length === 0) {
+  if (typeof entry.live_gate !== "string" || entry.live_gate.trim().length === 0) {
     problems.push("live_gate must be a non-empty string");
   }
   for (const field of ["trigger", "canonical_ref"]) {
-    if (entry[field] !== null && (typeof entry[field] !== "string" || entry[field].length === 0)) {
+    if (entry[field] !== null && (typeof entry[field] !== "string" || entry[field].trim().length === 0)) {
       problems.push(`${field} must be a non-empty string or null`);
     }
   }
@@ -164,6 +166,16 @@ export function validateRegistryEntry(entry) {
     if (!entry.owner_module) problems.push("launch-required entry needs owner_module");
     if (!entry.acceptance_test) problems.push("launch-required entry needs acceptance_test");
     if (!entry.evidence_date) problems.push("launch-required entry needs evidence_date");
+  }
+  if (isValidIsoDate(entry.evidence_date)) {
+    if (entry.evidence_date > todayIsoDate()) problems.push("evidence_date must not be in the future");
+    if (["preview-proven", "operating", "proven"].includes(entry.maturity) &&
+        daysBetween(entry.evidence_date, todayIsoDate()) > 366) {
+      problems.push("maturity preview-proven or above requires evidence within 366 days");
+    }
+  }
+  if (["preview-proven", "operating", "proven"].includes(entry.maturity) && (!entry.owner_module || !entry.acceptance_test)) {
+    problems.push("maturity preview-proven or above needs owner_module and acceptance_test");
   }
   // Any maturity claim above absent carries its evidence date.
   if (entry.maturity !== "absent" && MATURITIES.includes(entry.maturity) && !entry.evidence_date) {

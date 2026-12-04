@@ -45,12 +45,45 @@ export const CORE_PURITY_PATTERNS = Object.freeze([
   { label: "avatar age rule", regex: /over[-\s]?50/i },
 ]);
 
+// Business-specific funnel metric ids belong in profile config,
+// never in Core. Terms are derived from the profile metric
+// definitions at scan time, with separator variants, and checked
+// across all of core/ except framework definitions (where a
+// framework name may legitimately contain a funnel word).
+function profileMetricTerms(root) {
+  const ids = [];
+  for (const rel of [["profile", "profile-1.mjs"], ["tests", "fixtures", "profile-2.mjs"]]) {
+    let text = "";
+    try {
+      text = readFileSync(join(root, ...rel), "utf8");
+    } catch {
+      continue;
+    }
+    const section = text.split("metric_definitions:")[1]?.split("metric_overrides:")[0] ?? "";
+    ids.push(...[...section.matchAll(/id:\s*["'`]([a-z0-9-]+)["'`]/g)].map((m) => m[1]));
+  }
+  const terms = new Set();
+  for (const id of ids) {
+    terms.add(id);
+    terms.add(id.replaceAll("-", "_"));
+    terms.add(id.replaceAll("-", " "));
+    terms.add(id.replace(/-rate$/, ""));
+    terms.add(id.replace(/-rate$/, "").replaceAll("-", "_"));
+    terms.add(id.replace(/-rate$/, "").replaceAll("-", " "));
+    const camel = (value) => value.split("-").filter(Boolean).map((part, i) => i === 0 ? part : part[0].toUpperCase() + part.slice(1)).join("");
+    terms.add(camel(id).toLowerCase());
+    terms.add(camel(id.replace(/-rate$/, "")).toLowerCase());
+  }
+  return [...terms];
+}
+
 function escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function termRegex(term) {
-  return new RegExp(`\\b${escapeRegExp(term)}\\b`, "i");
+  const flexible = escapeRegExp(term).replaceAll(" ", "[\\s_-]*");
+  return new RegExp(`(?<![a-z])${flexible}(?:e?s)?(?![a-z])`, "i");
 }
 
 function walk(dir) {
@@ -58,7 +91,7 @@ function walk(dir) {
   for (const name of readdirSync(dir).sort()) {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) files.push(...walk(path));
-    else if (/\.(mjs|js|ts|tsx|md|json)$/.test(name)) files.push(path);
+    else files.push(path);
   }
   return files;
 }
@@ -70,17 +103,67 @@ function walk(dir) {
  * @param {string} stanDir
  * @returns {Array<{file:string, line:number, kind:string}>}
  */
+const compactText = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, "");
+function compactHit(text, terms) {
+  const compact = compactText(text);
+  return terms.some((term) => compact.includes(compactText(term)));
+}
+
 export function scanStan(stanDir) {
   const root = resolve(stanDir);
   const coreDir = join(root, "core");
+  const metricTerms = profileMetricTerms(root);
   const hits = [];
   for (const file of walk(root)) {
     const inCore = file === coreDir || file.startsWith(`${coreDir}/`);
-    const lines = readFileSync(file, "utf8").split("\n");
+    const content = readFileSync(file, "utf8");
+    const lines = content.split("\n");
+    // Concatenated or split names inside string literals on one
+    // line, or a split template literal.
+    const literalTexts = [];
+    for (const seq of content.matchAll(/(?:"[^"\\]*"|'[^'\\]*'|`[^`\\]*`)(?:\s*\+\s*(?:"[^"\\]*"|'[^'\\]*'|`[^`\\]*`))+/g)) {
+      const parts = [...seq[0].matchAll(/"([^"\\]*)"|'([^'\\]*)'|`([^`\\]*)`/g)]
+        .map((match) => match[1] ?? match[2] ?? match[3] ?? "");
+      if (parts.every((part) => part.length <= 16)) literalTexts.push(parts.join(""));
+    }
+    for (const match of content.matchAll(/"([^"\\]{1,30})"|'([^'\\]{1,30})'/g)) {
+      const text = match[1] ?? match[2] ?? "";
+      if (!text.includes(" ")) literalTexts.push(text);
+    }
+    for (const match of content.matchAll(/`([^`]*\n[^`]*)`/g)) {
+      if (match[1].trim().length <= 30 && !match[1].trim().includes(" ")) {
+        literalTexts.push(match[1]);
+      }
+    }
+    if (literalTexts.some((text) => compactHit(text, BANNED_TERMS))) {
+      hits.push({ file: relative(root, file), line: 1, kind: "banned-name" });
+    }
+    if (inCore && literalTexts.some((text) => compactHit(text, CORE_PURITY_TERMS))) {
+      hits.push({ file: relative(root, file), line: 1, kind: "core-purity" });
+    }
+    if (inCore && relative(root, file) !== "core/frameworks.mjs" &&
+        literalTexts.some((text) => compactHit(text, metricTerms))) {
+      hits.push({ file: relative(root, file), line: 1, kind: "core-purity:profile-metric" });
+    }
+    // Filename itself must stay clean.
+    const relPath = relative(root, file);
+    if (BANNED_TERMS.some((term) => termRegex(term).test(relPath)) || compactHit(relPath, BANNED_TERMS)) {
+      hits.push({ file: relPath, line: 1, kind: "banned-name" });
+    }
+    if (inCore && (CORE_PURITY_TERMS.some((term) => termRegex(term).test(relPath)) || compactHit(relPath, CORE_PURITY_TERMS) || compactHit(relPath, metricTerms))) {
+      hits.push({ file: relPath, line: 1, kind: "core-purity" });
+    }
     lines.forEach((text, index) => {
       for (const term of BANNED_TERMS) {
         if (termRegex(term).test(text)) {
           hits.push({ file: relative(root, file), line: index + 1, kind: "banned-name" });
+        }
+      }
+      if (inCore && relative(root, file) !== "core/frameworks.mjs") {
+        for (const term of metricTerms) {
+          if (text.toLowerCase().includes(term) || compactText(text).includes(compactText(term))) {
+            hits.push({ file: relative(root, file), line: index + 1, kind: "core-purity:profile-metric" });
+          }
         }
       }
       if (inCore) {
@@ -97,7 +180,13 @@ export function scanStan(stanDir) {
       }
     });
   }
-  return hits;
+  const seen = new Set();
+  return hits.filter((hit) => {
+    const key = `${hit.file}:${hit.line}:${hit.kind}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);

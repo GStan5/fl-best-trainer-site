@@ -15,21 +15,28 @@ the whole online business.
 - `core/` — business-agnostic. The 175 framework definitions
   (`frameworks.mjs`, id/order/phase/name only), the registry schema
   and generator (`registry.mjs`), the profile schema
-  (`profile-schema.mjs`), and business-state context plus the
+  (`profile-schema.mjs`), generic metric definitions and observation
+  judging (`metrics.mjs`), validated export/deletion contract
+  (`data-portability.mjs`), and business-state context plus the
   frontend visual gate (`context.mjs`), partner target selection
   scoring (`partner-selection.mjs`), and gap-system readiness
-  scoring (`gap-systems.mjs`). No business names,
+  scoring (`gap-systems.mjs`), adapter contracts
+  (`adapter-contracts.mjs`), and calendar-date helpers
+  (`dates.mjs`). No business names,
   products, prices, or avatar rules; the scan enforces this.
 - `profile/` — this business only. `profile-1.mjs` is schema-validated
   config: identity, avatar, offers and prices, channels, compliance
   rules, capacity caps, live gates, partner-selection types and weights, gap-system
-  checks and thresholds, and per-framework state. No
+  checks and thresholds, business-specific metric definitions and Core metric overrides,
+  gated adapter declarations, and per-framework state. No
   secrets, ever; config holds only references to credentials stored
   outside Stan.
-- `adapters/` — contracts only (`contracts.mjs`): kinds, inputs and
-  outputs by declaration, shared error codes, and the idempotency
-  contract. No live integrations, no database. An adapter
-  translates; it never decides price, eligibility, or status.
+- `adapters/` — contract surface re-exported from
+  `core/adapter-contracts.mjs`: kinds, gated/connected status,
+  provider and credential-reference declarations, shared error
+  codes, and the idempotency contract. No live integrations, no
+  database. An adapter translates; it never decides price,
+  eligibility, or status.
 - `scripts/` — the registry generator and the banned-name /
   core-purity scan.
 - `generated/` — generated output, committed for review, never
@@ -70,6 +77,7 @@ node stan/scripts/generate-registry.mjs   # regenerate the registry
 node stan/scripts/scan.mjs                # banned-name + core-purity scan
 node --test stan/tests/stan.test.mjs      # foundation tests
 node --test stan/tests/profile-2.test.mjs # profile 2 validation fixture
+node --test stan/tests/generic-launch.test.mjs # generic launch systems
 ```
 
 ## Rules that bind every slice
