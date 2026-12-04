@@ -40,7 +40,7 @@ export function createCommunity(rawConfig) {
   const config = assertValidMembershipCommunityConfig(rawConfig);
   const members = new Map(); // memberId -> {memberId, tier, joinedDate}
   const posts = new Map(); // postId -> post record
-  const consents = new Map(); // `${postId}:${memberId}` -> boolean
+  const consents = new Map(); // JSON [postId, memberId] tuple -> boolean
   const seenEvents = new Map();
 
   function replay(event) {
@@ -86,7 +86,7 @@ export function createCommunity(rawConfig) {
       ["tier", "membershipActive", "lapsed"], "entitlement");
     if (unknown.length > 0) throw new TypeError(unknown.join("; "));
     const tier = snapped.tier;
-    if (!Object.hasOwn(config.tiers, tier ?? "")) {
+    if (typeof tier !== "string" || !Object.hasOwn(config.tiers, tier)) {
       return {
         tier: null, effectiveTier: null, status: "unknown-tier",
         entitlements: { ...NO_ENTITLEMENT },
@@ -226,7 +226,8 @@ export function createCommunity(rawConfig) {
         reason: "unknown-post", postId: event.postId,
       });
     }
-    if (!members.has(event.memberId)) {
+    const reporter = members.get(event.memberId);
+    if (!reporter) {
       return record(event, {
         eventId: event.eventId, status: "rejected", duplicate: false,
         reason: "not-a-member", postId: event.postId,
@@ -236,6 +237,12 @@ export function createCommunity(rawConfig) {
       return record(event, {
         eventId: event.eventId, status: "rejected", duplicate: false,
         reason: "report-before-post", postId: event.postId,
+      });
+    }
+    if (event.date < reporter.joinedDate) {
+      return record(event, {
+        eventId: event.eventId, status: "rejected", duplicate: false,
+        reason: "report-before-join", postId: event.postId,
       });
     }
     target.reports.push({ memberId: event.memberId, reason: event.reason, date: event.date });

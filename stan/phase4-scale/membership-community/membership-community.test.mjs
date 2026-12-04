@@ -205,9 +205,9 @@ test("dates never backdate: check/schedule/publish ordering enforced", () => {
   });
   assert.equal(production.scheduleItem({
     eventId: "sch-early", itemId, scheduledDate: "2027-01-06", date: "2027-01-06",
-  }).reason, "schedule-before-check");
+  }).reason, "schedule-event-before-check");
   production.scheduleItem({
-    eventId: "sch-1", itemId, scheduledDate: "2027-01-10", date: "2027-01-06",
+    eventId: "sch-1", itemId, scheduledDate: "2027-01-10", date: "2027-01-07",
   });
   assert.equal(production.publishItem({
     eventId: "pub-early", itemId, date: "2027-01-09",
@@ -558,4 +558,58 @@ test("checker P3-5: non-boolean lapsed flag fails safe to free", () => {
     assert.equal(ent.effectiveTier, "free");
     assert.equal(ent.entitlements.program, false);
   }
+});
+
+test("re-checker P3-A: resubmit/schedule/report dates anchor to their causes", () => {
+  const production = plannedFixture();
+  const itemId = "c1:letter:1";
+  production.submitItem({
+    eventId: "s1", itemId, authorRole: "writer",
+    contentId: "fixture-letter-1", date: "2027-01-04",
+  });
+  production.checkItem({
+    eventId: "chk-no", itemId, checkerRole: "checker",
+    approved: false, date: "2027-01-10",
+  });
+  assert.equal(production.submitItem({
+    eventId: "s-backdated", itemId, authorRole: "writer",
+    contentId: "fixture-letter-1b", date: "2027-01-05",
+  }).reason, "resubmit-before-check");
+  production.submitItem({
+    eventId: "s2", itemId, authorRole: "writer",
+    contentId: "fixture-letter-1b", date: "2027-01-11",
+  });
+  production.checkItem({
+    eventId: "chk-1", itemId, checkerRole: "checker",
+    approved: true, date: "2027-01-11",
+  });
+  assert.equal(production.scheduleItem({
+    eventId: "sch-backdated", itemId,
+    scheduledDate: "2027-01-20", date: "2027-01-01",
+  }).reason, "schedule-event-before-check");
+
+  const community = createCommunity(fixtureConfig());
+  community.join({ eventId: "j1", memberId: "author", tier: "free", date: "2027-01-04" });
+  community.join({ eventId: "j2", memberId: "reporter", tier: "free", date: "2027-01-20" });
+  community.post({
+    eventId: "post-1", postId: "post-1", memberId: "author",
+    body: "Fixture.", date: "2027-01-05",
+  });
+  assert.equal(community.report({
+    eventId: "rep-early", postId: "post-1", memberId: "reporter",
+    reason: "spam", date: "2027-01-06",
+  }).reason, "report-before-join");
+});
+
+test("re-checker P3-B: tier type coercion grants nothing", () => {
+  const community = createCommunity(MEMBERSHIP_COMMUNITY_CONFIG);
+  for (const tier of [["core"], 1, null, true]) {
+    const ent = community.entitlement({ tier, membershipActive: true });
+    assert.equal(ent.status, "unknown-tier");
+    assert.equal(ent.entitlements.program, false);
+  }
+  assert.equal(community.join({
+    eventId: "j-coerced", memberId: "m1", tier: ["core"],
+    membershipActive: true, date: "2027-01-04",
+  }).reason, "no-community-entitlement");
 });

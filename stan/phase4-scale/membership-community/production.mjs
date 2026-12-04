@@ -213,6 +213,13 @@ export function createMembershipProduction(rawConfig) {
         reason: `cannot-submit-from-${item.status}`, itemId: item.itemId,
       });
     }
+    if (item.status === "changes_requested" && item.checkedDate
+      && event.date < item.checkedDate) {
+      return record(event, {
+        eventId: event.eventId, status: "rejected", duplicate: false,
+        reason: "resubmit-before-check", itemId: item.itemId,
+      });
+    }
     const cycle = cycles.get(item.cycleId);
     if (cycle && event.date < cycle.plannedDate) {
       return record(event, {
@@ -297,6 +304,12 @@ export function createMembershipProduction(rawConfig) {
       return record(event, {
         eventId: event.eventId, status: "rejected", duplicate: false,
         reason: `cannot-schedule-from-${item.status}`, itemId: item.itemId,
+      });
+    }
+    if (event.date < item.checkedDate) {
+      return record(event, {
+        eventId: event.eventId, status: "rejected", duplicate: false,
+        reason: "schedule-event-before-check", itemId: item.itemId,
       });
     }
     if (event.scheduledDate < event.date) {
