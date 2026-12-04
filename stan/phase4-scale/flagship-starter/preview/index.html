@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flagship / Starter templates — preview (development)</title>
+<style>
+:root{--navy:#0A1A3F;--ink:#0A1A3F;--muted:#33415C;--bg:#F5F7FA;--card:#FFFFFF;--line:#C9D4E6;--amber:#F59E0B;--seam-bg:#FFF4E0;--seam-ink:#7A4A00}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:19px;line-height:1.5}
+.bar{background:var(--amber);color:var(--navy);font-weight:700;text-align:center;padding:10px 16px;font-size:17px}
+header{background:var(--navy);color:#fff}header .inner{max-width:1200px;margin:0 auto;padding:20px}
+.brand{font-size:26px;font-weight:800}.sub{font-size:17px}
+main{max-width:1200px;margin:0 auto;padding:16px 20px 40px}h1{font-size:34px;line-height:1.2;margin:8px 0 6px}
+.lede{color:var(--muted);margin:0 0 18px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;overflow-wrap:break-word;min-width:0}
+.card h2{font-size:24px;line-height:1.25;margin:6px 0 12px}.card h3{font-size:19px;margin:16px 0 6px}
+.badge{display:inline-block;border:2px solid var(--navy);border-radius:999px;padding:2px 12px;font-weight:700;font-size:16px;margin:0 4px 6px 0}
+.badge.gate{background:var(--seam-bg);color:var(--seam-ink);border-color:var(--seam-ink)}
+.badge.fixture{background:var(--navy);color:#fff}
+dl{margin:0}.row{display:grid;grid-template-columns:1fr;gap:0;padding:7px 0;border-top:1px solid var(--line)}
+dt{font-weight:700;min-width:0;overflow-wrap:break-word}dd{margin:0;color:var(--muted);min-width:0;overflow-wrap:break-word}
+ul{margin:0;padding-left:22px}li{margin:0 0 5px;overflow-wrap:break-word}.nowrap{white-space:nowrap}
+footer{padding:0 20px 36px;color:var(--muted);font-size:16px;max-width:1200px;margin:0 auto}
+@media(min-width:700px){h1{font-size:38px}.row{grid-template-columns:215px minmax(0,1fr);gap:12px}}
+@media(min-width:1000px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}body.single .grid{grid-template-columns:minmax(0,1fr);max-width:900px}}
+@media(min-width:1600px){body{font-size:20px}main,footer,header .inner{max-width:1500px}}
+</style></head><body>
+<div class="bar">Preview only — development build. Real templates are gated, not trainable, not for sale; fixture screens are synthetic wiring proof.</div>
+<header><div class="inner"><div class="brand">Independent for Life</div><div class="sub">Flagship / Starter system templates with content seams.</div></div></header>
+<main><h1>Templates built; content seams gated</h1>
+<p class="lede">Lifelong push/pull/legs and the 18-session Starter as system templates. Exercise content, cues, demos, and prices remain seams.</p>
+<div class="grid"><section class="card" id="flagship-week" data-screen="flagship-week">
+  <p><span class="badge gate">real template</span>
+  <span class="badge">not trainable / not sellable</span></p>
+  <h2>Flagship week — real template state</h2>
+  <dl><div class="row"><dt>Shape</dt><dd>Lifelong push /<wbr> pull /<wbr> legs, 3 sessions a week</dd></div><div class="row"><dt>Example days</dt><dd>Mon /<wbr> Wed /<wbr> Fri (any 3 days allowed)</dd></div><div class="row"><dt>Spacing</dt><dd>Recommendation met: true; spacing is a recommendation, never a rule</dd></div><div class="row"><dt>Rest pattern</dt><dd>after push: 1 rest day(s); after pull: 1 rest day(s); after legs: 2 rest day(s)</dd></div><div class="row"><dt>Duration</dt><dd>30 /<wbr> 60 toggle; opening duration blank (gated)</dd></div><div class="row"><dt>First block</dt><dd>Weeks 1-4 marked; trial relationship gated-open</dd></div><div class="row"><dt>Content</dt><dd>Seam: exercise content, cues, demos owed</dd></div><div class="row"><dt>Price</dt><dd>blank (gated)</dd></div></dl>
+  <h3>Sessions this week (example dates)</h3>
+  <ul><li><span class="nowrap">2027-01-04</span> — push — slots: push.<wbr>slot-1, push.<wbr>slot-2, push.<wbr>slot-3</li><li><span class="nowrap">2027-01-06</span> — pull — slots: pull.<wbr>slot-1, pull.<wbr>slot-2, pull.<wbr>slot-3</li><li><span class="nowrap">2027-01-08</span> — legs — slots: legs.<wbr>slot-1, legs.<wbr>slot-2, legs.<wbr>slot-3</li></ul>
+</section><section class="card" id="workout-session" data-screen="workout-session">
+  <p><span class="badge fixture">synthetic fixture</span>
+  <span class="badge">fixture ids only</span></p>
+  <h2>Workout session — synthetic fixture wiring</h2>
+  <dl><div class="row"><dt>Session</dt><dd>push (flagship-w2-push-1)</dd></div><div class="row"><dt>30 minute fit</dt><dd>2 slots, est.<wbr> 24 min; dropped: push.<wbr>slot-3</dd></div><div class="row"><dt>60 minute fit</dt><dd>3 slots, est.<wbr> 34 min; dropped: none</dd></div><div class="row"><dt>Adaptation order</dt><dd>equipment &gt; level &gt; feedback</dd></div><div class="row"><dt>Adaptation seams</dt><dd>level-parameters, feedback-parameters</dd></div><div class="row"><dt>Last time (proposed G88)</dt><dd>4 days ago; sets: 10 lb x 8, 10 lb x 7</dd></div></dl>
+  <h3>Slots (fixture content ids, not exercises)</h3>
+  <ul><li>push.<wbr>slot-1 — fixture-content-push.<wbr>slot-1 — core, 2 sets, reps seam id fixture-reps</li><li>push.<wbr>slot-2 — fixture-content-push.<wbr>slot-2 — core, 2 sets, reps seam id fixture-reps</li><li>push.<wbr>slot-3 — fixture-content-push.<wbr>slot-3 — optional, 2 sets, reps seam id fixture-reps</li></ul>
+</section><section class="card" id="starter-progress" data-screen="starter-progress">
+  <p><span class="badge fixture">synthetic fixture</span>
+  <span class="badge">fixture wiring proof</span></p>
+  <h2>Starter progress / completion — synthetic fixture</h2>
+  <dl><div class="row"><dt>Shape</dt><dd>6 weeks, 18 sessions, 3 a week, 30 minutes</dd></div><div class="row"><dt>At 17 full + 1 partial</dt><dd>completed: false (partial never counts)</dd></div><div class="row"><dt>At 18 full</dt><dd>completed: true on <span class="nowrap">2027-02-12</span></dd></div><div class="row"><dt>Completer eligibility</dt><dd>blank (gated)</dd></div><div class="row"><dt>Completer price</dt><dd>blank (gated)</dd></div><div class="row"><dt>Completer status</dt><dd>open-not-decided</dd></div><div class="row"><dt>Placement</dt><dd>Quiet beginner /<wbr> refusal metadata only; shape open</dd></div></dl>
+  <h3>Completion rule</h3>
+  <ul><li>Completion is the 18th full session logged</li><li>A partial session never completes the program</li><li>The completion receipt grants no price or eligibility</li></ul>
+</section><section class="card" id="gated-content" data-screen="gated-content">
+  <p><span class="badge gate">real template</span>
+  <span class="badge">fail-closed</span></p>
+  <h2>Gated content state — real config</h2>
+  <dl><div class="row"><dt>Flagship trainable</dt><dd>false</dd></div><div class="row"><dt>Flagship sellable</dt><dd>false</dd></div><div class="row"><dt>Starter trainable</dt><dd>false</dd></div><div class="row"><dt>Starter sellable</dt><dd>false</dd></div><div class="row"><dt>Missing seams (Flagship)</dt><dd>90</dd></div><div class="row"><dt>Missing seams (Starter)</dt><dd>30</dd></div><div class="row"><dt>Baseline</dt><dd>Day 1 (<span class="nowrap">2027-01-04</span>, example)</dd></div><div class="row"><dt>Retest</dt><dd>Day 42 (<span class="nowrap">2027-02-14</span>, example)</dd></div><div class="row"><dt>Protocol</dt><dd>blank (gated)</dd></div><div class="row"><dt>Access basis</dt><dd>blank (gated)</dd></div><div class="row"><dt>Access bases</dt><dd>ownership /<wbr> membership</dd></div></dl>
+  <h3>Open seams by field (Flagship)</h3>
+  <ul><li>contentId: 9 slot seam(s) owed</li><li>cueId: 9 slot seam(s) owed</li><li>demoId: 9 slot seam(s) owed</li><li>equipment: 9 slot seam(s) owed</li><li>substitutes: 9 slot seam(s) owed</li><li>priority: 9 slot seam(s) owed</li><li>sets: 9 slot seam(s) owed</li><li>reps: 9 slot seam(s) owed</li><li>restSeconds: 9 slot seam(s) owed</li><li>minutes: 9 slot seam(s) owed</li></ul>
+</section></div></main>
+<footer>System template preview. Nothing here is live, for sale, or customer copy.</footer>
+<script>
+const wanted = new URLSearchParams(location.search).get("screen");
+if (wanted) { document.body.classList.add("single"); document.querySelectorAll("[data-screen]").forEach((el) => {
+  if (el.dataset.screen !== wanted) el.remove();
+}); }
+</script>
+</body></html>
