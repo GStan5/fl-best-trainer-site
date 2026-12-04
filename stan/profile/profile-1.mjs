@@ -74,6 +74,115 @@ export const PROFILE_1 = Object.freeze({
     },
     evidence_date: "2026-12-03",
   },
+  // Partner target selection: types and weights are profile data.
+  // Core owns factor names and scoring math only. No target is
+  // scored here; targets are records with dated evidence.
+  partner_selection: {
+    types: [
+      {
+        id: "senior-living-community",
+        label: "Senior living community",
+        positive_weights: { audience_fit: 3, reach: 2, channel: 2, contact_quality: 2, warm_intro: 1 },
+        negative_weights: { existing_internal_solution: 3, corporate_approval: 3, no_current_audience: 3, wrong_decision_maker: 2, no_clickable_channel: 2 },
+        pursue_threshold: 35,
+        watch_threshold: 10,
+        minimum_completeness: 0.7,
+      },
+      {
+        id: "community-organization",
+        label: "Community organization",
+        positive_weights: { audience_fit: 3, reach: 2, channel: 2, contact_quality: 1, warm_intro: 2 },
+        negative_weights: { existing_internal_solution: 2, corporate_approval: 1, no_current_audience: 3, wrong_decision_maker: 2, no_clickable_channel: 2 },
+        pursue_threshold: 35,
+        watch_threshold: 10,
+        minimum_completeness: 0.7,
+      },
+      {
+        id: "local-business",
+        label: "Local business",
+        positive_weights: { audience_fit: 2, reach: 2, channel: 3, contact_quality: 2, warm_intro: 1 },
+        negative_weights: { existing_internal_solution: 2, corporate_approval: 2, no_current_audience: 2, wrong_decision_maker: 2, no_clickable_channel: 3 },
+        pursue_threshold: 30,
+        watch_threshold: 5,
+        minimum_completeness: 0.7,
+      },
+      {
+        id: "professional-referral-source",
+        label: "Professional referral source",
+        positive_weights: { audience_fit: 3, reach: 1, channel: 2, contact_quality: 3, warm_intro: 3 },
+        negative_weights: { existing_internal_solution: 2, corporate_approval: 1, no_current_audience: 2, wrong_decision_maker: 3, no_clickable_channel: 2 },
+        pursue_threshold: 35,
+        watch_threshold: 10,
+        minimum_completeness: 0.7,
+      },
+    ],
+  },
+  // Gap systems: checks and thresholds are profile data. Core
+  // owns system names, minimum stages, and scoring math.
+  gap_systems: {
+    systems: [
+      { id: "channel-selection", ready_threshold: 60, minimum_completeness: 0.75, checks: [
+        { id: "audience-presence", label: "Avatar is actually present in the channel", weight: 3 },
+        { id: "clickable-path", label: "Clickable path to guide or trial exists", weight: 3 },
+        { id: "measurement", label: "Source and angle tagging measurable", weight: 2 },
+        { id: "capacity-cost", label: "Weekly human cost fits capacity cap", weight: 2 },
+      ]},
+      { id: "offer-product-readiness", ready_threshold: 80, minimum_completeness: 1, checks: [
+        { id: "content-exists", label: "Promised content exists and is deliverable", weight: 3 },
+        { id: "test-exists", label: "Baseline and retest exist for the promise", weight: 2 },
+        { id: "terms-complete", label: "Price, guarantee, and terms stated in full", weight: 2 },
+        { id: "support-path", label: "Support and failure path named", weight: 1 },
+      ]},
+      { id: "proof-inventory", ready_threshold: 60, minimum_completeness: 0.75, checks: [
+        { id: "permissioned", label: "Proof use is permissioned and recorded", weight: 3 },
+        { id: "matched", label: "Proof matches the avatar and outcome claimed", weight: 2 },
+        { id: "fresh", label: "Proof is dated and not stale", weight: 1 },
+        { id: "specific", label: "Proof names numbers, not adjectives", weight: 2 },
+      ]},
+      { id: "measurement-data-quality", ready_threshold: 70, minimum_completeness: 0.75, checks: [
+        { id: "denominators", label: "Every metric names numerator and denominator", weight: 3 },
+        { id: "blank-not-zero", label: "Unknown data stays blank, never faked zero", weight: 3 },
+        { id: "evidence-dates", label: "Claims carry evidence dates", weight: 2 },
+        { id: "attribution", label: "Source attribution survives to purchase", weight: 2 },
+      ]},
+      { id: "capacity-queue", ready_threshold: 70, minimum_completeness: 0.75, checks: [
+        { id: "owner-role", label: "Human work names an owner role", weight: 2 },
+        { id: "weekly-cap", label: "Weekly cap named and costed per cycle", weight: 3 },
+        { id: "queue-behavior", label: "Queue behavior at cap is defined", weight: 2 },
+        { id: "no-key-person", label: "No step depends on one named person", weight: 2 },
+      ]},
+      { id: "compliance-readiness", ready_threshold: 80, minimum_completeness: 1, checks: [
+        { id: "claims-clean", label: "No medical or unproven claims in copy", weight: 3 },
+        { id: "boundary-wording", label: "Safety boundary wording present where it applies", weight: 2 },
+        { id: "email-rules", label: "Email identification and opt-out present", weight: 2 },
+        { id: "lawyer-gate", label: "Lawyer review gate tracked before launch", weight: 2 },
+      ]},
+      { id: "support-readiness", ready_threshold: 70, minimum_completeness: 0.75, checks: [
+        { id: "failure-paths", label: "Failure paths answered by link, no contact needed", weight: 3 },
+        { id: "complaint-log", label: "Complaint log and resolve process ready", weight: 2 },
+        { id: "refund-credit-path", label: "Refund-as-credit path tested end to end", weight: 2 },
+        { id: "access-revoke", label: "Access grant and revoke tested", weight: 2 },
+      ]},
+      { id: "accessibility", ready_threshold: 70, minimum_completeness: 0.75, checks: [
+        { id: "all-screen-sizes", label: "Captures pass at phone, tablet, desktop, wide", weight: 3 },
+        { id: "large-targets", label: "Large tap targets and plain copy", weight: 2 },
+        { id: "contrast", label: "Color contrast passes on every surface", weight: 2 },
+        { id: "keyboard-reader", label: "Keyboard and screen-reader path works", weight: 2 },
+      ]},
+      { id: "experiment-design", ready_threshold: 70, minimum_completeness: 0.75, checks: [
+        { id: "hypothesis", label: "One hypothesis and one primary metric named", weight: 3 },
+        { id: "sample-rule", label: "Minimum sample before judging is named", weight: 2 },
+        { id: "stop-rule", label: "Stop rule and decision date named", weight: 2 },
+        { id: "one-variable", label: "One variable changes at a time", weight: 2 },
+      ]},
+      { id: "kill-continue-rules", ready_threshold: 70, minimum_completeness: 0.75, checks: [
+        { id: "kill-threshold", label: "Kill threshold named before spend or build", weight: 3 },
+        { id: "continue-threshold", label: "Continue and scale threshold named", weight: 2 },
+        { id: "review-date", label: "Review date set when the work starts", weight: 2 },
+        { id: "sunk-cost-rule", label: "Sunk cost does not count in the decision", weight: 1 },
+      ]},
+    ],
+  },
   // Per-framework state. Launch-critical entries are wired with one
   // canonical owner, one acceptance test, and dated evidence. The
   // rest generate as stubs unless blocked or parked below.

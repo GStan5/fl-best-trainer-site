@@ -1,7 +1,7 @@
 # Stan foundation (preview only)
 
 Stan is the phase-organized operating and architecture layer over
-this codebase: four phases (Offer, Leads, Money, Scale), 73
+this codebase: four phases (Offer, Leads, Money, Scale), 147
 framework definitions in fixed plan order, adopted by strangler
 migration. Phases are taxonomy, not build order.
 
@@ -12,15 +12,18 @@ the whole online business.
 
 ## Layers
 
-- `core/` — business-agnostic. The 73 framework definitions
+- `core/` — business-agnostic. The 147 framework definitions
   (`frameworks.mjs`, id/order/phase/name only), the registry schema
   and generator (`registry.mjs`), the profile schema
   (`profile-schema.mjs`), and business-state context plus the
-  frontend visual gate (`context.mjs`). No business names,
+  frontend visual gate (`context.mjs`), partner target selection
+  scoring (`partner-selection.mjs`), and gap-system readiness
+  scoring (`gap-systems.mjs`). No business names,
   products, prices, or avatar rules; the scan enforces this.
 - `profile/` — this business only. `profile-1.mjs` is schema-validated
   config: identity, avatar, offers and prices, channels, compliance
-  rules, capacity caps, live gates, and per-framework state. No
+  rules, capacity caps, live gates, partner-selection types and weights, gap-system
+  checks and thresholds, and per-framework state. No
   secrets, ever; config holds only references to credentials stored
   outside Stan.
 - `adapters/` — contracts only (`contracts.mjs`): kinds, inputs and

@@ -9,6 +9,8 @@
 
 import { APPLICABILITIES, MATURITIES } from "./registry.mjs";
 import { validateBusinessContext } from "./context.mjs";
+import { validatePartnerSelectionConfig } from "./partner-selection.mjs";
+import { validateGapSystemsConfig } from "./gap-systems.mjs";
 
 /** Top-level profile fields. Anything else is rejected. */
 export const PROFILE_FIELDS = Object.freeze([
@@ -23,6 +25,8 @@ export const PROFILE_FIELDS = Object.freeze([
   "live_gates",
   "default_live_gate",
   "business_context",
+  "partner_selection",
+  "gap_systems",
   "framework_state",
 ]);
 
@@ -138,6 +142,8 @@ export function validateProfile(profile) {
   checkStringArray(profile.live_gates, "profile.live_gates", problems);
   checkNonEmptyString(profile.default_live_gate, "profile.default_live_gate", problems);
   problems.push(...validateBusinessContext(profile.business_context));
+  problems.push(...validatePartnerSelectionConfig(profile.partner_selection));
+  problems.push(...validateGapSystemsConfig(profile.gap_systems));
 
   if (!isPlainObject(profile.capacity_caps)) {
     problems.push("profile.capacity_caps must be an object");

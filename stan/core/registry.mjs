@@ -54,7 +54,7 @@ export const REGISTRY_ENTRY_FIELDS = Object.freeze([
  * @property {string} profile_id Owning profile; no cross-profile reads.
  * @property {string} framework_id Core framework definition id.
  * @property {number} phase Phase number, 1..4.
- * @property {number} order Global plan order, 1..73.
+ * @property {number} order Global plan order, 1..147.
  * @property {string} maturity One of MATURITIES.
  * @property {string} applicability One of APPLICABILITIES.
  * @property {string|null} owner_module Exactly one canonical owner, or null for a stub.

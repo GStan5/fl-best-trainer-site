@@ -37,46 +37,70 @@ const STAN_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // the registry itself is generated, never copied from here.
 const EXPECTED = {
   1: [
-    "Market selection", "Value equation", "Premium pricing", "Grand Slam build",
-    "Delivery vehicles", "Trim and stack", "Scarcity", "Urgency", "Bonuses",
-    "Guarantees", "Naming (MAGIC)", "Offer fatigue refresh",
+    "Market selection", "First-avatar selection", "Commodity differentiation",
+    "Value equation", "Premium pricing", "Three paths to growth",
+    "Thought process: divergent/convergent", "Problems-to-solutions build", "Grand Slam build",
+    "Delivery vehicles", "Trim and stack", "Scarcity",
+    "Urgency", "Bonuses", "Guarantees",
+    "Naming (MAGIC)", "Offer fatigue refresh",
   ],
   2: [
-    "Engaged leads", "Lead magnet types/delivery/four-point test", "Core Four",
-    "Warm outreach", "Free content Hook-Retain-Reward", "Cold outreach",
-    "Paid ads What-Who-When", "More-Better-New", "Rule of 100", "One-Page Plan",
-    "Lead getters: customers", "Lead getters: employees", "Lead getters: agencies",
-    "Lead getters: affiliates/partners", "Referrals/goodwill",
-    "Qualification diagnostic", "Levels",
+    "Engaged leads", "Lead magnet types/delivery/creation/four-point test", "Core Four",
+    "Warm outreach", "ACA reply framework", "Post free content",
+    "Hook-Retain-Reward content unit", "Give-to-ask ratio", "Depth-then-width platform sequencing",
+    "Puddles-ponds-lakes-oceans expansion", "Cold outreach", "Big Fast Value",
+    "Paid ads What-Who-When / callout-value-CTA", "Paid ads LTGP:CAC math", "Paid ads track-lose-print phases",
+    "More-Better-New", "Rule of 100", "One-Page Plan",
+    "Lead getters: customers", "Lead getters: employees", "Internal Core Four",
+    "3Ds training", "Lead getters: agencies", "Lead getters: affiliates/partners",
+    "Whisper-Tease-Shout launch", "Referrals/goodwill", "Referral value and ask methods",
+    "Qualification diagnostic", "Open to Goal", "Levels",
   ],
   3: [
-    "Attraction stage", "Upsell stage", "Downsell stage", "Continuity stage",
-    "30-day client-financed acquisition", "Crazy Eight", "Decoy offer", "Giveaway",
-    "Win-your-money-back", "Classic upsell", "Menu upsell", "Anchor upsell",
-    "Rollover upsell", "Payment-plan downsell", "Trial with penalty",
-    "Feature downsell", "Continuity bonus", "Continuity discount",
-    "Waived-fee continuity", "Churn reducers",
+    "Attraction stage", "Upsell stage", "Downsell stage",
+    "Continuity stage", "Money model build order", "Value grid",
+    "Advanced offer stacking", "30-day client-financed acquisition", "Three levers of client-financed acquisition",
+    "Levels of client-financed acquisition", "Payback period", "Crazy Eight",
+    "Premium promotions", "Free promotions", "Discount promotions",
+    "Decoy offer", "Giveaway", "Win-your-money-back",
+    "Buy X get Y free", "Pay less now or pay more later", "Free goodwill offer",
+    "Free presentations", "Freemium", "Free pick your price",
+    "Classic upsell", "Menu upsell", "Anchor upsell",
+    "Rollover upsell", "Free with alternate revenue stream", "Payment-plan downsell",
+    "Trial with penalty", "Feature downsell", "Continuity bonus",
+    "Continuity discount", "Waived-fee continuity", "Lifetime upgrades",
+    "Lifetime discounts", "Discount plus one-time fee", "Churn reducers",
   ],
   4: [
-    "Stage 0 free-offer validation", "Stage 0 hidden-costs audit",
-    "Stage 0 serve free like paying", "Stage 1 proof before sale",
-    "Stage 1 epiphany-bridge testimonials", "Stage 2 Core Four",
-    "Stage 2 Rule of 100", "Stage 2 checkout CRO", "Stage 2 HEAR complaints",
-    "Stage 3 long-term nurture", "Stage 3 GROWTH onboarding",
-    "Stage 3 RICE fix-first", "Stage 3 basic qualification",
-    "Stage 4 niche refinement", "Stage 4 KPI tracking",
-    "Stage 5 second premium product", "Stage 5 ascension path",
-    "Stage 5 CRO test order", "Stage 6 incremental improvement",
-    "Stage 6 churn/Five Ms", "Stage 6 feature pruning", "Stage 6 ad assembly",
-    "Stage 7 second channel", "Stage 7 four Rs triggers",
+    "Constraint ladder and eight-function scan", "Stage 0 free-offer validation", "Stage 0 three objectives for a free offer",
+    "Stage 0 hidden-costs audit", "Stage 0 serve free like paying", "Stage 1 proof before sale",
+    "Stage 2 epiphany-bridge testimonials", "Stage 1 magic question", "Stage 1 five-sale price ladder",
+    "Stage 1 result-vs-experience sort", "Stage 2 Core Four", "Stage 2 Rule of 100",
+    "Stage 2 checkout CRO", "Stage 2 CLOSER sales process", "Stage 2 AAA setting questions",
+    "Stage 2 HEAR complaints", "Stage 3 long-term nurture", "Stage 3 GROWTH onboarding",
+    "Stage 3 RICE fix-first", "Stage 3 basic qualification", "Stage 3 job-description-as-ad",
+    "Stage 3 resume criteria", "Performance Diamond diagnostic", "Maker-or-manager calendar",
+    "Stage 4 niche refinement", "Stage 4 KPI tracking", "Stage 4 show-rate nurture system",
+    "Stage 4 two-step interview", "Stage 5 second premium product", "Stage 5 ascension path",
+    "Stage 5 CRO test order", "Stage 5 lead scoring and routing", "Stage 5 game-tape review",
+    "Stage 5 service playbook and empowerment", "Stage 5 promotion trial", "Stage 5 termination process",
+    "Stage 6 incremental improvement", "Stage 6 problems-vs-opportunities", "Stage 6 churn segmentation",
+    "Stage 6 Five Ms activation", "Stage 6 feature pruning", "Stage 6 ad assembly",
+    "Stage 6 sales training cadence", "Stage 6 four-way fit interviews", "Stage 6 advanced compensation",
+    "Stage 7 triage into buckets", "Stage 7 second channel", "Stage 7 four Rs triggers",
+    "Stage 7 seven referral plays", "Stage 7 expense approval system", "Stage 7 ATS/HRIS selection",
+    "Stage 8 specialize dedicated teams", "Stage 8 improve-through-deletion matrix", "Stage 8 blended customer journey",
+    "Stage 8 brand-message standardization", "Stage 8 standardized selection", "Stage 9 big-bet portfolio quadrant",
+    "Stage 9 buy-vs-build decision", "Stage 9 brand-first blended measurement", "Stage 9 sale-ready preparation",
+    "Stage 9 workforce planning and RACI",
   ],
 };
 
-test("73 framework definitions in exact plan order and phases", () => {
-  assert.equal(FRAMEWORKS.length, 73);
+test("147 framework definitions in exact plan order and phases", () => {
+  assert.equal(FRAMEWORKS.length, 147);
   assert.deepEqual(
     Object.fromEntries([1, 2, 3, 4].map((p) => [p, FRAMEWORKS.filter((f) => f.phase === p).length])),
-    { 1: 12, 2: 17, 3: 20, 4: 24 },
+    { 1: 17, 2: 30, 3: 39, 4: 61 },
   );
   for (const phase of [1, 2, 3, 4]) {
     assert.deepEqual(
@@ -89,14 +113,14 @@ test("73 framework definitions in exact plan order and phases", () => {
     assert.equal(framework.order, index + 1);
     assert.deepEqual(Object.keys(framework).sort(), ["id", "name", "order", "phase"]);
   });
-  assert.equal(new Set(FRAMEWORKS.map((f) => f.id)).size, 73, "ids unique");
+  assert.equal(new Set(FRAMEWORKS.map((f) => f.id)).size, 147, "ids unique");
 });
 
 test("registry generation is deterministic, thin, and matches committed output", () => {
   const first = generateRegistry(FRAMEWORKS, PROFILE_1);
   const second = generateRegistry(FRAMEWORKS, PROFILE_1);
   assert.equal(serializeRegistry(first), serializeRegistry(second));
-  assert.equal(first.length, 73);
+  assert.equal(first.length, 147);
   for (const entry of first) {
     assert.deepEqual(Object.keys(entry), [...REGISTRY_ENTRY_FIELDS], "thin: only registry fields");
     assert.deepEqual(validateRegistryEntry(entry), []);
@@ -124,7 +148,7 @@ test("launch-critical entries are wired; the rest are stubs in order", () => {
     assert.equal(stub.acceptance_test, null);
     assert.equal(stub.evidence_date, null);
   }
-  assert.deepEqual(entries.map((e) => e.order), Array.from({ length: 73 }, (_, i) => i + 1));
+  assert.deepEqual(entries.map((e) => e.order), Array.from({ length: 147 }, (_, i) => i + 1));
   assert.throws(
     () => generateRegistry(FRAMEWORKS, { ...PROFILE_1, framework_state: { nope: { maturity: "absent", applicability: "post-launch" } } }),
     /unknown framework id/,
@@ -290,4 +314,77 @@ test("frontend visual gate: every screen size, looks-worse fails", () => {
   const noEvidence = { ...proposal };
   delete noEvidence.visual_evidence;
   assert.equal(evaluateProposal(noEvidence, PROFILE_1.business_context).status, "fail");
+});
+
+import {
+  rankPartnerTargets,
+  scorePartnerTarget,
+  validatePartnerSelectionConfig,
+} from "../core/partner-selection.mjs";
+import {
+  GAP_SYSTEMS,
+  scoreGapSystem,
+  validateGapSystemsConfig,
+} from "../core/gap-systems.mjs";
+
+test("partner selection: type weights, negatives, unknown is not zero", () => {
+  assert.deepEqual(validatePartnerSelectionConfig(PROFILE_1.partner_selection), []);
+  const strong = {
+    id: "example-community",
+    type_id: "senior-living-community",
+    positive: { audience_fit: 5, reach: 4, channel: 4, contact_quality: 4, warm_intro: 3 },
+    negative: { existing_internal_solution: 0, corporate_approval: 1, no_current_audience: 0, wrong_decision_maker: 0, no_clickable_channel: 0 },
+    evidence_date: "2026-12-03",
+  };
+  const blocked = {
+    id: "blocked-community",
+    type_id: "senior-living-community",
+    positive: { audience_fit: 5, reach: 5, channel: 1, contact_quality: 2, warm_intro: 0 },
+    negative: { existing_internal_solution: 5, corporate_approval: 5, no_current_audience: 4, wrong_decision_maker: 4, no_clickable_channel: 5 },
+    evidence_date: "2026-12-03",
+  };
+  const thin = {
+    id: "thin-evidence",
+    type_id: "local-business",
+    positive: { audience_fit: 5, reach: null, channel: null, contact_quality: null, warm_intro: null },
+    negative: { existing_internal_solution: null, corporate_approval: null, no_current_audience: null, wrong_decision_maker: null, no_clickable_channel: null },
+    evidence_date: "2026-12-03",
+  };
+  assert.equal(scorePartnerTarget(strong, PROFILE_1.partner_selection).status, "pursue");
+  assert.equal(scorePartnerTarget(blocked, PROFILE_1.partner_selection).status, "pass");
+  const thinResult = scorePartnerTarget(thin, PROFILE_1.partner_selection);
+  assert.equal(thinResult.status, "insufficient-evidence");
+  assert.ok(thinResult.completeness < 0.7);
+  const ranked = rankPartnerTargets([thin, blocked, strong], PROFILE_1.partner_selection);
+  assert.deepEqual(ranked.map((r) => r.target.id), ["example-community", "blocked-community", "thin-evidence"]);
+  const badConfig = JSON.parse(JSON.stringify(PROFILE_1.partner_selection));
+  delete badConfig.types[0].positive_weights.reach;
+  assert.ok(validatePartnerSelectionConfig(badConfig).some((p) => p.includes("reach")));
+});
+
+test("gap systems: stage deferral, readiness, unknown is not zero", () => {
+  assert.deepEqual(validateGapSystemsConfig(PROFILE_1.gap_systems), []);
+  assert.equal(GAP_SYSTEMS.length, 10);
+  const channel = PROFILE_1.gap_systems.systems.find((s) => s.id === "channel-selection");
+  const allKnown = Object.fromEntries(channel.checks.map((c) => [c.id, 5]));
+  assert.equal(
+    scoreGapSystem("channel-selection", allKnown, PROFILE_1.gap_systems, "development").status,
+    "ready",
+  );
+  const mostlyUnknown = Object.fromEntries(channel.checks.map((c) => [c.id, null]));
+  mostlyUnknown[channel.checks[0].id] = 5;
+  assert.equal(
+    scoreGapSystem("channel-selection", mostlyUnknown, PROFILE_1.gap_systems, "development").status,
+    "insufficient-evidence",
+  );
+  const support = PROFILE_1.gap_systems.systems.find((s) => s.id === "support-readiness");
+  const supportKnown = Object.fromEntries(support.checks.map((c) => [c.id, 5]));
+  assert.equal(
+    scoreGapSystem("support-readiness", supportKnown, PROFILE_1.gap_systems, "development").status,
+    "deferred",
+    "later-stage system parked, not failed",
+  );
+  const missingSystem = JSON.parse(JSON.stringify(PROFILE_1.gap_systems));
+  missingSystem.systems = missingSystem.systems.filter((s) => s.id !== "accessibility");
+  assert.ok(validateGapSystemsConfig(missingSystem).some((p) => p.includes("accessibility")));
 });
