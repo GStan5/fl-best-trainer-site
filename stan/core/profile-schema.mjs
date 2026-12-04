@@ -2,9 +2,11 @@
 //
 // A profile is versioned config against this schema. Business-specific
 // values (identity, avatar, offers, prices, channels, compliance,
-// capacity, gates) live only in profile config. Unknown or missing
-// required fields fail validation. Secrets are never profile config
-// values; config holds only references to credentials stored outside
+// capacity, gates) live only in profile config. Unknown fields and
+// missing required fields fail validation; a value that is not yet
+// known is recorded as null where the schema allows it, never as an
+// invented string, number, or empty claim. Secrets are never profile
+// config values; config holds only references to credentials stored outside
 // Stan, so secret-shaped keys are rejected anywhere in the config.
 
 import { APPLICABILITIES, MATURITIES } from "./registry.mjs";
@@ -12,6 +14,7 @@ import { validateBusinessContext } from "./context.mjs";
 import { validatePartnerSelectionConfig } from "./partner-selection.mjs";
 import { validateGapSystemsConfig } from "./gap-systems.mjs";
 import { validateDecisionQueue } from "./contracts.mjs";
+import { FRAMEWORKS } from "./frameworks.mjs";
 
 /** Top-level profile fields. Anything else is rejected. */
 export const PROFILE_FIELDS = Object.freeze([
@@ -100,14 +103,18 @@ export function validateProfile(profile) {
   } else {
     checkExactKeys(profile.identity, ["business_name", "legal_entity"], "profile.identity", problems);
     checkNonEmptyString(profile.identity.business_name, "profile.identity.business_name", problems);
-    checkNonEmptyString(profile.identity.legal_entity, "profile.identity.legal_entity", problems);
+    if (profile.identity.legal_entity !== null) {
+      checkNonEmptyString(profile.identity.legal_entity, "profile.identity.legal_entity", problems);
+    }
   }
 
   if (!isPlainObject(profile.avatar)) {
     problems.push("profile.avatar must be an object");
   } else {
     checkExactKeys(profile.avatar, ["description"], "profile.avatar", problems);
-    checkNonEmptyString(profile.avatar.description, "profile.avatar.description", problems);
+    if (profile.avatar.description !== null) {
+      checkNonEmptyString(profile.avatar.description, "profile.avatar.description", problems);
+    }
   }
 
   if (!Array.isArray(profile.offers) || profile.offers.length === 0) {
@@ -121,7 +128,7 @@ export function validateProfile(profile) {
         return;
       }
       for (const key of Object.keys(offer)) {
-        if (!["id", "name", "price_amount", "currency", "interval", "cap", "decision_status"].includes(key)) problems.push(`${path}: unknown field: ${key}`);
+        if (!["id", "name", "price_amount", "currency", "interval", "cap", "decision_status", "contents", "delivery", "standalone_value_amount", "unit_cost_amount"].includes(key)) problems.push(`${path}: unknown field: ${key}`);
       }
       for (const key of ["id", "name", "price_amount", "currency", "interval"]) {
         if (!(key in offer)) problems.push(`${path}: missing field: ${key}`);
@@ -143,6 +150,17 @@ export function validateProfile(profile) {
         problems.push(`${path}.currency must be a three-letter uppercase code`);
       }
       checkNonEmptyString(offer.interval, `${path}.interval`, problems);
+      for (const field of ["contents", "delivery"]) {
+        if (offer[field] !== undefined && offer[field] !== null) {
+          checkNonEmptyString(offer[field], `${path}.${field}`, problems);
+        }
+      }
+      for (const field of ["standalone_value_amount", "unit_cost_amount"]) {
+        if (offer[field] !== undefined && offer[field] !== null &&
+            (typeof offer[field] !== "number" || !Number.isFinite(offer[field]) || offer[field] < 0)) {
+          problems.push(`${path}.${field} must be null (unknown) or a non-negative number`);
+        }
+      }
     });
   }
 
@@ -158,8 +176,8 @@ export function validateProfile(profile) {
     problems.push("profile.capacity_caps must be an object");
   } else {
     for (const [key, value] of Object.entries(profile.capacity_caps)) {
-      if (typeof value !== "number" || !(value >= 0)) {
-        problems.push(`profile.capacity_caps.${key} must be a non-negative number`);
+      if (value !== null && (typeof value !== "number" || !Number.isFinite(value) || value < 0)) {
+        problems.push(`profile.capacity_caps.${key} must be null (unknown) or a non-negative number`);
       }
     }
   }
@@ -167,6 +185,15 @@ export function validateProfile(profile) {
   if (!isPlainObject(profile.framework_state)) {
     problems.push("profile.framework_state must be an object");
   } else {
+    const knownIds = new Set(FRAMEWORKS.map((f) => f.id));
+    for (const id of Object.keys(profile.framework_state)) {
+      if (!knownIds.has(id)) problems.push(`profile.framework_state: unknown framework id: ${id}`);
+    }
+    for (const id of knownIds) {
+      if (!(id in profile.framework_state)) {
+        problems.push(`profile.framework_state: missing explicit state for: ${id}`);
+      }
+    }
     for (const [id, state] of Object.entries(profile.framework_state)) {
       const path = `profile.framework_state.${id}`;
       if (!isPlainObject(state)) {

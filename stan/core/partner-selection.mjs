@@ -76,10 +76,13 @@ export function validatePartnerSelectionConfig(config) {
   const problems = [];
   if (!isPlainObject(config)) return ["partner_selection must be an object"];
   checkExactKeys(config, ["types"], "partner_selection", problems);
-  if (!Array.isArray(config.types) || config.types.length === 0) {
-    problems.push("partner_selection.types must be a non-empty array");
+  if (!Array.isArray(config.types)) {
+    problems.push("partner_selection.types must be an array");
     return problems;
   }
+  // An empty types array is honest config: no partner type has been
+  // decided yet, so no weights or thresholds are invented. Scoring a
+  // target then fails as an unconfigured type, never as a verdict.
   const seen = new Set();
   config.types.forEach((type, i) => {
     const path = `partner_selection.types[${i}]`;

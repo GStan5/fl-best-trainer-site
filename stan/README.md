@@ -35,6 +35,10 @@ the whole online business.
 - `generated/` — generated output, committed for review, never
   hand-edited.
 - `tests/` — foundation tests, runnable with plain Node.
+  `tests/fixtures/profile-2.mjs` is a validation fixture proving a
+  second, different business fits profile config plus adapter
+  declarations alone; it is not operating config and never ships in
+  this codebase. Findings: `tests/fixtures/profile-2-findings.md`.
 
 Plain `.mjs` with JSDoc types is deliberate: the modules run and
 test with no build step, no new dependencies, and no `package.json`
@@ -65,6 +69,7 @@ acceptance test passes and dated evidence is recorded.
 node stan/scripts/generate-registry.mjs   # regenerate the registry
 node stan/scripts/scan.mjs                # banned-name + core-purity scan
 node --test stan/tests/stan.test.mjs      # foundation tests
+node --test stan/tests/profile-2.test.mjs # profile 2 validation fixture
 ```
 
 ## Rules that bind every slice

@@ -108,7 +108,9 @@ export function validateBusinessContext(context) {
       checkNonNegativeNumber(context[field], `business_context.${field}`, problems);
     }
   }
-  checkStringArray(context.live_surfaces, "business_context.live_surfaces", problems);
+  if (context.live_surfaces !== null) {
+    checkStringArray(context.live_surfaces, "business_context.live_surfaces", problems);
+  }
   checkStringArray(context.constraints, "business_context.constraints", problems);
   if (!isPlainObject(context.capacity)) {
     problems.push("business_context.capacity must be an object");
@@ -187,7 +189,9 @@ export function evaluateProposal(proposal, context) {
       findings.push("deferred: needs paying customers, business has none yet");
     }
   }
-  if (
+  if (proposal.requires_live_surface === true && context.live_surfaces === null) {
+    findings.push("live surfaces are unknown; record dated evidence first");
+  } else if (
     proposal.requires_live_surface === true &&
     context.live_surfaces.length === 0
   ) {
