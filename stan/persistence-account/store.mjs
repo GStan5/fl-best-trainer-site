@@ -31,7 +31,7 @@ function requireZ(atIso) {
   }
 }
 
-const SECRET_STEMS = ["password", "passwd", "token", "secret", "apikey", "credential", "cardnumber", "cvv", "authorization", "privatekey"];
+const SECRET_STEMS = ["password", "passwd", "token", "secret", "apikey", "credential", "cardnumber", "cvv", "authorization", "privatekey", "pwd", "bearer", "sessionid", "cookie", "accesskey", "ssn"];
 function rejectSecrets(value, path = "payload") {
   if (value && typeof value === "object") {
     for (const [k, v] of Object.entries(value)) {
@@ -43,8 +43,26 @@ function rejectSecrets(value, path = "payload") {
     }
   }
 }
+function canonical(v) {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
+  if (v && typeof v === "object") return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`).join(",")}}`;
+  return JSON.stringify(v);
+}
 function fingerprint(event) {
-  return JSON.stringify({ type: event.type, atIso: event.atIso, payload: event.payload });
+  return canonical({ type: event.type, atIso: event.atIso, payload: event.payload });
+}
+function validatePayloadShape(type, payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    fail("invalid_payload", "payload must be a plain object");
+  }
+  const allowed = PERSISTENCE_CONFIG.payloadFields[type] ?? [];
+  for (const k of Object.keys(payload)) {
+    if (!allowed.includes(k)) fail("invalid_payload", `unexpected payload field ${k} for ${type}`);
+    const v = payload[k];
+    if (!(typeof v === "string" || (typeof v === "number" && Number.isFinite(v)))) {
+      fail("invalid_payload", `payload.${k} must be a string or finite number`);
+    }
+  }
 }
 
 function emptyState(accountId, profileId) {
@@ -84,14 +102,14 @@ function validateAmounts(event) {
       fail("invalid_amount", "amountCents must be a positive safe integer (credit, never cash)");
     }
   }
-  if (event.type === "ownership_granted" && !event.payload?.itemId?.trim?.()) {
+  if (event.type === "ownership_granted" && (typeof event.payload?.itemId !== "string" || !event.payload.itemId.trim())) {
     fail("invalid_payload", "ownership_granted needs non-empty itemId");
   }
-  if (event.type === "membership_started" && !event.payload?.tier?.trim?.()) {
+  if (event.type === "membership_started" && (typeof event.payload?.tier !== "string" || !event.payload.tier.trim())) {
     fail("invalid_payload", "membership_started needs non-empty tier");
   }
   if (event.type === "progress_recorded" &&
-      (typeof event.payload?.label !== "string" || typeof event.payload?.value !== "string")) {
+      (typeof event.payload?.label !== "string" || !event.payload.label.trim() || typeof event.payload?.value !== "string" || !event.payload.value.trim())) {
     fail("invalid_payload", "progress_recorded needs string label and value");
   }
 }
@@ -120,8 +138,13 @@ export function createStore({ profileId } = {}) {
       if (!PERSISTENCE_CONFIG.eventTypes.includes(type)) fail("unknown_event_type", type);
       requireZ(atIso);
       rejectSecrets(payload);
-      const event = { eventId, type, atIso, payload: structuredClone(payload) };
+      validatePayloadShape(type, payload);
+      const clean = { ...payload };
+      if (typeof clean.itemId === "string") clean.itemId = clean.itemId.trim();
+      if (typeof clean.tier === "string") clean.tier = clean.tier.trim();
+      const event = { eventId, type, atIso, payload: clean };
       validateAmounts(event);
+      const fp = fingerprint(event); // before any mutation
 
       let r = accounts.get(accountId);
       if (!r) {
@@ -153,7 +176,7 @@ export function createStore({ profileId } = {}) {
       const stored = { ...event, seq: r.version, profileId, accountId };
       r.events.push(stored);
       const receipt = { eventId, accountId, profileId, version: r.version, seq: r.version, duplicate: false };
-      r.byId.set(eventId, { ...receipt, fingerprint: fingerprint(event) });
+      r.byId.set(eventId, { ...receipt, fingerprint: fp });
       return { ...receipt };
     },
 
@@ -165,6 +188,13 @@ export function createStore({ profileId } = {}) {
 
     snapshot(accountId) {
       const r = record(accountId);
+      if (stateOf(accountId).deleted) {
+        // Tombstone compaction: history does not survive deletion in a snapshot.
+        const created = r.events.find((e) => e.type === "account_created");
+        const deleted = r.events.find((e) => e.type === "account_deleted");
+        const events = [created, deleted].filter(Boolean).map((e, i) => ({ ...structuredClone(e), seq: i + 1 }));
+        return { schemaVersion: PERSISTENCE_CONFIG.schemaVersion, profileId, accountId, version: events.length, events };
+      }
       return structuredClone({
         schemaVersion: PERSISTENCE_CONFIG.schemaVersion,
         profileId, accountId, version: r.version, events: r.events,
@@ -182,6 +212,8 @@ export function createStore({ profileId } = {}) {
       if (accounts.has(snapshot.accountId)) fail("account_exists", snapshot.accountId);
       const seen = new Set();
       snapshot.events.forEach((e, i) => {
+        if (!e || typeof e !== "object" || Array.isArray(e)) fail("invalid_snapshot", "event must be an object");
+        if (typeof e.eventId !== "string" || !e.eventId) fail("invalid_snapshot", "eventId must be non-empty string");
         if (e.seq !== i + 1) fail("sequence_gap", `event seq ${e.seq} at position ${i + 1}`);
         if (seen.has(e.eventId)) fail("duplicate_event", e.eventId);
         seen.add(e.eventId);
@@ -193,6 +225,7 @@ export function createStore({ profileId } = {}) {
         for (const k of Object.keys(e)) if (!allowed.includes(k)) fail("invalid_snapshot", `unexpected event field ${k}`);
         requireZ(e.atIso);
         rejectSecrets(e.payload);
+        validatePayloadShape(e.type, e.payload);
         validateAmounts(e);
       });
       // Semantic replay: restore must enforce the same invariants as append.
@@ -233,7 +266,7 @@ export function createStore({ profileId } = {}) {
 
 // Offline queue simulation: events queue locally, flush in order; a
 // conflict surfaces to the caller, never silently dropped or reordered.
-const PERMANENT = new Set(["account_deleted", "unknown_event_type", "invalid_amount", "invalid_payload", "forbidden_payload_key", "malformed_timestamp", "insufficient_credit", "idempotency_conflict", "account_exists", "unknown_account"]);
+const TRANSIENT = new Set(["version_conflict"]);
 export function createOfflineQueue(store) {
   const pending = [];
   const dead = [];
@@ -243,16 +276,18 @@ export function createOfflineQueue(store) {
     deadLetters() { return structuredClone(dead); },
     flush() {
       const receipts = [];
+      let deadLettered = 0;
       while (pending.length) {
         try {
           receipts.push(store.appendEvent(pending[0]));
           pending.shift();
         } catch (e) {
-          if (!PERMANENT.has(e.code)) throw e; // transient conflict: retain order, surface
+          if (TRANSIENT.has(e.code) || !e.code) throw e; // transient: retain order, surface
           dead.push({ event: pending.shift(), code: e.code });
+          deadLettered += 1;
         }
       }
-      return { receipts, deadLettered: dead.length };
+      return { receipts, deadLettered };
     },
   };
 }

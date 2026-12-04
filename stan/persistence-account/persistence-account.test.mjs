@@ -152,3 +152,24 @@ test("checker regressions: restore semantics, secret variants, fingerprint, queu
   assert.equal(q.pendingCount(), 0);
   assert.equal(s.getState("a1").creditBalanceCents, 0); // deleted state minimal
 });
+
+test("re-audit regressions: allowlist, atomicity, canonical fingerprint, queue malformed", () => {
+  const s = seeded();
+  assert.throws(() => s.appendEvent({ accountId: "a1", eventId: "x1", type: "credit_issued", atIso: T,
+    payload: { amountCents: 500, x: 10n } }), (e) => e.code === "invalid_payload");
+  assert.equal(s.getState("a1").creditBalanceCents, 0);
+  assert.throws(() => s.appendEvent({ accountId: "a1", eventId: "x2", type: "progress_recorded", atIso: T,
+    payload: { label: "x", value: "1", pwd: "hunter2" } }), (e) => e.code === "invalid_payload");
+  s.appendEvent({ accountId: "a1", eventId: "c9", type: "progress_recorded", atIso: T, payload: { label: "a", value: "1" } });
+  const dup = s.appendEvent({ accountId: "a1", eventId: "c9", type: "progress_recorded", atIso: T, payload: { value: "1", label: "a" } });
+  assert.equal(dup.duplicate, true);
+  const q = createOfflineQueue(s);
+  q.enqueue(null);
+  q.enqueue({ accountId: "a1", eventId: "w9", type: "tenure_week_banked", atIso: T });
+  const out = q.flush();
+  assert.equal(out.deadLettered, 1);
+  assert.equal(q.flush().deadLettered, 0);
+  assert.equal(s.getState("a1").tenureWeeksBanked, 1);
+  s.appendEvent({ accountId: "a1", eventId: "d9", type: "account_deleted", atIso: T });
+  assert.deepEqual(s.snapshot("a1").events.map((e) => e.type), ["account_created", "account_deleted"]);
+});

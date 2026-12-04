@@ -18,3 +18,5 @@ generated from the view-model (`preview/generate.mjs`), captured at
 390/768/1280/1920 (`preview/capture.mjs <out-dir> <abs index.html path>`).
 
 Tests: `node --test stan/persistence-account/persistence-account.test.mjs`
+
+Erasure seam: deleted snapshots compact to created+deleted tombstone; a pre-deletion backup restoring live is inherent backup risk — deletion registry/erasure design owed at gated DB decision. Export/delete rows are view-model only in preview, not actions.

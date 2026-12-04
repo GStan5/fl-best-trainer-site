@@ -16,9 +16,19 @@ export const PERSISTENCE_CONFIG = Object.freeze({
   ]),
   // Keys that must never enter the event log (credentials live in the
   // provider/credential seam, never in account events).
-  forbiddenPayloadKeys: Object.freeze([
-    "password", "token", "secret", "api_key", "credential", "card_number",
-  ]),
+  // Per-event-type payload field allowlist: arbitrary extra fields (where
+  // secrets/PII hide) fail closed. This is the primary secret defense.
+  payloadFields: Object.freeze({
+    account_created: Object.freeze([]),
+    ownership_granted: Object.freeze(["itemId"]),
+    membership_started: Object.freeze(["tier"]),
+    membership_cancelled: Object.freeze([]),
+    credit_issued: Object.freeze(["amountCents"]),
+    credit_applied: Object.freeze(["amountCents"]),
+    tenure_week_banked: Object.freeze([]),
+    progress_recorded: Object.freeze(["label", "value"]),
+    account_deleted: Object.freeze([]),
+  }),
   // Content/prices/copy are later seams (development phase): null, never invented.
   seams: Object.freeze({
     signInProvider: null,
