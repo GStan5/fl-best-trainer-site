@@ -2,38 +2,86 @@
 // Pure logic, preview only. Receipts are tracker-compatible (prescribed
 // sessions with prescribed sets per slot). Rules: partial never counts
 // as full; extra sets never substitute for prescribed work; a session
-// cannot bank toward another; recorded values are never rewritten
-// (later logs fill missing fields only); every event is idempotent by
+// cannot bank toward another; recorded values and their first recorded
+// date are never rewritten (later logs fill missing fields only and
+// keep the original date, so as-of completion can never be erased by
+// a later log); reps 0 is logged but never counts toward full (config
+// logging.minRepsPerFullSet >= 1), weight 0 is logged and counts;
+// every event is idempotent by
 // eventId (mutated replay is a no-op); future-dated facts do not exist
 // as-of an earlier date; unknown is null, never a faked zero rate.
 import { isValidIsoDate } from "../../core/dates.mjs";
 import {
-  instantiateWeek, programOf, rejectUnknown, templateCompleteness,
+  frozenConfigSnapshot, instantiateWeek, rejectUnknown,
+  templateCompleteness, validateTemplateConfig,
 } from "./templates.mjs";
 
 export function createProgramEngine(config, options) {
-  rejectUnknown(options, ["programId", "memberId", "startDateIso", "days", "durationMin"], "engine options");
-  const program = programOf(config, options.programId);
+  rejectUnknown(options, ["programId", "memberId", "startDateIso", "dayOffsets", "durationMin"], "engine options");
+  for (const field of ["programId", "memberId", "startDateIso", "dayOffsets"]) {
+    if (!(field in options) || options[field] === undefined) {
+      throw new RangeError(`engine options: missing field "${field}" rejected`);
+    }
+  }
+  // Deep-clone, revalidate, and deep-freeze the config at creation:
+  // post-creation mutation of the caller's config (or options) has
+  // no effect on this engine.
+  const frozenConfig = frozenConfigSnapshot(config);
+  validateTemplateConfig(frozenConfig);
+  let frozenOptions;
+  try {
+    frozenOptions = structuredClone(options);
+  } catch {
+    throw new RangeError("engine options must be plain cloneable data");
+  }
+  options = frozenOptions;
+  const program = frozenConfig.programs[options.programId];
+  if (!program) throw new RangeError(`unknown program: ${options.programId}`);
   if (typeof options.memberId !== "string" || options.memberId.length === 0) {
     throw new RangeError("memberId must be a non-empty string");
   }
   if (!isValidIsoDate(options.startDateIso)) {
     throw new RangeError("startDateIso must be a valid YYYY-MM-DD date");
   }
-  const completeness = templateCompleteness(config, program.id);
+  const completeness = templateCompleteness(frozenConfig, program.id);
   const prescribed = new Map(); // sessionId -> session
   const logs = new Map(); // sessionId -> Map slotId -> Map setIndex -> {reps,weight,dateIso}
   const seenEvents = new Set();
   const receipts = [];
 
   let nextWeekIndex = 1;
+  let lastWeekStartDateIso = null;
+  let lastSessionDateIso = null;
   function prescribeWeek(weekIndex, weekStartDateIso) {
     if (weekIndex !== nextWeekIndex) {
       throw new RangeError(`weeks prescribe in order: next week is ${nextWeekIndex}`);
     }
-    const week = instantiateWeek(config, {
+    if (!isValidIsoDate(weekStartDateIso)) {
+      throw new RangeError("weekStartDateIso must be a valid YYYY-MM-DD date");
+    }
+    // Week dates are monotonic and non-overlapping as prescription
+    // validity (spacing within a week stays a recommendation, any 3
+    // day offsets allowed): a new week starts after every prior
+    // session and at least schedule.minWeekStartGapDays after the
+    // prior week start, so weeks cannot go backwards, overlap, or
+    // compress 6 sessions into a shorter span.
+    if (lastWeekStartDateIso !== null) {
+      const gapDays = Math.round(
+        (Date.parse(`${weekStartDateIso}T00:00:00Z`) -
+         Date.parse(`${lastWeekStartDateIso}T00:00:00Z`)) / 86_400_000);
+      if (weekStartDateIso <= lastSessionDateIso) {
+        throw new RangeError(
+          "week start must be after prior week sessions (no backwards/overlapping weeks)");
+      }
+      if (gapDays < program.schedule.minWeekStartGapDays) {
+        throw new RangeError(
+          `week start gap ${gapDays}d below minWeekStartGapDays ` +
+          `${program.schedule.minWeekStartGapDays} (no 6-in-span compression)`);
+      }
+    }
+    const week = instantiateWeek(frozenConfig, {
       programId: program.id, weekIndex, weekStartDateIso,
-      days: options.days, durationMin: options.durationMin,
+      dayOffsets: options.dayOffsets, durationMin: options.durationMin,
     });
     for (const session of week.sessions) {
       if (prescribed.has(session.sessionId)) {
@@ -41,6 +89,9 @@ export function createProgramEngine(config, options) {
       }
       prescribed.set(session.sessionId, session);
     }
+    lastWeekStartDateIso = weekStartDateIso;
+    lastSessionDateIso = week.sessions
+      .map((session) => session.dateIso).sort().at(-1);
     nextWeekIndex += 1;
     return structuredClone(week);
   }
@@ -70,7 +121,11 @@ export function createProgramEngine(config, options) {
         if (asOfDateIso && entry.dateIso > asOfDateIso) continue;
         loggedSets += 1;
         const isPrescribed = setIndex >= 1 && setIndex <= (slot.sets ?? 0);
-        if (isPrescribed && entry.reps !== null && entry.weight !== null) {
+        // Full requires reps >= config minimum (>= 1): reps 0 is a
+        // logged value but never completes a set. Weight 0 counts.
+        if (isPrescribed && entry.reps !== null &&
+            entry.reps >= frozenConfig.logging.minRepsPerFullSet &&
+            entry.weight !== null) {
           completeSets += 1;
           if (fullOn === null || entry.dateIso > fullOn) fullOn = entry.dateIso;
         }
@@ -92,6 +147,11 @@ export function createProgramEngine(config, options) {
   }
 
   function logSession(event) {
+    try {
+      event = structuredClone(event);
+    } catch {
+      throw new RangeError("session log event must be plain cloneable data");
+    }
     rejectUnknown(event, ["eventId", "type", "sessionId", "dateIso", "sets"], "session log event");
     if (typeof event.eventId !== "string" || event.eventId.length === 0) {
       throw new RangeError("eventId must be a non-empty string");
@@ -111,7 +171,8 @@ export function createProgramEngine(config, options) {
     if (event.dateIso < session.dateIso) {
       throw new RangeError("session cannot be logged before its prescribed date (no banking ahead)");
     }
-    if (!Array.isArray(event.sets) || event.sets.length === 0) {
+    if (!Array.isArray(event.sets) || event.sets.length === 0 ||
+        Reflect.ownKeys(event.sets).length !== event.sets.length + 1) {
       throw new RangeError("sets must be a non-empty list");
     }
     const slotIds = new Set(session.slots.map((s) => s.slotId));
@@ -123,11 +184,13 @@ export function createProgramEngine(config, options) {
       if (!Number.isSafeInteger(set.setIndex) || set.setIndex < 1) {
         throw new RangeError("setIndex must be a positive integer");
       }
-      for (const field of ["reps", "weight"]) {
-        if (set[field] !== null && set[field] !== undefined &&
-            (typeof set[field] !== "number" || !Number.isFinite(set[field]) || set[field] < 0)) {
-          throw new RangeError(`logged set ${field} must be null or a number >= 0`);
-        }
+      if (set.reps !== null && set.reps !== undefined &&
+          (!Number.isSafeInteger(set.reps) || set.reps < 0)) {
+        throw new RangeError("logged set reps must be null or an integer >= 0");
+      }
+      if (set.weight !== null && set.weight !== undefined &&
+          (typeof set.weight !== "number" || !Number.isFinite(set.weight) || set.weight < 0)) {
+        throw new RangeError("logged set weight must be null or a number >= 0");
       }
     }
     // All validation passed; only now consume the event id, so a thrown
@@ -144,10 +207,11 @@ export function createProgramEngine(config, options) {
           reps: set.reps ?? null, weight: set.weight ?? null, dateIso: event.dateIso,
         });
       } else {
-        // Fill missing fields only; recorded values never rewritten.
+        // Fill missing fields only; recorded values AND the first
+        // recorded date never move. A later log can neither rewrite
+        // a set's date nor erase as-of completion already earned.
         if (existing.reps === null && set.reps != null) existing.reps = set.reps;
         if (existing.weight === null && set.weight != null) existing.weight = set.weight;
-        if (event.dateIso > existing.dateIso) existing.dateIso = event.dateIso;
       }
     }
     const status = sessionStatus(session, null);

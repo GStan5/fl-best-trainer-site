@@ -8,34 +8,67 @@ and nothing is merged, live, or for sale.
 
 ## Decided shape encoded
 
-- **Flagship**: lifelong push/pull/legs, 3 sessions/week on any 3 days
-  (kinds assigned in chosen-day order). Spacing is a recommendation,
-  never a rule: 1 rest day after push, 1 after pull, 2 after legs.
-  30/60 duration toggle (same workout fitted to the day). First 4-week
-  block is marked; its trial relationship stays gated (no terms here).
+- **Flagship**: lifelong push/pull/legs, 3 sessions/week on any 3 day
+  offsets (offset 0 is the week-start date itself, not a weekday id;
+  kinds assigned in offset order). Spacing within a week is a
+  recommendation, never a rule: 1 rest day after push, 1 after pull,
+  2 after legs. Week prescription itself is monotonic: a new week
+  starts after every prior session and at least
+  `schedule.minWeekStartGapDays` (7) after the prior week start, so
+  weeks cannot go backwards, overlap, or compress 6 sessions into a
+  shorter span. 30/60 duration toggle (same workout fitted to the
+  day). First 4-week block is marked; its trial relationship stays
+  gated (no terms here).
 - **Starter**: 6 weeks, 18 sessions, 3/week, 30 minutes. Completion is
   the 18th full session logged; a partial session never counts.
   Baseline Day 1, retest Day 42 (start + 41 days).
 - **Adaptation order** (reused onboarding concepts, no site/DB import):
   equipment first, level second, feedback third; feedback is bounded
-  and can never undo the equipment fit.
+  and can never undo the equipment fit. Options/implications are
+  locked structural sets (only gym implies lesser equipment);
+  parameters are bounded numeric shapes (level volumeScale in (0, 2],
+  feedback delta within +/-`feedbackMaxVolumeDelta` <= 0.25; NaN and
+  Infinity are impossible).
 - **Logging**: prescribed sessions only; extra sets never substitute
   for prescribed work; a session cannot bank toward another; recorded
-  values are never rewritten (later logs fill missing fields only);
-  weight 0 is a logged value. Events are idempotent by `eventId`
+  values and their first recorded date are never rewritten (later
+  logs fill missing fields only and keep the original date, so a
+  later log can never erase as-of completion). A set counts toward
+  full only at reps >= `logging.minRepsPerFullSet` (>= 1): reps 0 is
+  logged but never completes a set or a session; weight 0 is a logged
+  value and counts. Events are idempotent by `eventId`
   (mutated replay is a no-op; a thrown call consumes nothing).
   Future-dated facts do not exist as-of an earlier date. Unknown is
   `null`, never a faked zero (e.g. full-rate at zero due sessions).
 - **Fail-closed completeness**: any missing content seam makes the
   template not trainable and not sellable, with every seam named
-  (`push.slot-1.contentId`, …). Unknown fields anywhere are rejected,
-  so invented exercise names, cue text, copy, or prices cannot enter
-  a template. Content seams accept ids only, never authored text.
+  (`push.slot-1.contentId`, …). Every nested object is deep-validated
+  with an exact field set (unknown/missing/symbol fields and array
+  extra properties rejected) and every gated status is locked to its
+  open value, so no `DECISION_QUEUE` decision — completer, access,
+  schedule, founder, claim, trial, placement, completion, copy,
+  slot-count, default duration, price — can be decided by editing
+  config. Content seams accept only registry-issued opaque ids
+  (`reg:<kind>:<8-32 hex>`, or `fixture:<kind>:<hex>` for synthetic
+  fixture), never authored/hyphenated names or text. Degenerate fills
+  are rejected (empty substitutes, minutes/rest 0, price 0, authored
+  currency). The engine deep-clones, revalidates, and deep-freezes
+  config at creation; post-creation mutation has no effect.
+- **Sellable** is true only when every gate is closed — content,
+  price, copy, adaptation, measurement, access, founder/claim,
+  slot-count, and the program's gated decisions — otherwise false
+  with every blocker named in `sellableBlockers`
+  (`contentPriceReady` reports content+price alone). Synthetic
+  fixture config is never sellable, and synthetic labelling is
+  derived from config (`configKind` tied to fixture ids), never
+  hardcoded per screen.
 
 ## Proposed (labelled, not decided)
 
 - Last-time display (G88 proposed): last weight/reps per set plus days
-  ago, view-model labelled `proposed-g88`.
+  ago, view-model labelled `proposed-g88`. Empty/all-null entries
+  never mask earlier history; same-date ties break deterministically
+  on set content, independent of input order.
 - Slot counts (3 structural slots per session template) are
   placeholders owed confirmation; slot ids are movement-pattern
   structure only and name no exercise.
@@ -45,8 +78,8 @@ and nothing is merged, live, or for sale.
 - Exercise content, cue, and demo ids; equipment needs; substitutes;
   core/optional priority; sets, reps, rest, minutes per slot.
 - Prices: resolver seam only, null/gated; an undecided resolver cannot
-  carry a price. Sellable requires complete content **and** a decided
-  resolver price.
+  carry a price or currency, a decided price is positive with an
+  ISO-style currency code. Content+price alone never makes sellable.
 - Starter shape/placement (quiet beginner/refusal metadata only),
   completer eligibility and any completer price (completion produces a
   receipt granting nothing), founder eligibility, claim mechanics.

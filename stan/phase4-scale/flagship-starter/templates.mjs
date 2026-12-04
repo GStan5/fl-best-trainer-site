@@ -1,22 +1,82 @@
 // Shared session-template engine (pure logic, preview only).
 // Fail-closed: missing content => not trainable, not sellable, with
-// named seams. Unknown fields anywhere are rejected, so invented
-// exercise names, cue text, copy, or prices cannot slip into a template.
+// named seams/blockers. Every nested object is deep-validated with an
+// exact field set: unknown or missing fields anywhere are rejected,
+// and every gated/open status is locked to its open value, so a
+// decision in DECISION_QUEUE cannot be decided by flipping a status
+// (or any other field) in config. Content seams accept only
+// registry-issued opaque ids (reg:<kind>:<8-32 hex>) or labelled
+// synthetic fixture ids (fixture:<kind>:<8-32 hex>); free authored
+// names, cue text, copy, or prices cannot enter a template.
 import { isValidIsoDate, isoDateToUtcMs } from "../../core/dates.mjs";
 
 const DAY_MS = 86_400_000;
+// Structural ids only (slot ids, movement patterns, option ids).
 const ID_PATTERN = /^[a-z0-9][a-z0-9._-]*$/;
+// Seam ids: opaque registry/fixture ids per kind. The hex suffix
+// carries no authored words, so a hyphenated exercise name (with or
+// without a prefix word) can never pass as content.
+const seamIdPattern = (kind) =>
+  new RegExp(`^(?:reg|fixture):${kind}:[a-f0-9]{8,32}$`);
+const SLOT_ID_PATTERN = /^(?:push|pull|legs|starter)\.slot-[123]$/;
 
 export function rejectUnknown(obj, allowed, label) {
   if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
     throw new RangeError(`${label} must be an object`);
   }
-  for (const key of Object.keys(obj)) {
-    if (!allowed.includes(key)) {
-      throw new RangeError(`${label}: unknown field "${key}" rejected`);
+  const proto = Object.getPrototypeOf(obj);
+  if (proto !== Object.prototype && proto !== null) {
+    throw new RangeError(`${label} must be a plain object`);
+  }
+  // Reflect.ownKeys also catches symbol and non-enumerable fields.
+  for (const key of Reflect.ownKeys(obj)) {
+    if (typeof key !== "string" || !allowed.includes(key)) {
+      throw new RangeError(`${label}: unknown field "${String(key)}" rejected`);
     }
   }
   return obj;
+}
+
+function clonePlain(value, label) {
+  try {
+    return structuredClone(value);
+  } catch {
+    throw new RangeError(`${label} must be plain cloneable data`);
+  }
+}
+
+// Exact shape: no unknown fields, no missing/undefined fields.
+export function requireExactFields(obj, fields, label) {
+  rejectUnknown(obj, fields, label);
+  for (const field of fields) {
+    if (!(field in obj) || obj[field] === undefined) {
+      throw new RangeError(`${label}: missing field "${field}" rejected`);
+    }
+  }
+  return obj;
+}
+
+function requireExactValue(actual, expected, label) {
+  const same = Array.isArray(expected)
+    ? Array.isArray(actual) && actual.length === expected.length &&
+      // No extra properties smuggled on the array itself.
+      Reflect.ownKeys(actual).length === expected.length + 1 &&
+      actual.every((v, i) => v === expected[i])
+    : actual === expected;
+  if (!same) {
+    throw new RangeError(
+      `${label} must stay ${JSON.stringify(expected)} (gated/open decisions cannot be decided via config)`,
+    );
+  }
+}
+
+function requireSeamId(value, kind, label) {
+  if (typeof value !== "string" || !seamIdPattern(kind).test(value)) {
+    throw new RangeError(
+      `${label} must be null (seam) or a registry-issued id reg:${kind}:<hex> ` +
+      `(fixture:${kind}:<hex> for synthetic fixture), never authored text`,
+    );
+  }
 }
 
 const SLOT_FIELDS = [
@@ -27,210 +87,440 @@ const CONTENT_FIELDS = [
   "contentId", "cueId", "demoId", "equipment", "substitutes", "priority",
   "sets", "reps", "restSeconds", "minutes",
 ];
+const EQUIPMENT_OPTIONS = ["none", "bands", "dumbbells", "gym"];
+const LEVEL_OPTIONS = ["starting", "some-experience", "experienced"];
+const FEEDBACK_CHOICES = ["too-hard", "about-right", "too-easy"];
 
-function validateSlot(slot, label) {
-  rejectUnknown(slot, SLOT_FIELDS, label);
-  if (typeof slot.slotId !== "string" || !ID_PATTERN.test(slot.slotId)) {
-    throw new RangeError(`${label}: slotId must be a structural id`);
+function validateSlot(slot, label, equipmentOptions) {
+  requireExactFields(slot, SLOT_FIELDS, label);
+  if (typeof slot.slotId !== "string" || !SLOT_ID_PATTERN.test(slot.slotId)) {
+    throw new RangeError(`${label}: slotId must be a structural slot id`);
   }
   if (typeof slot.movementPattern !== "string" || !ID_PATTERN.test(slot.movementPattern)) {
     throw new RangeError(`${label}: movementPattern must be a structural id`);
   }
-  for (const field of ["contentId", "cueId", "demoId", "equipment"]) {
-    const v = slot[field];
-    if (v !== null && (typeof v !== "string" || !ID_PATTERN.test(v))) {
-      throw new RangeError(`${label}: ${field} must be null (seam) or an id, never authored text`);
-    }
+  for (const [field, kind] of [["contentId", "content"], ["cueId", "cue"], ["demoId", "demo"]]) {
+    if (slot[field] !== null) requireSeamId(slot[field], kind, `${label}: ${field}`);
+  }
+  if (slot.equipment !== null && !equipmentOptions.includes(slot.equipment)) {
+    throw new RangeError(`${label}: equipment must be null (seam) or a known equipment option id`);
   }
   if (slot.substitutes !== null) {
-    if (!Array.isArray(slot.substitutes)) {
-      throw new RangeError(`${label}: substitutes must be null (seam) or a list`);
+    // Degenerate completeness is rejected: a filled substitutes seam
+    // must name at least one substitute, never an empty list.
+    if (!Array.isArray(slot.substitutes) || slot.substitutes.length === 0 ||
+        Reflect.ownKeys(slot.substitutes).length !== slot.substitutes.length + 1) {
+      throw new RangeError(`${label}: substitutes must be null (seam) or a non-empty list`);
     }
+    const seen = new Set();
     for (const sub of slot.substitutes) {
-      rejectUnknown(sub, ["contentId", "equipment"], `${label} substitute`);
-      for (const field of ["contentId", "equipment"]) {
-        if (typeof sub[field] !== "string" || !ID_PATTERN.test(sub[field])) {
-          throw new RangeError(`${label}: substitute ${field} must be an id`);
-        }
+      requireExactFields(sub, ["contentId", "equipment"], `${label} substitute`);
+      requireSeamId(sub.contentId, "content", `${label}: substitute contentId`);
+      if (!equipmentOptions.includes(sub.equipment)) {
+        throw new RangeError(`${label}: substitute equipment must be a known equipment option id`);
       }
+      if (sub.contentId === slot.contentId) {
+        throw new RangeError(`${label}: substitute contentId must differ from the slot contentId`);
+      }
+      if (seen.has(sub.contentId)) {
+        throw new RangeError(`${label}: duplicate substitute contentId rejected`);
+      }
+      seen.add(sub.contentId);
     }
   }
   if (slot.priority !== null && !["core", "optional"].includes(slot.priority)) {
     throw new RangeError(`${label}: priority must be null, core, or optional`);
   }
-  if (slot.sets !== null && (!Number.isSafeInteger(slot.sets) || slot.sets <= 0)) {
-    throw new RangeError(`${label}: sets must be null (seam) or a positive integer`);
+  if (slot.sets !== null &&
+      (!Number.isSafeInteger(slot.sets) || slot.sets < 1 || slot.sets > 20)) {
+    throw new RangeError(`${label}: sets must be null (seam) or an integer in 1..20`);
   }
-  if (slot.reps !== null && (typeof slot.reps !== "string" || !ID_PATTERN.test(slot.reps))) {
-    throw new RangeError(`${label}: reps must be null (seam) or an authored reps id`);
+  if (slot.reps !== null) requireSeamId(slot.reps, "reps", `${label}: reps`);
+  // Degenerate zeroes are rejected: a filled duration/rest seam must
+  // be a positive, bounded number (minutes 0 never completes).
+  if (slot.restSeconds !== null &&
+      (typeof slot.restSeconds !== "number" || !Number.isFinite(slot.restSeconds) ||
+       slot.restSeconds <= 0 || slot.restSeconds > 3600)) {
+    throw new RangeError(`${label}: restSeconds must be null (seam) or a number in (0, 3600]`);
   }
-  for (const field of ["restSeconds", "minutes"]) {
-    const v = slot[field];
-    if (v !== null && (typeof v !== "number" || !Number.isFinite(v) || v < 0)) {
-      throw new RangeError(`${label}: ${field} must be null (seam) or a number >= 0`);
+  if (slot.minutes !== null &&
+      (typeof slot.minutes !== "number" || !Number.isFinite(slot.minutes) ||
+       slot.minutes <= 0 || slot.minutes > 180)) {
+    throw new RangeError(`${label}: minutes must be null (seam) or a number in (0, 180]`);
+  }
+}
+
+function validateAdaptation(adaptation) {
+  requireExactFields(adaptation, [
+    "order", "equipmentOptions", "equipmentImplies", "levelOptions",
+    "levelParameters", "feedbackChoices", "feedbackParameters",
+    "feedbackMaxVolumeDelta",
+  ], "adaptation");
+  requireExactValue(adaptation.order, ["equipment", "level", "feedback"], "adaptation order");
+  requireExactValue(adaptation.equipmentOptions, EQUIPMENT_OPTIONS, "adaptation equipmentOptions");
+  requireExactValue(adaptation.levelOptions, LEVEL_OPTIONS, "adaptation levelOptions");
+  requireExactValue(adaptation.feedbackChoices, FEEDBACK_CHOICES, "adaptation feedbackChoices");
+  // Implications are shape-checked and locked to the structural set:
+  // only gym implies lesser equipment; nothing else can be smuggled
+  // in (no "none implies gym", no authored option ids, no extras).
+  const implies = adaptation.equipmentImplies;
+  if (implies === null || typeof implies !== "object" || Array.isArray(implies)) {
+    throw new RangeError("adaptation equipmentImplies must be an object");
+  }
+  requireExactFields(implies, ["gym"], "adaptation equipmentImplies");
+  if (!Array.isArray(implies.gym) ||
+      implies.gym.some((e) => !EQUIPMENT_OPTIONS.includes(e)) ||
+      new Set(implies.gym).size !== implies.gym.length) {
+    throw new RangeError("adaptation equipmentImplies.gym must list unique known equipment option ids");
+  }
+  requireExactValue([...implies.gym].sort(), ["bands", "dumbbells", "none"],
+    "adaptation equipmentImplies.gym");
+  // Feedback bound itself is bounded: finite, positive, never above
+  // the decided 0.25 cap (NaN/Infinity/negative/huge all rejected).
+  const bound = adaptation.feedbackMaxVolumeDelta;
+  if (typeof bound !== "number" || !Number.isFinite(bound) || bound <= 0 || bound > 0.25) {
+    throw new RangeError("adaptation feedbackMaxVolumeDelta must be a finite number in (0, 0.25]");
+  }
+  validateAdaptationParameters(adaptation.levelParameters, LEVEL_OPTIONS,
+    "levelParameters", "volumeScale",
+    (v) => typeof v === "number" && Number.isFinite(v) && v > 0 && v <= 2,
+    "a finite number in (0, 2]");
+  validateAdaptationParameters(adaptation.feedbackParameters, FEEDBACK_CHOICES,
+    "feedbackParameters", "volumeScaleDelta",
+    (v) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= bound,
+    `a finite number within +/-feedbackMaxVolumeDelta (${bound})`);
+}
+
+function validateAdaptationParameters(params, optionIds, label, numericField, inBounds, boundText) {
+  if (params === null) return; // seam: parameters owed
+  if (typeof params !== "object" || Array.isArray(params)) {
+    throw new RangeError(`${label} must be null (seam) or an object`);
+  }
+  // Keys are option ids only; an authored key is an unknown field.
+  rejectUnknown(params, optionIds, label);
+  for (const [optionId, entry] of Object.entries(params)) {
+    requireExactFields(entry, [numericField, "guidanceCopyKey"], `${label}.${optionId}`);
+    if (!inBounds(entry[numericField])) {
+      throw new RangeError(`${label}.${optionId} ${numericField} must be ${boundText}`);
+    }
+    if (entry.guidanceCopyKey !== null) {
+      requireSeamId(entry.guidanceCopyKey, "copy", `${label}.${optionId} guidanceCopyKey`);
     }
   }
 }
 
-const PROGRAM_FIELDS = [
-  "id", "kind", "sessionsPerWeek", "sessionKinds", "weeks", "sessionsTotal",
-  "schedule", "durationsMin", "defaultDurationMin", "firstBlockWeeks",
-  "trialRelationship", "completion", "placement", "completer", "access",
-  "price", "founder", "claim", "sessionTemplates", "slotCountStatus",
+const FLAGSHIP_FIELDS = [
+  "id", "kind", "sessionsPerWeek", "sessionKinds", "schedule",
+  "durationsMin", "defaultDurationMin", "firstBlockWeeks",
+  "trialRelationship", "access", "price", "founder", "claim",
+  "sessionTemplates", "slotCountStatus",
 ];
+const STARTER_FIELDS = [
+  "id", "kind", "weeks", "sessionsTotal", "sessionsPerWeek", "schedule",
+  "durationsMin", "defaultDurationMin", "completion", "placement",
+  "completer", "access", "price", "founder", "claim",
+  "sessionTemplates", "slotCountStatus",
+];
+const TEMPLATE_KINDS = {
+  flagship: ["push", "pull", "legs"],
+  starter: ["starter"],
+};
+
+function validateSchedule(schedule, programId) {
+  requireExactFields(schedule, [
+    "anyThreeDays", "recommendationStatus", "recommendedRestDaysAfter",
+    "recommendedGapPattern", "minWeekStartGapDays",
+  ], `${programId} schedule`);
+  requireExactValue(schedule.anyThreeDays, true, `${programId} schedule anyThreeDays`);
+  requireExactValue(schedule.recommendationStatus, "recommendation-not-rule",
+    `${programId} schedule recommendationStatus`);
+  const expectedRest = programId === "flagship"
+    ? { push: 1, pull: 1, legs: 2 } : { starter: 1 };
+  // Exact keys and values: an extra field inside
+  // recommendedRestDaysAfter (or a changed rest count) is rejected.
+  requireExactFields(schedule.recommendedRestDaysAfter,
+    Object.keys(expectedRest), `${programId} schedule recommendedRestDaysAfter`);
+  for (const [kind, days] of Object.entries(expectedRest)) {
+    requireExactValue(schedule.recommendedRestDaysAfter[kind], days,
+      `${programId} schedule recommendedRestDaysAfter.${kind}`);
+  }
+  requireExactValue(schedule.recommendedGapPattern, [1, 1, 2],
+    `${programId} schedule recommendedGapPattern`);
+  if (!Number.isSafeInteger(schedule.minWeekStartGapDays) ||
+      schedule.minWeekStartGapDays < 7) {
+    throw new RangeError(
+      `${programId}: schedule minWeekStartGapDays must be an integer >= 7 (weeks cannot compress)`);
+  }
+}
+
+function validateGateObjects(program, programId) {
+  requireExactFields(program.access, ["bases", "status"], `${programId} access`);
+  requireExactValue(program.access.bases, ["ownership", "membership"],
+    `${programId} access bases`);
+  requireExactValue(program.access.status, "seam", `${programId} access status`);
+  requireExactFields(program.price, ["source", "status"], `${programId} price`);
+  requireExactValue(program.price.source, "resolver", `${programId} price source`);
+  requireExactValue(program.price.status, "gated-null", `${programId} price status`);
+  requireExactFields(program.founder, ["status", "eligibility"], `${programId} founder`);
+  requireExactValue(program.founder.status, "open-not-decided", `${programId} founder status`);
+  requireExactValue(program.founder.eligibility, null, `${programId} founder eligibility`);
+  requireExactFields(program.claim, ["status", "mechanics"], `${programId} claim`);
+  requireExactValue(program.claim.status, "open-not-decided", `${programId} claim status`);
+  requireExactValue(program.claim.mechanics, null, `${programId} claim mechanics`);
+  requireExactValue(program.slotCountStatus,
+    "structural-placeholder-owed-confirmation", `${programId} slotCountStatus`);
+}
+
+function validateProgram(program, programId, equipmentOptions, seenIds) {
+  requireExactFields(program,
+    programId === "flagship" ? FLAGSHIP_FIELDS : STARTER_FIELDS,
+    `program ${programId}`);
+  requireExactValue(program.id, programId, `program ${programId} id`);
+  requireExactValue(program.sessionsPerWeek, 3, `${programId} sessionsPerWeek`);
+  validateSchedule(program.schedule, programId);
+  validateGateObjects(program, programId);
+  if (programId === "flagship") {
+    requireExactValue(program.kind, "lifelong", "flagship kind");
+    requireExactValue(program.sessionKinds, ["push", "pull", "legs"], "flagship sessionKinds");
+    requireExactValue(program.durationsMin, [30, 60], "flagship durationsMin");
+    // Opening duration is an open decision: it cannot be decided by
+    // filling this field in config.
+    requireExactValue(program.defaultDurationMin, null, "flagship defaultDurationMin");
+    requireExactValue(program.firstBlockWeeks, 4, "flagship firstBlockWeeks");
+    requireExactFields(program.trialRelationship, ["status", "terms"],
+      "flagship trialRelationship");
+    requireExactValue(program.trialRelationship.status, "gated-open",
+      "flagship trialRelationship status");
+    requireExactValue(program.trialRelationship.terms, null,
+      "flagship trialRelationship terms");
+  } else {
+    requireExactValue(program.kind, "fixed-term", "starter kind");
+    requireExactValue(program.weeks, 6, "starter weeks");
+    requireExactValue(program.sessionsTotal, 18, "starter sessionsTotal");
+    requireExactValue(program.durationsMin, [30], "starter durationsMin");
+    requireExactValue(program.defaultDurationMin, 30, "starter defaultDurationMin");
+    requireExactFields(program.completion,
+      ["requiredFullSessions", "partialCounts"], "starter completion");
+    requireExactValue(program.completion.requiredFullSessions, 18,
+      "starter completion requiredFullSessions");
+    requireExactValue(program.completion.partialCounts, false,
+      "starter completion partialCounts");
+    requireExactFields(program.placement, ["status", "shape", "audience"],
+      "starter placement");
+    requireExactValue(program.placement.status, "open", "starter placement status");
+    requireExactValue(program.placement.shape, null, "starter placement shape");
+    requireExactValue(program.placement.audience, "quiet-beginner-or-refusal",
+      "starter placement audience");
+    requireExactFields(program.completer,
+      ["status", "eligibility", "priceSource"], "starter completer");
+    requireExactValue(program.completer.status, "open-not-decided",
+      "starter completer status");
+    requireExactValue(program.completer.eligibility, null,
+      "starter completer eligibility");
+    requireExactValue(program.completer.priceSource, "resolver",
+      "starter completer priceSource");
+  }
+  const kinds = TEMPLATE_KINDS[programId];
+  requireExactFields(program.sessionTemplates, kinds, `${programId} sessionTemplates`);
+  for (const kind of kinds) {
+    const template = program.sessionTemplates[kind];
+    requireExactFields(template, ["kind", "slots"], `${programId} template ${kind}`);
+    requireExactValue(template.kind, kind, `${programId} template ${kind} kind`);
+    // Slot counts are a placeholder owed confirmation: exactly the 3
+    // structural slots, in order, with structural ids/patterns.
+    if (!Array.isArray(template.slots) || template.slots.length !== 3 ||
+        Reflect.ownKeys(template.slots).length !== 4) {
+      throw new RangeError(
+        `${programId} ${kind}: exactly 3 structural slots (slot counts owed confirmation)`);
+    }
+    template.slots.forEach((slot, i) => {
+      validateSlot(slot, `${programId} ${kind} slot`, equipmentOptions);
+      requireExactValue(slot.slotId, `${kind}.slot-${i + 1}`,
+        `${programId} ${kind} slot ${i + 1} slotId`);
+      requireExactValue(slot.movementPattern, kind,
+        `${programId} ${kind} slot ${i + 1} movementPattern`);
+      for (const field of ["contentId", "cueId", "demoId"]) {
+        if (slot[field] !== null) {
+          if (seenIds[field].has(slot[field])) {
+            throw new RangeError(`duplicate ${field} ${slot[field]} rejected`);
+          }
+          seenIds[field].add(slot[field]);
+        }
+      }
+    });
+    // Degenerate priority fill: if every priority is filled, at
+    // least one slot must be core (duration fit needs a core).
+    if (template.slots.every((s) => s.priority !== null) &&
+        !template.slots.some((s) => s.priority === "core")) {
+      throw new RangeError(`${programId} ${kind}: at least one core slot required`);
+    }
+  }
+}
 
 export function validateTemplateConfig(config) {
-  rejectUnknown(config, ["profileId", "copyStatus", "adaptation", "measurement", "programs"], "config");
-  if (typeof config.profileId !== "string" || config.profileId.length === 0) {
-    throw new RangeError("profileId must be a non-empty string");
+  requireExactFields(config, [
+    "profileId", "configKind", "copyStatus", "logging",
+    "adaptation", "measurement", "programs",
+  ], "config");
+  requireExactValue(config.profileId, "profile-1", "profileId");
+  if (!["operating-template", "synthetic-fixture"].includes(config.configKind)) {
+    throw new RangeError("configKind must be operating-template or synthetic-fixture");
   }
-  const adaptation = rejectUnknown(config.adaptation, [
-    "order", "equipmentOptions", "equipmentImplies", "levelOptions",
-    "levelParameters", "feedbackChoices", "feedbackParameters", "feedbackMaxVolumeDelta",
-  ], "adaptation");
-  if ((adaptation.order ?? []).join(",") !== "equipment,level,feedback") {
-    throw new RangeError("adaptation order must be equipment,level,feedback");
+  requireExactValue(config.copyStatus, "owed", "copyStatus");
+  requireExactFields(config.logging, ["minRepsPerFullSet"], "logging");
+  if (!Number.isSafeInteger(config.logging.minRepsPerFullSet) ||
+      config.logging.minRepsPerFullSet < 1) {
+    throw new RangeError("logging minRepsPerFullSet must be an integer >= 1 (reps 0 never counts as full)");
   }
-  for (const [field, valueFields] of [["levelParameters", ["volumeScale", "guidanceCopyKey"]], ["feedbackParameters", ["volumeScaleDelta", "guidanceCopyKey"]]]) {
-    const params = adaptation[field];
-    if (params !== null) {
-      if (typeof params !== "object" || Array.isArray(params)) throw new RangeError(`${field} must be null (seam) or an object`);
-      for (const entry of Object.values(params)) {
-        rejectUnknown(entry, valueFields, field);
-        if (entry.guidanceCopyKey != null && !ID_PATTERN.test(entry.guidanceCopyKey)) throw new RangeError(`${field} guidanceCopyKey must be an id`);
-      }
-    }
-  }
-  const measurement = rejectUnknown(config.measurement, [
+  validateAdaptation(config.adaptation);
+  const measurement = requireExactFields(config.measurement, [
     "baselineDay", "retestDay", "protocolId", "laterCadence",
   ], "measurement");
-  if (measurement.baselineDay !== 1 || measurement.retestDay !== 42) {
-    throw new RangeError("measurement must be baseline Day 1, retest Day 42");
+  requireExactValue(measurement.baselineDay, 1, "measurement baselineDay");
+  requireExactValue(measurement.retestDay, 42, "measurement retestDay");
+  if (measurement.protocolId !== null) {
+    requireSeamId(measurement.protocolId, "protocol", "measurement protocolId");
   }
-  if (measurement.protocolId !== null && !ID_PATTERN.test(measurement.protocolId ?? "")) {
-    throw new RangeError("protocolId must be null (seam) or an id");
+  if (measurement.laterCadence !== null) {
+    requireSeamId(measurement.laterCadence, "cadence", "measurement laterCadence");
   }
-  if (measurement.laterCadence !== null && !ID_PATTERN.test(measurement.laterCadence ?? "")) {
-    throw new RangeError("laterCadence must be null (seam) or an id");
-  }
-  rejectUnknown(config.programs, ["flagship", "starter"], "programs");
+  requireExactFields(config.programs, ["flagship", "starter"], "programs");
+  const seenIds = { contentId: new Set(), cueId: new Set(), demoId: new Set() };
   for (const programId of ["flagship", "starter"]) {
-    const program = rejectUnknown(config.programs[programId], PROGRAM_FIELDS, `program ${programId}`);
-    if (program.id !== programId) throw new RangeError(`program id must be ${programId}`);
-    if (program.sessionsPerWeek !== 3) throw new RangeError(`${programId}: sessionsPerWeek must be 3`);
-    if (!Array.isArray(program.durationsMin) || program.durationsMin.length === 0 ||
-        program.durationsMin.some((d) => !Number.isSafeInteger(d) || d <= 0)) {
-      throw new RangeError(`${programId}: durationsMin must be positive integers`);
-    }
-    if (program.defaultDurationMin !== null &&
-        !program.durationsMin.includes(program.defaultDurationMin)) {
-      throw new RangeError(`${programId}: defaultDurationMin must be null or one of durationsMin`);
-    }
-    rejectUnknown(program.schedule, ["anyThreeDays", "recommendationStatus", "recommendedRestDaysAfter", "recommendedGapPattern"], `${programId} schedule`);
-    if (!Array.isArray(program.schedule.recommendedGapPattern) || program.schedule.recommendedGapPattern.length !== 3 || program.schedule.recommendedGapPattern.some((g) => !Number.isSafeInteger(g) || g < 0)) {
-      throw new RangeError(`${programId}: recommendedGapPattern must be 3 rest-day counts`);
-    }
-    if (program.schedule.anyThreeDays !== true ||
-        program.schedule.recommendationStatus !== "recommendation-not-rule") {
-      throw new RangeError(`${programId}: any 3 days, spacing recommendation only`);
-    }
-    rejectUnknown(program.price, ["source", "status"], `${programId} price`);
-    if (program.price.source !== "resolver") {
-      throw new RangeError(`${programId}: price source must be the resolver seam`);
-    }
-    for (const gate of ["founder", "claim"]) {
-      rejectUnknown(program[gate], ["status", "eligibility", "mechanics"].filter(
-        (f) => f in program[gate]), `${programId} ${gate}`);
-      const value = "eligibility" in program[gate]
-        ? program[gate].eligibility : program[gate].mechanics;
-      if (program[gate].status === "open-not-decided" && value !== null) {
-        throw new RangeError(`${programId}: open ${gate} decision must stay null/gated`);
-      }
-    }
-    const templates = program.sessionTemplates;
-    if (templates === null || typeof templates !== "object" || Object.keys(templates).length === 0) {
-      throw new RangeError(`${programId}: sessionTemplates required`);
-    }
-    const slotIds = new Set();
-    for (const [kind, template] of Object.entries(templates)) {
-      rejectUnknown(template, ["kind", "slots"], `${programId} template ${kind}`);
-      if (template.kind !== kind) throw new RangeError(`${programId}: template kind must match its key`);
-      if (!Array.isArray(template.slots) || template.slots.length === 0) {
-        throw new RangeError(`${programId} ${kind}: at least one slot required`);
-      }
+    validateProgram(config.programs[programId], programId,
+      config.adaptation.equipmentOptions, seenIds);
+  }
+  // Synthetic labelling is tied to the ids themselves: fixture ids
+  // require the synthetic label, and the synthetic label requires
+  // every content seam filled with a fixture id. Neither direction
+  // can be flipped to disguise fixture wiring as operating content
+  // (or operating seams as synthetic).
+  const seamIds = [];
+  for (const program of Object.values(config.programs)) {
+    for (const template of Object.values(program.sessionTemplates)) {
       for (const slot of template.slots) {
-        validateSlot(slot, `${programId} ${kind} slot`);
-        if (slotIds.has(slot.slotId)) throw new RangeError(`duplicate slotId ${slot.slotId}`);
-        slotIds.add(slot.slotId);
+        for (const field of ["contentId", "cueId", "demoId", "reps"]) {
+          if (slot[field] !== null) seamIds.push(slot[field]);
+        }
+        for (const sub of slot.substitutes ?? []) seamIds.push(sub.contentId);
       }
     }
   }
-  const flagship = config.programs.flagship;
-  if (flagship.kind !== "lifelong" || (flagship.sessionKinds ?? []).join(",") !== "push,pull,legs") {
-    throw new RangeError("flagship must be lifelong push/pull/legs");
+  for (const id of [measurement.protocolId, measurement.laterCadence]) {
+    if (id !== null) seamIds.push(id);
   }
-  if (flagship.durationsMin.join(",") !== "30,60" || flagship.firstBlockWeeks !== 4) {
-    throw new RangeError("flagship durations 30/60 and first block 4 weeks");
+  for (const params of [config.adaptation.levelParameters, config.adaptation.feedbackParameters]) {
+    for (const entry of Object.values(params ?? {})) {
+      if (entry.guidanceCopyKey !== null) seamIds.push(entry.guidanceCopyKey);
+    }
   }
-  rejectUnknown(flagship.trialRelationship, ["status", "terms"], "flagship trialRelationship");
-  if (flagship.trialRelationship.status === "gated-open" &&
-      flagship.trialRelationship.terms !== null) {
-    throw new RangeError("gated trial relationship must carry no terms");
+  const hasFixtureIds = seamIds.some((id) => id.startsWith("fixture:"));
+  if (hasFixtureIds && config.configKind !== "synthetic-fixture") {
+    throw new RangeError("fixture seam ids require configKind synthetic-fixture");
   }
-  const starter = config.programs.starter;
-  if (starter.kind !== "fixed-term" || starter.weeks !== 6 || starter.sessionsTotal !== 18 ||
-      starter.durationsMin.join(",") !== "30") {
-    throw new RangeError("starter must be 6 weeks, 18 sessions, 30 minutes");
+  if (config.configKind === "synthetic-fixture" &&
+      seamIds.some((id) => id.startsWith("reg:"))) {
+    throw new RangeError("synthetic-fixture config must not carry registry seam ids");
   }
-  rejectUnknown(starter.completion, ["requiredFullSessions", "partialCounts"], "starter completion");
-  if (starter.completion.requiredFullSessions !== 18 || starter.completion.partialCounts !== false) {
-    throw new RangeError("starter completion is the 18th full session; partial never counts");
-  }
-  rejectUnknown(starter.placement, ["status", "shape", "audience"], "starter placement");
-  if (starter.placement.status === "open" && starter.placement.shape !== null) {
-    throw new RangeError("open starter placement shape must stay null");
-  }
-  rejectUnknown(starter.completer, ["status", "eligibility", "priceSource"], "starter completer");
-  if (starter.completer.status === "open-not-decided" && starter.completer.eligibility !== null) {
-    throw new RangeError("open completer eligibility must stay null/gated");
+  if (config.configKind === "synthetic-fixture") {
+    const allFixtureFilled = Object.values(config.programs).every((program) =>
+      Object.values(program.sessionTemplates).every((template) =>
+        template.slots.every((slot) =>
+          ["contentId", "cueId", "demoId", "reps"].every(
+            (field) => typeof slot[field] === "string" && slot[field].startsWith("fixture:")))));
+    if (!allFixtureFilled) {
+      throw new RangeError(
+        "synthetic-fixture config must fill every content seam with fixture ids");
+    }
   }
   return config;
 }
 
-export function programOf(config, programId) {
+// Synthetic labelling derived from config (validated label + ids),
+// never hardcoded per screen.
+export function isSyntheticConfig(config) {
   validateTemplateConfig(config);
-  const program = config.programs[programId];
+  return config.configKind === "synthetic-fixture";
+}
+
+export function programOf(config, programId) {
+  const snapshot = frozenConfigSnapshot(config);
+  const program = snapshot.programs[programId];
   if (!program) throw new RangeError(`unknown program: ${programId}`);
   return program;
 }
 
+// Deep-clone + deep-freeze a config snapshot. Used by the engine so
+// post-creation mutation of the caller's config has no effect.
+export function frozenConfigSnapshot(config) {
+  let snapshot;
+  try {
+    snapshot = structuredClone(config);
+  } catch {
+    throw new RangeError("config must be plain cloneable data");
+  }
+  validateTemplateConfig(snapshot);
+  const freeze = (value) => {
+    if (value !== null && typeof value === "object") {
+      for (const child of Object.values(value)) freeze(child);
+      Object.freeze(value);
+    }
+    return value;
+  };
+  return freeze(snapshot);
+}
+
 // Price only via resolver seam. Null/gated unless a resolver reports a
-// decided price; an open/undecided resolver can never produce a price.
+// decided price; an open/undecided resolver can never produce a price,
+// a decided price is never zero, and currency is an ISO-style code,
+// never authored text.
 export function resolvePrice(resolver, programId) {
   if (resolver === null || resolver === undefined) {
     return { programId, priceMinor: null, currency: null, status: "gated-null" };
   }
-  const result = typeof resolver === "function" ? resolver(programId) : resolver[programId];
+  let result = typeof resolver === "function" ? resolver(programId) : resolver[programId];
   if (result === null || result === undefined) {
     return { programId, priceMinor: null, currency: null, status: "gated-null" };
   }
-  rejectUnknown(result, ["priceMinor", "currency", "status"], "price resolver result");
-  if (result.status !== "decided") {
-    if (result.priceMinor !== null && result.priceMinor !== undefined) {
-      throw new RangeError("undecided price resolver must not carry a price");
-    }
-    return { programId, priceMinor: null, currency: null, status: result.status ?? "gated-null" };
+  const snapshot = clonePlain(result, "price resolver result");
+  rejectUnknown(snapshot, ["priceMinor", "currency", "status"], "price resolver result");
+  result = { priceMinor: null, currency: null, ...snapshot };
+  if (!["decided", "gated-null", "open", "open-not-decided"].includes(result.status)) {
+    throw new RangeError("price resolver status must be decided, gated-null, open, or open-not-decided");
   }
-  if (!Number.isSafeInteger(result.priceMinor) || result.priceMinor < 0 ||
-      typeof result.currency !== "string" || result.currency.length === 0) {
-    throw new RangeError("decided price needs non-negative integer priceMinor and currency");
+  if (result.status !== "decided") {
+    if (result.priceMinor !== null || result.currency !== null) {
+      throw new RangeError("undecided price resolver must not carry a price or currency");
+    }
+    return { programId, priceMinor: null, currency: null, status: result.status };
+  }
+  if (!Number.isSafeInteger(result.priceMinor) || result.priceMinor <= 0) {
+    throw new RangeError("decided price needs a positive integer priceMinor (price 0 rejected)");
+  }
+  if (typeof result.currency !== "string" || !/^[A-Z]{3}$/.test(result.currency)) {
+    throw new RangeError("decided price currency must be a 3-letter ISO-style code, never authored text");
   }
   return { programId, priceMinor: result.priceMinor, currency: result.currency, status: "decided" };
 }
 
-// Completeness is fail-closed and names every missing seam.
+function adaptationComplete(config) {
+  const { levelParameters, feedbackParameters } = config.adaptation;
+  const covers = (params, optionIds) => params !== null &&
+    optionIds.every((id) => params[id] && params[id].guidanceCopyKey !== null);
+  return covers(levelParameters, LEVEL_OPTIONS) &&
+    covers(feedbackParameters, FEEDBACK_CHOICES);
+}
+
+// Completeness is fail-closed and names every missing seam. Sellable
+// is true only when EVERY gate is closed — content, price, copy,
+// adaptation, measurement, access, founder/claim, slot-count, and
+// the program's own gated decisions — otherwise false with every
+// blocker named. (Validation currently locks those decisions open,
+// so sellable cannot be reached by editing config at all.)
 export function templateCompleteness(config, programId, resolver = null) {
-  const program = programOf(config, programId);
+  config = frozenConfigSnapshot(config);
+  const program = config.programs[programId];
+  if (!program) throw new RangeError(`unknown program: ${programId}`);
   const missingSeams = [];
   for (const template of Object.values(program.sessionTemplates)) {
     for (const slot of template.slots) {
@@ -243,18 +533,40 @@ export function templateCompleteness(config, programId, resolver = null) {
   }
   const contentComplete = missingSeams.length === 0;
   const price = resolvePrice(resolver, programId);
-  const sellable = contentComplete && price.priceMinor !== null;
+  const synthetic = config.configKind === "synthetic-fixture";
+  const sellableBlockers = [
+    ...(synthetic ? ["synthetic-fixture-not-sellable"] : []),
+    ...(contentComplete ? [] : ["content-seams-open"]),
+    ...(price.priceMinor === null ? ["price-gated-null"] : []),
+    ...(config.copyStatus === "owed" ? ["copy-owed"] : []),
+    ...(adaptationComplete(config) ? [] : ["adaptation-parameters-owed"]),
+    ...(config.measurement.protocolId === null || config.measurement.laterCadence === null
+      ? ["measurement-protocol-owed"] : []),
+    ...(program.access.status === "seam" ? ["access-basis-seam"] : []),
+    ...(program.founder.status === "open-not-decided" ? ["founder-eligibility-open"] : []),
+    ...(program.claim.status === "open-not-decided" ? ["claim-mechanics-open"] : []),
+    ...(program.slotCountStatus === "structural-placeholder-owed-confirmation"
+      ? ["slot-count-placeholder"] : []),
+    ...(programId === "flagship" && program.trialRelationship.status === "gated-open"
+      ? ["trial-relationship-gated-open"] : []),
+    ...(programId === "flagship" && program.defaultDurationMin === null
+      ? ["flagship-default-duration-open"] : []),
+    ...(programId === "starter" && program.placement.status === "open"
+      ? ["starter-placement-open"] : []),
+    ...(programId === "starter" && program.completer.status === "open-not-decided"
+      ? ["starter-completer-open"] : []),
+  ];
   return {
     programId,
+    synthetic,
     contentComplete,
     trainable: contentComplete,
-    sellable,
+    contentPriceReady: contentComplete && price.priceMinor !== null,
+    sellable: sellableBlockers.length === 0,
+    sellableBlockers,
     missingSeams,
     price,
-    gateReasons: [
-      ...(contentComplete ? [] : ["content-seams-open"]),
-      ...(price.priceMinor === null ? ["price-gated-null"] : []),
-    ],
+    gateReasons: sellableBlockers,
   };
 }
 
@@ -267,35 +579,43 @@ function requireDate(iso, label) {
   return iso;
 }
 
-function requireDays(days) {
-  if (!Array.isArray(days) || days.length !== 3 || new Set(days).size !== 3 ||
-      days.some((d) => !Number.isSafeInteger(d) || d < 0 || d > 6)) {
-    throw new RangeError("days must be any 3 unique day ids in 0..6");
+// Day offsets, not weekday ids: offset 0 is the weekStartDateIso
+// itself, offset 6 is six days later. Any 3 unique offsets in 0..6;
+// kinds are assigned in offset order. (With a Monday week start,
+// offsets 0/2/4 land Mon/Wed/Fri, but no weekday is assumed here.)
+function requireDayOffsets(dayOffsets) {
+  if (!Array.isArray(dayOffsets) || dayOffsets.length !== 3 ||
+      Reflect.ownKeys(dayOffsets).length !== 4 ||
+      new Set(dayOffsets).size !== 3 ||
+      dayOffsets.some((d) => !Number.isSafeInteger(d) || d < 0 || d > 6)) {
+    throw new RangeError("dayOffsets must be any 3 unique day offsets in 0..6");
   }
-  return [...days].sort((a, b) => a - b);
+  return [...dayOffsets].sort((a, b) => a - b);
 }
 
 // Rest-day gaps between consecutive sessions (cyclic), in session order.
-export function scheduleAssessment(config, programId, days) {
-  const program = programOf(config, programId);
-  const sorted = requireDays(days);
+export function scheduleAssessment(config, programId, dayOffsets) {
+  config = frozenConfigSnapshot(config);
+  const program = config.programs[programId];
+  if (!program) throw new RangeError(`unknown program: ${programId}`);
+  const sorted = requireDayOffsets(dayOffsets);
   const kinds = programId === "flagship" ? program.sessionKinds : ["starter", "starter", "starter"];
-  const gaps = sorted.map((day, i) => {
+  const gaps = sorted.map((offset, i) => {
     const next = sorted[(i + 1) % 3] + (i === 2 ? 7 : 0);
-    return { afterKind: kinds[i], restDays: next - day - 1 };
+    return { afterKind: kinds[i], restDays: next - offset - 1 };
   });
   const pattern = program.schedule.recommendedGapPattern;
   const recommendationMet = gaps.every((g, i) => g.restDays === pattern[i]);
   return {
-    days: sorted,
+    dayOffsets: sorted,
     gaps,
     recommendationMet,
     recommendationStatus: "recommendation-not-rule",
-    allowed: true, // any 3 days; spacing never blocks
+    allowed: true, // any 3 offsets; spacing never blocks
   };
 }
 
-function instantiateSession(config, program, { kind, weekIndex, sessionNumber, dateIso, dayId, durationMin }) {
+function instantiateSession(program, { kind, weekIndex, sessionNumber, dateIso, dayOffset, durationMin }) {
   const template = program.sessionTemplates[kind];
   if (!template) throw new RangeError(`unknown session kind: ${kind}`);
   if (!program.durationsMin.includes(durationMin)) {
@@ -308,15 +628,25 @@ function instantiateSession(config, program, { kind, weekIndex, sessionNumber, d
     weekIndex,
     sessionNumber,
     dateIso,
-    dayId,
+    dayOffset,
     durationMin,
-    slots: template.slots.map((s) => ({ ...s, substitutes: s.substitutes?.map((x) => ({ ...x })) ?? null })),
+    slots: structuredClone(template.slots),
   };
 }
 
 export function instantiateWeek(config, options) {
-  rejectUnknown(options, ["programId", "weekIndex", "weekStartDateIso", "days", "durationMin"], "instantiateWeek options");
-  const program = programOf(config, options.programId);
+  config = frozenConfigSnapshot(config);
+  options = clonePlain(options, "instantiateWeek options");
+  rejectUnknown(options,
+    ["programId", "weekIndex", "weekStartDateIso", "dayOffsets", "durationMin"],
+    "instantiateWeek options");
+  for (const field of ["programId", "weekIndex", "weekStartDateIso", "dayOffsets"]) {
+    if (!(field in options) || options[field] === undefined) {
+      throw new RangeError(`instantiateWeek options: missing field "${field}" rejected`);
+    }
+  }
+  const program = config.programs[options.programId];
+  if (!program) throw new RangeError(`unknown program: ${options.programId}`);
   if (!Number.isSafeInteger(options.weekIndex) || options.weekIndex < 1) {
     throw new RangeError("weekIndex must be a positive integer");
   }
@@ -324,42 +654,103 @@ export function instantiateWeek(config, options) {
     throw new RangeError("starter has exactly 6 weeks");
   }
   requireDate(options.weekStartDateIso, "weekStartDateIso");
-  const days = requireDays(options.days);
+  const dayOffsets = requireDayOffsets(options.dayOffsets);
   const durationMin = options.durationMin ?? program.defaultDurationMin;
   if (durationMin === null || durationMin === undefined) {
     throw new RangeError(`${program.id} duration seam: choose one of ${program.durationsMin.join("/")}`);
   }
   const kinds = program.id === "flagship" ? program.sessionKinds : ["starter", "starter", "starter"];
-  const sessions = days.map((dayId, i) => instantiateSession(config, program, {
+  const sessions = dayOffsets.map((dayOffset, i) => instantiateSession(program, {
     kind: kinds[i],
     weekIndex: options.weekIndex,
     sessionNumber: program.id === "starter" ? (options.weekIndex - 1) * 3 + i + 1 : i + 1,
-    dateIso: addDays(options.weekStartDateIso, dayId),
-    dayId,
+    dateIso: addDays(options.weekStartDateIso, dayOffset),
+    dayOffset,
     durationMin,
   }));
   return {
     programId: program.id,
     weekIndex: options.weekIndex,
     weekStartDateIso: options.weekStartDateIso,
+    dayOffsets,
     durationMin,
     lifelong: program.id === "flagship",
     firstBlock: program.id === "flagship" ? options.weekIndex <= program.firstBlockWeeks : null,
     trialRelationship: program.id === "flagship" ? { ...program.trialRelationship } : null,
-    schedule: scheduleAssessment(config, program.id, days),
+    schedule: scheduleAssessment(config, program.id, dayOffsets),
     sessions,
   };
+}
+
+// Session shape validation for adaptSession/fitDuration: exact fields,
+// ids/kinds/numbers consistent with the template, slots exactly the
+// template's structural slots. An authored session cannot smuggle
+// invented slots, kinds, or extra fields into adaptation/duration fit.
+const SESSION_FIELDS = [
+  "sessionId", "programId", "kind", "weekIndex", "sessionNumber",
+  "dateIso", "dayOffset", "durationMin", "slots",
+];
+
+export function validateSessionShape(config, session) {
+  config = frozenConfigSnapshot(config);
+  session = clonePlain(session, "session");
+  requireExactFields(session, SESSION_FIELDS, "session");
+  const program = config.programs[session.programId];
+  if (!program) throw new RangeError(`unknown program: ${session.programId}`);
+  const kinds = TEMPLATE_KINDS[program.id];
+  if (!kinds.includes(session.kind)) {
+    throw new RangeError(`session kind must be one of ${kinds.join("/")}`);
+  }
+  if (!Number.isSafeInteger(session.weekIndex) || session.weekIndex < 1 ||
+      (program.id === "starter" && session.weekIndex > program.weeks)) {
+    throw new RangeError("session weekIndex out of range");
+  }
+  const expectedNumbers = program.id === "starter"
+    ? [(session.weekIndex - 1) * 3 + 1, (session.weekIndex - 1) * 3 + 2, (session.weekIndex - 1) * 3 + 3]
+    : [1, 2, 3];
+  if (!expectedNumbers.includes(session.sessionNumber)) {
+    throw new RangeError("session sessionNumber inconsistent with weekIndex");
+  }
+  requireExactValue(session.sessionId,
+    `${program.id}-w${session.weekIndex}-${session.kind}-${session.sessionNumber}`,
+    "session sessionId");
+  requireDate(session.dateIso, "session dateIso");
+  if (!Number.isSafeInteger(session.dayOffset) || session.dayOffset < 0 || session.dayOffset > 6) {
+    throw new RangeError("session dayOffset must be an integer in 0..6");
+  }
+  if (!program.durationsMin.includes(session.durationMin)) {
+    throw new RangeError(`${program.id} duration must be one of ${program.durationsMin.join("/")}`);
+  }
+  if (!Array.isArray(session.slots) || session.slots.length !== 3 ||
+      Reflect.ownKeys(session.slots).length !== 4) {
+    throw new RangeError("session slots must be the 3 structural template slots");
+  }
+  session.slots.forEach((slot, i) => {
+    validateSlot(slot, `session slot ${i + 1}`, config.adaptation.equipmentOptions);
+    requireExactValue(slot.slotId, `${session.kind}.slot-${i + 1}`,
+      `session slot ${i + 1} slotId`);
+    requireExactValue(slot.movementPattern, session.kind,
+      `session slot ${i + 1} movementPattern`);
+  });
+  return session;
 }
 
 // Adaptation seams: equipment > level > feedback. Missing parameters or
 // substitutes are named seams; nothing is invented to fill them.
 export function adaptSession(config, session, inputs) {
-  validateTemplateConfig(config);
+  config = frozenConfigSnapshot(config);
+  session = validateSessionShape(config, session);
+  inputs = clonePlain(inputs, "adaptation inputs");
   rejectUnknown(inputs, ["equipment", "level", "feedback"], "adaptation inputs");
+  if (!("equipment" in inputs) || !("level" in inputs)) {
+    throw new RangeError("adaptation inputs: missing field \"equipment\"/\"level\" rejected");
+  }
   const adaptation = config.adaptation;
   if (!Array.isArray(inputs.equipment) ||
+      Reflect.ownKeys(inputs.equipment).length !== inputs.equipment.length + 1 ||
+      new Set(inputs.equipment).size !== inputs.equipment.length ||
       inputs.equipment.some((e) => !adaptation.equipmentOptions.includes(e))) {
-    throw new RangeError("equipment must list known equipment option ids");
+    throw new RangeError("equipment must list unique known equipment option ids");
   }
   if (!adaptation.levelOptions.includes(inputs.level)) {
     throw new RangeError("level must be a known level option id");
@@ -375,17 +766,18 @@ export function adaptSession(config, session, inputs) {
   }
   const trace = [];
   const slots = session.slots.map((slot) => {
+    const copy = structuredClone(slot);
     if (slot.equipment === null) {
-      return { ...slot, fittedContentId: null, substituted: false, seam: `${slot.slotId}.equipment` };
+      return { ...copy, fittedContentId: null, substituted: false, seam: `${slot.slotId}.equipment` };
     }
     if (available.has(slot.equipment)) {
-      return { ...slot, fittedContentId: slot.contentId, substituted: false, seam: null };
+      return { ...copy, fittedContentId: slot.contentId, substituted: false, seam: null };
     }
     const substitute = (slot.substitutes ?? []).find((s) => available.has(s.equipment));
     if (substitute) {
-      return { ...slot, fittedContentId: substitute.contentId, fittedEquipment: substitute.equipment, substituted: true, seam: null };
+      return { ...copy, fittedContentId: substitute.contentId, fittedEquipment: substitute.equipment, substituted: true, seam: null };
     }
-    return { ...slot, fittedContentId: null, substituted: false, seam: `${slot.slotId}.substitutes` };
+    return { ...copy, fittedContentId: null, substituted: false, seam: `${slot.slotId}.substitutes` };
   });
   trace.push({ stage: "equipment", seams: slots.filter((s) => s.seam).map((s) => s.seam) });
   const levelParams = adaptation.levelParameters?.[inputs.level] ?? null;
@@ -403,7 +795,9 @@ export function adaptSession(config, session, inputs) {
       const bound = adaptation.feedbackMaxVolumeDelta;
       feedbackStage = {
         ...feedbackStage, applied: true,
-        volumeScaleDelta: Math.max(-bound, Math.min(bound, params.volumeScaleDelta ?? 0)),
+        // Validation already bounds the parameter; clamp is defense
+        // in depth so the applied delta can never exceed the bound.
+        volumeScaleDelta: Math.max(-bound, Math.min(bound, params.volumeScaleDelta)),
       };
     }
   }
@@ -418,19 +812,22 @@ export function adaptSession(config, session, inputs) {
 // seams open it keeps every slot and flags the estimate owed — it never
 // invents or drops exercises to fit a number.
 export function fitDuration(config, session, durationMin) {
-  const program = programOf(config, session.programId);
+  config = frozenConfigSnapshot(config);
+  session = validateSessionShape(config, session);
+  const program = config.programs[session.programId];
   if (!program.durationsMin.includes(durationMin)) {
     throw new RangeError(`${program.id} duration must be one of ${program.durationsMin.join("/")}`);
   }
-  const estimateOwed = session.slots.some((s) => s.priority === null || s.minutes === null);
+  const slots = structuredClone(session.slots);
+  const estimateOwed = slots.some((s) => s.priority === null || s.minutes === null);
   if (estimateOwed) {
     return {
-      durationMin, slots: session.slots, droppedSlotIds: [],
+      durationMin, slots, droppedSlotIds: [],
       estimatedMinutes: null, coreOverflow: null, estimateOwed: true,
     };
   }
-  const core = session.slots.filter((s) => s.priority === "core");
-  const optional = session.slots.filter((s) => s.priority !== "core");
+  const core = slots.filter((s) => s.priority === "core");
+  const optional = slots.filter((s) => s.priority !== "core");
   const coreMinutes = core.reduce((sum, s) => sum + s.minutes, 0);
   const kept = [...core];
   const dropped = [];
@@ -439,7 +836,7 @@ export function fitDuration(config, session, durationMin) {
     if (used + slot.minutes <= durationMin) { kept.push(slot); used += slot.minutes; }
     else dropped.push(slot.slotId);
   }
-  const order = new Map(session.slots.map((s, i) => [s.slotId, i]));
+  const order = new Map(slots.map((s, i) => [s.slotId, i]));
   kept.sort((a, b) => order.get(a.slotId) - order.get(b.slotId));
   return {
     durationMin, slots: kept, droppedSlotIds: dropped,
@@ -450,29 +847,56 @@ export function fitDuration(config, session, durationMin) {
 
 // Last-time view-model (G88 proposed, labelled as such): last weight and
 // reps for each set, plus days ago. Future facts do not exist as-of the
-// given date; unknown stays null, never zero.
+// given date; unknown stays null, never zero. An entry with empty sets
+// (or only null values) carries no last-time information and never
+// masks earlier history. Same-date ties break deterministically on
+// the canonical set content, independent of input order.
 export function lastTimeView(history, slotId, asOfDateIso) {
   requireDate(asOfDateIso, "asOfDateIso");
-  if (!Array.isArray(history)) throw new RangeError("history must be a list");
+  if (typeof slotId !== "string" || !SLOT_ID_PATTERN.test(slotId)) {
+    throw new RangeError("slotId must be a structural slot id");
+  }
+  if (!Array.isArray(history) ||
+      Reflect.ownKeys(history).length !== history.length + 1) {
+    throw new RangeError("history must be a list");
+  }
+  history = clonePlain(history, "history");
   const entries = history.map((entry) => {
-    rejectUnknown(entry, ["slotId", "dateIso", "sets"], "history entry");
+    requireExactFields(entry, ["slotId", "dateIso", "sets"], "history entry");
+    if (typeof entry.slotId !== "string" || !SLOT_ID_PATTERN.test(entry.slotId)) {
+      throw new RangeError("history slotId must be a structural slot id");
+    }
     requireDate(entry.dateIso, "history dateIso");
-    if (!Array.isArray(entry.sets)) throw new RangeError("history sets must be a list");
+    if (!Array.isArray(entry.sets) ||
+        Reflect.ownKeys(entry.sets).length !== entry.sets.length + 1) {
+      throw new RangeError("history sets must be a list");
+    }
     for (const set of entry.sets) {
       rejectUnknown(set, ["weight", "unit", "reps"], "history set");
-      if (set.unit !== null && set.unit !== undefined && !ID_PATTERN.test(set.unit)) {
-        throw new RangeError("history set unit must be null or an id");
+      set.weight = set.weight ?? null;
+      set.unit = set.unit ?? null;
+      set.reps = set.reps ?? null;
+      if (set.unit !== null && !["lb", "kg"].includes(set.unit)) {
+        throw new RangeError("history set unit must be null, lb, or kg");
       }
-      for (const field of ["weight", "reps"]) {
-        if (set[field] !== null && set[field] !== undefined &&
-            (typeof set[field] !== "number" || !Number.isFinite(set[field]) || set[field] < 0)) {
-          throw new RangeError(`history set ${field} must be null or a number >= 0`);
-        }
+      if (set.weight !== null &&
+          (typeof set.weight !== "number" || !Number.isFinite(set.weight) || set.weight < 0)) {
+        throw new RangeError("history set weight must be null or a number >= 0");
+      }
+      if (set.reps !== null &&
+          (!Number.isSafeInteger(set.reps) || set.reps < 0)) {
+        throw new RangeError("history set reps must be null or an integer >= 0");
       }
     }
     return entry;
-  }).filter((e) => e.slotId === slotId && e.dateIso <= asOfDateIso)
-    .sort((a, b) => (a.dateIso < b.dateIso ? 1 : -1));
+  }).filter((e) => e.slotId === slotId && e.dateIso <= asOfDateIso &&
+      e.sets.some((s) => s.weight !== null || s.reps !== null))
+    .sort((a, b) => {
+      if (a.dateIso !== b.dateIso) return a.dateIso < b.dateIso ? 1 : -1;
+      const keyA = JSON.stringify(a.sets);
+      const keyB = JSON.stringify(b.sets);
+      return keyA < keyB ? 1 : keyA > keyB ? -1 : 0;
+    });
   if (entries.length === 0) {
     return { slotId, status: "proposed-g88", hasHistory: false, dateIso: null, daysAgo: null, sets: [], seam: "last-time" };
   }
@@ -484,14 +908,15 @@ export function lastTimeView(history, slotId, asOfDateIso) {
     dateIso: latest.dateIso,
     daysAgo: Math.round((isoDateToUtcMs(asOfDateIso) - isoDateToUtcMs(latest.dateIso)) / DAY_MS),
     sets: latest.sets.map((set) => ({
-      weight: set.weight ?? null, unit: set.unit ?? null, reps: set.reps ?? null,
+      weight: set.weight, unit: set.unit, reps: set.reps,
     })),
     seam: null,
   };
 }
 
 export function baselineRetestSeam(config, programId, startDateIso) {
-  programOf(config, programId);
+  config = frozenConfigSnapshot(config);
+  if (!config.programs[programId]) throw new RangeError(`unknown program: ${programId}`);
   requireDate(startDateIso, "startDateIso");
   const m = config.measurement;
   return {
@@ -507,10 +932,14 @@ export function baselineRetestSeam(config, programId, startDateIso) {
 // Ownership vs membership access seam. Unknown input stays unknown
 // (null), never silently false or granted.
 export function accessView(config, programId, inputs) {
-  const program = programOf(config, programId);
+  config = frozenConfigSnapshot(config);
+  const program = config.programs[programId];
+  if (!program) throw new RangeError(`unknown program: ${programId}`);
+  inputs = clonePlain(inputs, "access inputs");
   rejectUnknown(inputs, ["ownership", "membership", "trial"], "access inputs");
   for (const field of ["ownership", "membership", "trial"]) {
-    if (inputs[field] !== null && inputs[field] !== undefined && typeof inputs[field] !== "boolean") {
+    inputs[field] = inputs[field] ?? null;
+    if (inputs[field] !== null && typeof inputs[field] !== "boolean") {
       throw new RangeError(`access ${field} must be boolean or null (unknown)`);
     }
   }
@@ -523,7 +952,7 @@ export function accessView(config, programId, inputs) {
     bases: [...program.access.bases],
     basis,
     trial: programId === "flagship"
-      ? { status: program.trialRelationship.status, active: inputs.trial ?? null }
+      ? { status: program.trialRelationship.status, active: inputs.trial }
       : null,
   };
 }

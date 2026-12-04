@@ -6,12 +6,12 @@ import test from "node:test";
 import { TEMPLATE_CONFIG, DECISION_QUEUE } from "./config.mjs";
 import {
   accessView, adaptSession, baselineRetestSeam, fitDuration,
-  instantiateWeek, lastTimeView, resolvePrice, scheduleAssessment,
-  templateCompleteness, validateTemplateConfig,
+  instantiateWeek, isSyntheticConfig, lastTimeView, resolvePrice,
+  scheduleAssessment, templateCompleteness, validateTemplateConfig,
 } from "./templates.mjs";
 import { createProgramEngine } from "./engine.mjs";
 import { fixtureConfig, fullLogEvent } from "./fixture.mjs";
-import { PALETTE, screens } from "./view-model.mjs";
+import { PALETTE, flagshipWeekScreen, gatedContentScreen, screens } from "./view-model.mjs";
 
 const START = "2027-01-04"; // Monday
 const clone = (v) => structuredClone(v);
@@ -19,7 +19,7 @@ const clone = (v) => structuredClone(v);
 function starterEngine(config = fixtureConfig()) {
   return createProgramEngine(config, {
     programId: "starter", memberId: "m1", startDateIso: START,
-    days: [0, 2, 4], durationMin: 30,
+    dayOffsets: [0, 2, 4], durationMin: 30,
   });
 }
 function starterSessions(config = fixtureConfig()) {
@@ -30,7 +30,7 @@ function starterSessions(config = fixtureConfig()) {
     out.push(...instantiateWeek(config, {
       programId: "starter", weekIndex: week,
       weekStartDateIso: start.toISOString().slice(0, 10),
-      days: [0, 2, 4], durationMin: 30,
+      dayOffsets: [0, 2, 4], durationMin: 30,
     }).sessions);
   }
   return out;
@@ -54,14 +54,25 @@ test("real config validates and is fail-closed: not trainable, not sellable", ()
   assert.ok(flagship.missingSeams.some((s) => s.seam === "legs.slot-3.minutes"));
 });
 
-test("fixture content completes the template but price still gates sellable", () => {
+test("fixture content completes the template but sellable gates stay closed", () => {
   const config = fixtureConfig();
   const noPrice = templateCompleteness(config, "flagship");
   assert.equal(noPrice.trainable, true);
   assert.equal(noPrice.sellable, false);
   const priced = templateCompleteness(config, "flagship",
     { flagship: { priceMinor: 100, currency: "USD", status: "decided" } });
-  assert.equal(priced.sellable, true);
+  assert.equal(priced.contentPriceReady, true);
+  // Sellable stays false: copy/adaptation/measurement/access/
+  // founder/claim/trial/slot-count gates are all still open, and the
+  // fixture itself is synthetic. Every blocker is named.
+  assert.equal(priced.sellable, false);
+  for (const blocker of ["synthetic-fixture-not-sellable", "copy-owed",
+    "adaptation-parameters-owed", "measurement-protocol-owed",
+    "access-basis-seam", "founder-eligibility-open",
+    "claim-mechanics-open", "trial-relationship-gated-open",
+    "slot-count-placeholder"]) {
+    assert.ok(priced.sellableBlockers.includes(blocker), blocker);
+  }
 });
 
 test("unknown / invented fields are rejected everywhere", () => {
@@ -81,9 +92,15 @@ test("unknown / invented fields are rejected everywhere", () => {
   const badId = clone(TEMPLATE_CONFIG);
   badId.programs.flagship.sessionTemplates.push.slots[0].contentId = "Some Exercise Name";
   assert.throws(() => validateTemplateConfig(badId), /never authored text/);
+  // Hyphenated authored names are rejected too, prefix or not.
+  for (const authored of ["barbell-squat", "seam-barbell-squat", "fixture-barbell-squat", "reg:content:barbell-squat"]) {
+    const bad = clone(TEMPLATE_CONFIG);
+    bad.programs.flagship.sessionTemplates.push.slots[0].contentId = authored;
+    assert.throws(() => validateTemplateConfig(bad), /registry-issued/, authored);
+  }
   assert.throws(() => instantiateWeek(TEMPLATE_CONFIG, {
     programId: "flagship", weekIndex: 1, weekStartDateIso: START,
-    days: [0, 2, 4], durationMin: 30, priceMinor: 1,
+    dayOffsets: [0, 2, 4], durationMin: 30, priceMinor: 1,
   }), /unknown field/);
 });
 
@@ -96,7 +113,7 @@ test("open decisions cannot be smuggled into config as decided", () => {
   assert.throws(() => validateTemplateConfig(shape), /must stay null/);
   const trial = clone(TEMPLATE_CONFIG);
   trial.programs.flagship.trialRelationship.terms = { days: 28 };
-  assert.throws(() => validateTemplateConfig(trial), /no terms/);
+  assert.throws(() => validateTemplateConfig(trial), /must stay null/);
   assert.ok(DECISION_QUEUE.every((d) => d.status !== "decided"));
 });
 
@@ -108,7 +125,7 @@ test("price resolver: null gated, undecided cannot carry a price", () => {
   /must not carry a price/);
   assert.throws(() => resolvePrice(
     { starter: { priceMinor: -1, currency: "USD", status: "decided" } }, "starter"),
-  /non-negative/);
+  /positive integer/);
   assert.throws(() => resolvePrice(
     { starter: { priceMinor: 100, currency: "USD", status: "decided", extra: 1 } }, "starter"),
   /unknown field/);
@@ -117,7 +134,7 @@ test("price resolver: null gated, undecided cannot carry a price", () => {
 test("flagship week: push/pull/legs in chosen-day order, any 3 days", () => {
   const week = instantiateWeek(TEMPLATE_CONFIG, {
     programId: "flagship", weekIndex: 1, weekStartDateIso: START,
-    days: [4, 0, 2], durationMin: 60,
+    dayOffsets: [4, 0, 2], durationMin: 60,
   });
   assert.deepEqual(week.sessions.map((s) => s.kind), ["push", "pull", "legs"]);
   assert.deepEqual(week.sessions.map((s) => s.dateIso),
@@ -128,19 +145,19 @@ test("flagship week: push/pull/legs in chosen-day order, any 3 days", () => {
   // Consecutive days are allowed; spacing only fails the recommendation.
   const consecutive = instantiateWeek(TEMPLATE_CONFIG, {
     programId: "flagship", weekIndex: 5, weekStartDateIso: START,
-    days: [0, 1, 2], durationMin: 30,
+    dayOffsets: [0, 1, 2], durationMin: 30,
   });
   assert.equal(consecutive.schedule.allowed, true);
   assert.equal(consecutive.schedule.recommendationMet, false);
   assert.equal(consecutive.firstBlock, false);
   assert.throws(() => instantiateWeek(TEMPLATE_CONFIG, {
     programId: "flagship", weekIndex: 1, weekStartDateIso: START,
-    days: [0, 2], durationMin: 30,
-  }), /any 3 unique/);
+    dayOffsets: [0, 2], durationMin: 30,
+  }), /any 3 unique day offsets/);
   assert.throws(() => instantiateWeek(TEMPLATE_CONFIG, {
     programId: "flagship", weekIndex: 1, weekStartDateIso: START,
-    days: [0, 0, 2], durationMin: 30,
-  }), /any 3 unique/);
+    dayOffsets: [0, 0, 2], durationMin: 30,
+  }), /any 3 unique day offsets/);
 });
 
 test("legs recovery is a recommendation only (2 rest days after legs)", () => {
@@ -156,22 +173,22 @@ test("legs recovery is a recommendation only (2 rest days after legs)", () => {
 test("flagship is lifelong: week 200 instantiates; duration seam explicit", () => {
   const week = instantiateWeek(TEMPLATE_CONFIG, {
     programId: "flagship", weekIndex: 200, weekStartDateIso: START,
-    days: [1, 3, 5], durationMin: 30,
+    dayOffsets: [1, 3, 5], durationMin: 30,
   });
   assert.equal(week.sessions.length, 3);
   assert.throws(() => instantiateWeek(TEMPLATE_CONFIG, {
-    programId: "flagship", weekIndex: 1, weekStartDateIso: START, days: [0, 2, 4],
+    programId: "flagship", weekIndex: 1, weekStartDateIso: START, dayOffsets: [0, 2, 4],
   }), /duration seam/);
   assert.throws(() => instantiateWeek(TEMPLATE_CONFIG, {
     programId: "flagship", weekIndex: 1, weekStartDateIso: START,
-    days: [0, 2, 4], durationMin: 45,
+    dayOffsets: [0, 2, 4], durationMin: 45,
   }), /duration must be one of 30\/60/);
 });
 
 test("duration toggle never invents or drops slots while seams are open", () => {
   const week = instantiateWeek(TEMPLATE_CONFIG, {
     programId: "flagship", weekIndex: 1, weekStartDateIso: START,
-    days: [0, 2, 4], durationMin: 30,
+    dayOffsets: [0, 2, 4], durationMin: 30,
   });
   for (const durationMin of [30, 60]) {
     const fit = fitDuration(TEMPLATE_CONFIG, week.sessions[0], durationMin);
@@ -187,7 +204,7 @@ test("duration toggle with fixture content: same workout, subset only", () => {
   const config = fixtureConfig();
   const week = instantiateWeek(config, {
     programId: "flagship", weekIndex: 1, weekStartDateIso: START,
-    days: [0, 2, 4], durationMin: 30,
+    dayOffsets: [0, 2, 4], durationMin: 30,
   });
   const fit30 = fitDuration(config, week.sessions[0], 30);
   const fit60 = fitDuration(config, week.sessions[0], 60);
@@ -200,7 +217,7 @@ test("duration toggle with fixture content: same workout, subset only", () => {
 test("adaptation seams: equipment > level > feedback, nothing invented", () => {
   const week = instantiateWeek(TEMPLATE_CONFIG, {
     programId: "flagship", weekIndex: 1, weekStartDateIso: START,
-    days: [0, 2, 4], durationMin: 30,
+    dayOffsets: [0, 2, 4], durationMin: 30,
   });
   const adapted = adaptSession(TEMPLATE_CONFIG, week.sessions[0], {
     equipment: ["none"], level: "starting", feedback: "too-hard",
@@ -222,18 +239,24 @@ test("adaptation with fixture substitutes fits equipment, feedback bounded", () 
   const config = fixtureConfig();
   config.programs.flagship.sessionTemplates.push.slots[0].equipment = "gym";
   config.programs.flagship.sessionTemplates.push.slots[0].substitutes =
-    [{ contentId: "fixture-sub-push-1", equipment: "bands" }];
-  config.adaptation.feedbackParameters = { "too-easy": { volumeScaleDelta: 9 } };
+    [{ contentId: "fixture:content:00000099", equipment: "bands" }];
+  config.adaptation.feedbackParameters = { "too-easy": { volumeScaleDelta: 0.25, guidanceCopyKey: null } };
   const week = instantiateWeek(config, {
     programId: "flagship", weekIndex: 1, weekStartDateIso: START,
-    days: [0, 2, 4], durationMin: 30,
+    dayOffsets: [0, 2, 4], durationMin: 30,
   });
   const adapted = adaptSession(config, week.sessions[0], {
     equipment: ["bands"], level: "experienced", feedback: "too-easy",
   });
-  assert.equal(adapted.slots[0].fittedContentId, "fixture-sub-push-1");
+  assert.equal(adapted.slots[0].fittedContentId, "fixture:content:00000099");
   assert.equal(adapted.slots[0].substituted, true);
   assert.equal(adapted.trace[2].volumeScaleDelta, 0.25);
+  // Out-of-bound / NaN parameters are rejected at validation.
+  for (const badDelta of [9, Number.NaN, Number.POSITIVE_INFINITY, "0.1"]) {
+    const bad = fixtureConfig();
+    bad.adaptation.feedbackParameters = { "too-easy": { volumeScaleDelta: badDelta, guidanceCopyKey: null } };
+    assert.throws(() => validateTemplateConfig(bad), /volumeScaleDelta/, String(badDelta));
+  }
 });
 
 test("last-time view (proposed G88): per-set weight/reps + days ago", () => {
@@ -286,18 +309,18 @@ test("starter shape: 6 weeks, 18 sessions, 30 minutes only", () => {
   assert.ok(sessions.every((s) => s.durationMin === 30));
   assert.throws(() => instantiateWeek(TEMPLATE_CONFIG, {
     programId: "starter", weekIndex: 7, weekStartDateIso: START,
-    days: [0, 2, 4], durationMin: 30,
+    dayOffsets: [0, 2, 4], durationMin: 30,
   }), /exactly 6 weeks/);
   assert.throws(() => instantiateWeek(TEMPLATE_CONFIG, {
     programId: "starter", weekIndex: 1, weekStartDateIso: START,
-    days: [0, 2, 4], durationMin: 60,
+    dayOffsets: [0, 2, 4], durationMin: 60,
   }), /duration must be one of 30/);
 });
 
 test("real starter/flagship engines refuse logging while seams open", () => {
   const engine = createProgramEngine(TEMPLATE_CONFIG, {
     programId: "starter", memberId: "m1", startDateIso: START,
-    days: [0, 2, 4], durationMin: 30,
+    dayOffsets: [0, 2, 4], durationMin: 30,
   });
   assert.equal(engine.completeness.trainable, false);
   assert.throws(() => engine.logSession({
@@ -441,7 +464,7 @@ test("tracker-compatible prescription and unknown rate never zero", () => {
   const prescription = engine.trackerPrescription();
   assert.equal(prescription.length, 18);
   assert.equal(prescription[0].exercises[0].prescribedSets, 2);
-  assert.equal(prescription[0].exercises[0].exerciseId, "fixture-content-starter.slot-1");
+  assert.match(prescription[0].exercises[0].exerciseId, /^fixture:content:[a-f0-9]{8}$/);
   const before = engine.evaluate("2027-01-03");
   assert.equal(before.dueSessions, 0);
   assert.equal(before.fullRateOfDue, null);
@@ -451,7 +474,7 @@ test("flagship engine prescribes week by week, lifelong", () => {
   const config = fixtureConfig();
   const engine = createProgramEngine(config, {
     programId: "flagship", memberId: "m1", startDateIso: START,
-    days: [0, 2, 4], durationMin: 30,
+    dayOffsets: [0, 2, 4], durationMin: 30,
   });
   assert.equal(engine.trackerPrescription().length, 3);
   engine.prescribeWeek(2, "2027-01-11");
@@ -519,11 +542,404 @@ test("audit regressions: no logging before prescribed date, ordered weeks", () =
   assert.equal(engine.evaluate(START).completion.completed, false);
   const flagship = createProgramEngine(config, {
     programId: "flagship", memberId: "m1", startDateIso: START,
-    days: [0, 2, 4], durationMin: 30,
+    dayOffsets: [0, 2, 4], durationMin: 30,
   });
   assert.throws(() => flagship.prescribeWeek(3, "2027-01-18"), /in order/);
   assert.equal(scheduleAssessment(TEMPLATE_CONFIG, "starter", [0, 2, 4]).recommendationMet, true);
   const badParams = clone(TEMPLATE_CONFIG);
-  badParams.adaptation.levelParameters = { starting: { copy: "invented" } };
+  badParams.adaptation.levelParameters = { starting: { copy: "invented", guidanceCopyKey: null } };
   assert.throws(() => validateTemplateConfig(badParams), /unknown field/);
+});
+
+// --- Checker regression tests (validation smuggling, dates, reps,
+// week monotonicity, adaptation bounds, freeze, sellable, P3) ---
+
+test("P1-1 every gated status/object smuggle variant is rejected", () => {
+  const variants = [
+    ["completer status decided", (c) => { c.programs.starter.completer.status = "decided"; c.programs.starter.completer.eligibility = true; }],
+    ["completer extra field", (c) => { c.programs.starter.completer.priceMinor = 1; }],
+    ["completer missing field", (c) => { delete c.programs.starter.completer.eligibility; }],
+    ["access status decided", (c) => { c.programs.flagship.access.status = "decided"; }],
+    ["access bases smuggled", (c) => { c.programs.flagship.access.bases = ["ownership", "membership", "trial"]; }],
+    ["access extra field", (c) => { c.programs.starter.access.granted = true; }],
+    ["schedule extra field", (c) => { c.programs.flagship.schedule.rule = "strict"; }],
+    ["recommendedRestDaysAfter extra field", (c) => { c.programs.flagship.schedule.recommendedRestDaysAfter.bonus = 0; }],
+    ["recommendedRestDaysAfter value changed", (c) => { c.programs.flagship.schedule.recommendedRestDaysAfter.legs = 0; }],
+    ["recommendedGapPattern changed", (c) => { c.programs.starter.schedule.recommendedGapPattern = [0, 0, 0]; }],
+    ["anyThreeDays false", (c) => { c.programs.flagship.schedule.anyThreeDays = false; }],
+    ["spacing turned into rule", (c) => { c.programs.flagship.schedule.recommendationStatus = "rule"; }],
+    ["minWeekStartGapDays lowered", (c) => { c.programs.flagship.schedule.minWeekStartGapDays = 1; }],
+    ["founder status decided", (c) => { c.programs.flagship.founder.status = "decided"; c.programs.flagship.founder.eligibility = true; }],
+    ["founder extra mechanics", (c) => { c.programs.flagship.founder.mechanics = {}; }],
+    ["claim status decided", (c) => { c.programs.starter.claim.status = "decided"; c.programs.starter.claim.mechanics = {}; }],
+    ["claim extra eligibility", (c) => { c.programs.starter.claim.eligibility = true; }],
+    ["trial status decided", (c) => { c.programs.flagship.trialRelationship.status = "decided"; c.programs.flagship.trialRelationship.terms = { days: 28 }; }],
+    ["trial extra field", (c) => { c.programs.flagship.trialRelationship.priceMinor = 1; }],
+    ["placement status decided", (c) => { c.programs.starter.placement.status = "decided"; c.programs.starter.placement.shape = "front-door"; }],
+    ["placement audience changed", (c) => { c.programs.starter.placement.audience = "everyone"; }],
+    ["placement extra field", (c) => { c.programs.starter.placement.copy = "invented"; }],
+    ["completion required lowered", (c) => { c.programs.starter.completion.requiredFullSessions = 17; }],
+    ["partial counts", (c) => { c.programs.starter.completion.partialCounts = true; }],
+    ["completion extra field", (c) => { c.programs.starter.completion.bonus = 1; }],
+    ["copyStatus decided", (c) => { c.copyStatus = "decided"; }],
+    ["flagship slotCountStatus confirmed", (c) => { c.programs.flagship.slotCountStatus = "confirmed"; }],
+    ["starter slotCountStatus confirmed", (c) => { c.programs.starter.slotCountStatus = "confirmed"; }],
+    ["price status decided", (c) => { c.programs.flagship.price.status = "decided"; }],
+    ["price extra priceMinor", (c) => { c.programs.flagship.price.priceMinor = 100; }],
+    ["flagship default duration decided", (c) => { c.programs.flagship.defaultDurationMin = 30; }],
+    ["equipmentOptions authored", (c) => { c.adaptation.equipmentOptions.push("authored-kit"); }],
+    ["levelOptions changed", (c) => { c.adaptation.levelOptions = ["starting"]; }],
+    ["feedbackChoices changed", (c) => { c.adaptation.feedbackChoices.push("authored-choice"); }],
+    ["equipmentImplies none grants gym", (c) => { c.adaptation.equipmentImplies = { none: ["gym"] }; }],
+    ["equipmentImplies gym incomplete", (c) => { c.adaptation.equipmentImplies.gym = ["none"]; }],
+    ["equipmentImplies authored id", (c) => { c.adaptation.equipmentImplies.gym.push("authored-kit"); }],
+    ["equipmentImplies extra key", (c) => { c.adaptation.equipmentImplies.bands = ["gym"]; }],
+    ["adaptation order changed", (c) => { c.adaptation.order = ["feedback", "level", "equipment"]; }],
+    ["feedbackMaxVolumeDelta NaN", (c) => { c.adaptation.feedbackMaxVolumeDelta = Number.NaN; }],
+    ["feedbackMaxVolumeDelta huge", (c) => { c.adaptation.feedbackMaxVolumeDelta = 1; }],
+    ["feedbackMaxVolumeDelta negative", (c) => { c.adaptation.feedbackMaxVolumeDelta = -0.1; }],
+    ["protocolId authored", (c) => { c.measurement.protocolId = "authored-protocol"; }],
+    ["laterCadence authored", (c) => { c.measurement.laterCadence = "every-month"; }],
+    ["measurement extra field", (c) => { c.measurement.copy = "invented"; }],
+    ["flagship carries starter completion", (c) => { c.programs.flagship.completion = { requiredFullSessions: 1, partialCounts: true }; }],
+    ["starter carries trialRelationship", (c) => { c.programs.starter.trialRelationship = { status: "decided", terms: {} }; }],
+    ["program missing founder", (c) => { delete c.programs.flagship.founder; }],
+    ["sessionTemplates extra kind", (c) => { c.programs.flagship.sessionTemplates.arms = { kind: "arms", slots: [] }; }],
+    ["sessionTemplates missing kind", (c) => { delete c.programs.flagship.sessionTemplates.legs; }],
+    ["slot count lowered", (c) => { c.programs.flagship.sessionTemplates.push.slots.pop(); }],
+    ["slot count raised", (c) => { c.programs.flagship.sessionTemplates.push.slots.push(clone(c.programs.flagship.sessionTemplates.push.slots[0])); }],
+    ["slotId authored", (c) => { c.programs.flagship.sessionTemplates.push.slots[0].slotId = "push.barbell-squat"; }],
+    ["movementPattern authored", (c) => { c.programs.flagship.sessionTemplates.push.slots[0].movementPattern = "barbell-squat"; }],
+    ["operating relabelled synthetic", (c) => { c.configKind = "synthetic-fixture"; }],
+    ["profileId authored", (c) => { c.profileId = "authored-profile"; }],
+    ["minRepsPerFullSet zero", (c) => { c.logging.minRepsPerFullSet = 0; }],
+    ["logging extra field", (c) => { c.logging.bonus = 1; }],
+    ["slot equipment authored", (c) => { c.programs.flagship.sessionTemplates.push.slots[0].equipment = "authored-kit"; }],
+    ["cueId authored", (c) => { c.programs.flagship.sessionTemplates.push.slots[0].cueId = "keep-chest-up"; }],
+    ["demoId authored", (c) => { c.programs.flagship.sessionTemplates.push.slots[0].demoId = "watch-this"; }],
+    ["reps authored", (c) => { c.programs.flagship.sessionTemplates.push.slots[0].reps = "eight-to-twelve"; }],
+    ["priority authored", (c) => { c.programs.flagship.sessionTemplates.push.slots[0].priority = "main"; }],
+    ["sets zero", (c) => { c.programs.flagship.sessionTemplates.push.slots[0].sets = 0; }],
+    ["minutes zero", (c) => { c.programs.flagship.sessionTemplates.push.slots[0].minutes = 0; }],
+    ["restSeconds zero", (c) => { c.programs.flagship.sessionTemplates.push.slots[0].restSeconds = 0; }],
+    ["substitutes empty list", (c) => { c.programs.flagship.sessionTemplates.push.slots[0].substitutes = []; }],
+    ["substitute authored content", (c) => { c.programs.flagship.sessionTemplates.push.slots[0].substitutes = [{ contentId: "band-row", equipment: "bands" }]; }],
+  ];
+  for (const [name, mutate] of variants) {
+    const config = clone(TEMPLATE_CONFIG);
+    mutate(config);
+    assert.throws(() => validateTemplateConfig(config), RangeError, name);
+  }
+  // Fixture relabelled operating, and duplicate seam ids, also fail.
+  const relabelled = fixtureConfig();
+  relabelled.configKind = "operating-template";
+  assert.throws(() => validateTemplateConfig(relabelled), /synthetic-fixture/);
+  const duplicate = fixtureConfig();
+  duplicate.programs.flagship.sessionTemplates.pull.slots[0].contentId =
+    duplicate.programs.flagship.sessionTemplates.push.slots[0].contentId;
+  assert.throws(() => validateTemplateConfig(duplicate), /duplicate contentId/);
+  const allOptional = fixtureConfig();
+  for (const slot of allOptional.programs.flagship.sessionTemplates.push.slots) {
+    slot.priority = "optional";
+  }
+  assert.throws(() => validateTemplateConfig(allOptional), /at least one core/);
+});
+
+test("P1-2 later log never moves a set date or erases as-of completion", () => {
+  const config = fixtureConfig();
+  const engine = starterEngine(config);
+  const sessions = starterSessions(config);
+  sessions.forEach((s, i) => engine.logSession(fullLogEvent(s, `log-${i + 1}`)));
+  const completedOn = sessions[17].dateIso;
+  assert.equal(engine.evaluate(completedOn).completion.completed, true);
+  assert.equal(engine.evaluate(completedOn).completion.completedOn, completedOn);
+  // A later log for the 18th session must not move its date.
+  engine.logSession(fullLogEvent(sessions[17], "log-18-later", "2027-03-01"));
+  assert.equal(engine.evaluate(completedOn).completion.completed, true);
+  assert.equal(engine.evaluate(completedOn).completion.completedOn, completedOn);
+  assert.equal(engine.evaluate("2027-03-01").completion.completedOn, completedOn);
+  // Filling missing fields keeps the first recorded date.
+  const fill = starterEngine(fixtureConfig());
+  const first = starterSessions(fixtureConfig())[0];
+  fill.logSession({
+    eventId: "reps-only", type: "session_log", sessionId: first.sessionId,
+    dateIso: first.dateIso,
+    sets: first.slots.flatMap((slot) => [1, 2].map((setIndex) =>
+      ({ slotId: slot.slotId, setIndex, reps: 8, weight: null }))),
+  });
+  fill.logSession({
+    eventId: "weight-fill", type: "session_log", sessionId: first.sessionId,
+    dateIso: "2027-01-10",
+    sets: first.slots.flatMap((slot) => [1, 2].map((setIndex) =>
+      ({ slotId: slot.slotId, setIndex, reps: null, weight: 10 }))),
+  });
+  const asOfFirst = fill.evaluate(first.dateIso);
+  assert.equal(asOfFirst.sessions[0].status, "full");
+  assert.equal(asOfFirst.sessions[0].fullOn, first.dateIso);
+  // First recorded date wins even against an earlier-dated later log.
+  const lateFirst = starterEngine(fixtureConfig());
+  lateFirst.logSession(fullLogEvent(first, "late", "2027-01-10"));
+  lateFirst.logSession(fullLogEvent(first, "earlier", first.dateIso));
+  assert.equal(lateFirst.evaluate(first.dateIso).sessions[0].status, "not-started");
+  assert.equal(lateFirst.evaluate("2027-01-10").sessions[0].fullOn, "2027-01-10");
+});
+
+test("P2-1 reps 0 never counts as full; weight 0 still counts", () => {
+  const config = fixtureConfig();
+  const engine = starterEngine(config);
+  const sessions = starterSessions(config);
+  sessions.forEach((s, i) => engine.logSession({
+    eventId: `zero-reps-${i + 1}`, type: "session_log", sessionId: s.sessionId,
+    dateIso: s.dateIso,
+    sets: s.slots.flatMap((slot) => [1, 2].map((setIndex) =>
+      ({ slotId: slot.slotId, setIndex, reps: 0, weight: 10 }))),
+  }));
+  const result = engine.evaluate(sessions[17].dateIso);
+  assert.equal(result.fullSessions, 0);
+  assert.equal(result.completion.completed, false);
+  const zeroWeight = starterEngine(fixtureConfig());
+  const receipt = zeroWeight.logSession({
+    eventId: "zero-weight", type: "session_log", sessionId: sessions[0].sessionId,
+    dateIso: sessions[0].dateIso,
+    sets: sessions[0].slots.flatMap((slot) => [1, 2].map((setIndex) =>
+      ({ slotId: slot.slotId, setIndex, reps: 8, weight: 0 }))),
+  });
+  assert.equal(receipt.status, "full");
+});
+
+test("P2-2 flagship weeks monotonic, non-overlapping, no compression", () => {
+  const flagship = (dayOffsets) => createProgramEngine(fixtureConfig(), {
+    programId: "flagship", memberId: "m1", startDateIso: START,
+    dayOffsets, durationMin: 30,
+  });
+  const tight = flagship([0, 1, 2]); // sessions Jan 4,5,6
+  assert.throws(() => tight.prescribeWeek(2, "2027-01-04"), /backwards\/overlapping/);
+  assert.throws(() => tight.prescribeWeek(2, "2027-01-07"), /compression/);
+  assert.throws(() => tight.prescribeWeek(2, "2027-01-10"), /compression/);
+  assert.equal(tight.prescribeWeek(2, "2027-01-11").sessions.length, 3);
+  assert.throws(() => tight.prescribeWeek(3, "2027-01-11"), /backwards\/overlapping|compression/);
+  // Any 3 offsets at weekly cadence stay allowed, incl. Sun -> Mon.
+  const weekly = flagship([0, 2, 6]);
+  assert.equal(weekly.prescribeWeek(2, "2027-01-11").sessions[0].dateIso, "2027-01-11");
+  const lateWeek = flagship([4, 5, 6]);
+  assert.equal(lateWeek.prescribeWeek(2, "2027-01-11").sessions[0].dateIso, "2027-01-15");
+});
+
+test("P2-3 adaptation parameters bounded numeric shapes, NaN impossible", () => {
+  for (const badScale of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1, 3, "1"]) {
+    const config = clone(TEMPLATE_CONFIG);
+    config.adaptation.levelParameters = {
+      starting: { volumeScale: badScale, guidanceCopyKey: null },
+    };
+    assert.throws(() => validateTemplateConfig(config), /volumeScale/, String(badScale));
+  }
+  const authoredKey = clone(TEMPLATE_CONFIG);
+  authoredKey.adaptation.levelParameters = {
+    authored: { volumeScale: 1, guidanceCopyKey: null },
+  };
+  assert.throws(() => validateTemplateConfig(authoredKey), /unknown field/);
+  const authoredCopy = clone(TEMPLATE_CONFIG);
+  authoredCopy.adaptation.feedbackParameters = {
+    "too-hard": { volumeScaleDelta: -0.1, guidanceCopyKey: "take-it-easy" },
+  };
+  assert.throws(() => validateTemplateConfig(authoredCopy), /registry-issued/);
+  const missingNumeric = clone(TEMPLATE_CONFIG);
+  missingNumeric.adaptation.feedbackParameters = {
+    "too-hard": { guidanceCopyKey: null },
+  };
+  assert.throws(() => validateTemplateConfig(missingNumeric), /missing field/);
+  const impliesShape = clone(TEMPLATE_CONFIG);
+  impliesShape.adaptation.equipmentImplies = ["gym"];
+  assert.throws(() => validateTemplateConfig(impliesShape), /must be an object/);
+});
+
+test("P2-4 engine deep-freezes/clones config; post-creation mutation inert", () => {
+  const config = fixtureConfig();
+  const options = {
+    programId: "flagship", memberId: "m1", startDateIso: START,
+    dayOffsets: [0, 2, 4], durationMin: 30,
+  };
+  const engine = createProgramEngine(config, options);
+  config.programs.flagship.sessionTemplates.push.slots[0].sets = 99;
+  config.logging.minRepsPerFullSet = 99;
+  config.programs.flagship.schedule.minWeekStartGapDays = 1;
+  options.dayOffsets[0] = 6;
+  const week2 = engine.prescribeWeek(2, "2027-01-11");
+  assert.equal(week2.sessions[0].dateIso, "2027-01-11");
+  assert.equal(week2.sessions[0].slots[0].sets, 2);
+  const first = engine.prescribedSessions()[0];
+  assert.equal(engine.logSession(fullLogEvent(first, "full")).status, "full");
+  // Mutating returned copies does not reach the engine either.
+  first.slots[0].sets = 99;
+  engine.completeness.trainable = false;
+  assert.equal(engine.prescribedSessions()[0].slots[0].sets, 2);
+  assert.equal(engine.evaluate(START).trainable, true);
+  const invalid = fixtureConfig();
+  invalid.copyStatus = "decided";
+  assert.throws(() => createProgramEngine(invalid, {
+    programId: "flagship", memberId: "m1", startDateIso: START,
+    dayOffsets: [0, 2, 4], durationMin: 30,
+  }), /copyStatus/);
+});
+
+test("P2-5 sellable fail-closed with named blockers until every gate closes", () => {
+  const starter = templateCompleteness(fixtureConfig(), "starter",
+    { starter: { priceMinor: 100, currency: "USD", status: "decided" } });
+  assert.equal(starter.sellable, false);
+  for (const blocker of ["starter-placement-open", "starter-completer-open",
+    "copy-owed", "adaptation-parameters-owed", "measurement-protocol-owed",
+    "access-basis-seam", "founder-eligibility-open", "claim-mechanics-open",
+    "slot-count-placeholder", "synthetic-fixture-not-sellable"]) {
+    assert.ok(starter.sellableBlockers.includes(blocker), blocker);
+  }
+  // Even an operating config with registry content, decided price,
+  // complete adaptation, and measurement ids stays unsellable while
+  // copy/access/founder/claim/trial/slot-count gates remain open.
+  const operating = fixtureConfig();
+  operating.configKind = "operating-template";
+  const toRegistry = (value) => value.replace("fixture:", "reg:");
+  for (const program of Object.values(operating.programs)) {
+    for (const template of Object.values(program.sessionTemplates)) {
+      for (const slot of template.slots) {
+        slot.contentId = toRegistry(slot.contentId);
+        slot.cueId = toRegistry(slot.cueId);
+        slot.demoId = toRegistry(slot.demoId);
+        slot.reps = toRegistry(slot.reps);
+        slot.substitutes = slot.substitutes.map((sub) =>
+          ({ ...sub, contentId: toRegistry(sub.contentId) }));
+      }
+    }
+  }
+  operating.measurement.protocolId = "reg:protocol:00000001";
+  operating.measurement.laterCadence = "reg:cadence:00000001";
+  operating.adaptation.levelParameters = Object.fromEntries(
+    ["starting", "some-experience", "experienced"].map((id, i) =>
+      [id, { volumeScale: 1, guidanceCopyKey: `reg:copy:0000000${i + 1}` }]));
+  operating.adaptation.feedbackParameters = Object.fromEntries(
+    ["too-hard", "about-right", "too-easy"].map((id, i) =>
+      [id, { volumeScaleDelta: 0, guidanceCopyKey: `reg:copy:0000001${i}` }]));
+  const priced = templateCompleteness(operating, "flagship",
+    { flagship: { priceMinor: 100, currency: "USD", status: "decided" } });
+  assert.equal(priced.synthetic, false);
+  assert.equal(priced.contentPriceReady, true);
+  assert.equal(priced.sellable, false);
+  assert.deepEqual([...priced.sellableBlockers].sort(), [
+    "access-basis-seam", "claim-mechanics-open", "copy-owed",
+    "flagship-default-duration-open", "founder-eligibility-open",
+    "slot-count-placeholder", "trial-relationship-gated-open",
+  ]);
+  // Degenerate price shapes rejected.
+  assert.throws(() => resolvePrice(
+    { flagship: { priceMinor: 0, currency: "USD", status: "decided" } }, "flagship"),
+  /price 0 rejected/);
+  assert.throws(() => resolvePrice(
+    { flagship: { priceMinor: 100, currency: "authored-currency", status: "decided" } }, "flagship"),
+  /ISO-style/);
+  assert.throws(() => resolvePrice(
+    { flagship: { priceMinor: null, currency: "USD", status: "open" } }, "flagship"),
+  /must not carry/);
+});
+
+test("P3 day offsets are offsets from week start, not weekday ids", () => {
+  const week = instantiateWeek(TEMPLATE_CONFIG, {
+    programId: "flagship", weekIndex: 1, weekStartDateIso: "2027-01-06",
+    dayOffsets: [0, 2, 4], durationMin: 30,
+  });
+  assert.deepEqual(week.sessions.map((s) => s.dateIso),
+    ["2027-01-06", "2027-01-08", "2027-01-10"]);
+  assert.deepEqual(week.sessions.map((s) => s.dayOffset), [0, 2, 4]);
+  assert.deepEqual(week.dayOffsets, [0, 2, 4]);
+  assert.throws(() => instantiateWeek(TEMPLATE_CONFIG, {
+    programId: "flagship", weekIndex: 1, weekStartDateIso: START,
+    days: [0, 2, 4], durationMin: 30,
+  }), /unknown field/);
+});
+
+test("P3 adaptSession/fitDuration validate session shape", () => {
+  const config = fixtureConfig();
+  const week = instantiateWeek(config, {
+    programId: "flagship", weekIndex: 1, weekStartDateIso: START,
+    dayOffsets: [0, 2, 4], durationMin: 30,
+  });
+  const session = week.sessions[0];
+  const variants = [
+    ["extra field", (s) => { s.copy = "invented"; }],
+    ["missing field", (s) => { delete s.dayOffset; }],
+    ["authored slotId", (s) => { s.slots[0].slotId = "push.barbell-squat"; }],
+    ["wrong sessionId", (s) => { s.sessionId = "authored-session"; }],
+    ["unknown kind", (s) => { s.kind = "arms"; }],
+    ["slots truncated", (s) => { s.slots.pop(); }],
+    ["slot extra field", (s) => { s.slots[0].exerciseName = "invented"; }],
+    ["authored contentId", (s) => { s.slots[0].contentId = "barbell-squat"; }],
+  ];
+  for (const [name, mutate] of variants) {
+    const bad = clone(session);
+    mutate(bad);
+    assert.throws(() => adaptSession(config, bad,
+      { equipment: ["none"], level: "starting", feedback: null }), RangeError, name);
+    assert.throws(() => fitDuration(config, bad, 30), RangeError, name);
+  }
+  assert.throws(() => adaptSession(config, session,
+    { equipment: ["none", "none"], level: "starting", feedback: null }),
+  /unique known equipment/);
+  // Returned slots are copies; mutating them cannot reach the session.
+  const fit = fitDuration(config, session, 60);
+  fit.slots[0].sets = 99;
+  assert.equal(session.slots[0].sets, 2);
+});
+
+test("P3 last-time empty sets never mask history; ties deterministic", () => {
+  const history = [
+    { slotId: "push.slot-1", dateIso: "2026-12-28", sets: [{ weight: 5, unit: "lb", reps: 6 }] },
+    { slotId: "push.slot-1", dateIso: "2026-12-31", sets: [] },
+    { slotId: "push.slot-1", dateIso: "2027-01-02", sets: [{ weight: null, unit: null, reps: null }] },
+  ];
+  const view = lastTimeView(history, "push.slot-1", START);
+  assert.equal(view.dateIso, "2026-12-28");
+  assert.equal(view.sets[0].weight, 5);
+  const tieA = { slotId: "push.slot-1", dateIso: "2026-12-31", sets: [{ weight: 10, unit: "lb", reps: 8 }] };
+  const tieB = { slotId: "push.slot-1", dateIso: "2026-12-31", sets: [{ weight: 20, unit: "lb", reps: 8 }] };
+  assert.deepEqual(lastTimeView([tieA, tieB], "push.slot-1", START),
+    lastTimeView([tieB, tieA], "push.slot-1", START));
+  assert.throws(() => lastTimeView(
+    [{ slotId: "push.slot-1", dateIso: START, sets: [{ weight: 1, unit: "authored-unit", reps: 1 }] }],
+    "push.slot-1", START), /unit must be/);
+  assert.throws(() => lastTimeView(
+    [{ slotId: "push.slot-1", dateIso: START, sets: [{ weight: 1, unit: "lb", reps: 1.5 }] }],
+    "push.slot-1", START), /reps must be/);
+});
+
+test("P3 synthetic labelling derived from config, not hardcoded", () => {
+  assert.equal(isSyntheticConfig(TEMPLATE_CONFIG), false);
+  assert.equal(isSyntheticConfig(fixtureConfig()), true);
+  assert.equal(flagshipWeekScreen().synthetic, false);
+  assert.equal(flagshipWeekScreen(fixtureConfig()).synthetic, true);
+  assert.equal(gatedContentScreen().synthetic, false);
+  assert.equal(gatedContentScreen(fixtureConfig()).synthetic, true);
+});
+
+test("P1-1 symbol/array-property/getter smuggling cannot bypass validation", () => {
+  const symbolField = clone(TEMPLATE_CONFIG);
+  symbolField.programs.flagship.founder[Symbol("extra")] = true;
+  assert.throws(() => validateTemplateConfig(symbolField), /unknown field/);
+  const arrayProp = clone(TEMPLATE_CONFIG);
+  arrayProp.programs.flagship.durationsMin.priceMinor = 100;
+  assert.throws(() => validateTemplateConfig(arrayProp), /durationsMin/);
+  const slotsProp = clone(TEMPLATE_CONFIG);
+  slotsProp.programs.flagship.sessionTemplates.push.slots.copy = "invented";
+  assert.throws(() => validateTemplateConfig(slotsProp), /structural slots/);
+  // A getter that flips after first read is snapshotted once by the
+  // engine; the frozen snapshot is what gets validated and used.
+  const config = fixtureConfig();
+  let reads = 0;
+  Object.defineProperty(config, "copyStatus", {
+    enumerable: true,
+    get() { reads += 1; return reads === 1 ? "owed" : "decided"; },
+  });
+  const engine = createProgramEngine(config, {
+    programId: "flagship", memberId: "m1", startDateIso: START,
+    dayOffsets: [0, 2, 4], durationMin: 30,
+  });
+  assert.equal(engine.evaluate(START).trainable, true);
+  assert.equal(engine.completeness.sellable, false);
 });

@@ -4,7 +4,11 @@
 //
 // Content rule: build the system now, owner content later. Exercise
 // content ids, cues, demos, equipment needs, substitutes, sets, reps,
-// rest, and minutes are null seams here — never invented. Slot ids are
+// rest, and minutes are null seams here — never invented. Seam ids,
+// when content arrives, must be registry-issued opaque ids
+// (reg:<kind>:<8-32 hex>) or labelled synthetic fixture ids
+// (fixture:<kind>:<8-32 hex>); free authored names are rejected.
+// Slot ids are
 // structural movement-pattern placeholders only (push/pull/legs/starter
 // slot numbers); they name no exercise. Prices never live here: they
 // arrive via a resolver input or stay null/gated. Starter shape,
@@ -27,7 +31,15 @@ const slot = (slotId, movementPattern) => ({
 
 export const TEMPLATE_CONFIG = {
   profileId: "profile-1",
+  // Operating template, not synthetic. Fixture config flips this to
+  // "synthetic-fixture" and validation ties the label to fixture ids,
+  // so synthetic labelling is derived from config, never hardcoded.
+  configKind: "operating-template",
   copyStatus: "owed",
+  // A set counts toward a full session only at >= this many reps.
+  // Reps 0 is a logged value but never completes a set; weight 0 is
+  // a logged value and does count. Validation rejects a minimum < 1.
+  logging: { minRepsPerFullSet: 1 },
 
   // Adaptation concepts reused from onboarding (no site/DB import):
   // equipment first, level second, feedback third. Parameters owed.
@@ -64,6 +76,12 @@ export const TEMPLATE_CONFIG = {
         recommendationStatus: "recommendation-not-rule",
         recommendedRestDaysAfter: { push: 1, pull: 1, legs: 2 },
         recommendedGapPattern: [1, 1, 2],
+        // Prescription validity (not spacing): a new week's start is
+        // at least this many days after the prior week's start and
+        // after every prior session, so weeks cannot go backwards,
+        // overlap, or compress 6 sessions into a shorter span.
+        // Any 3 day offsets within the week stay allowed.
+        minWeekStartGapDays: 7,
       },
       durationsMin: [30, 60],
       defaultDurationMin: null, // seam: opening duration not decided here
@@ -106,6 +124,7 @@ export const TEMPLATE_CONFIG = {
         recommendationStatus: "recommendation-not-rule",
         recommendedRestDaysAfter: { starter: 1 },
         recommendedGapPattern: [1, 1, 2],
+        minWeekStartGapDays: 7,
       },
       // Completion = the 18th full session logged. Partial never counts.
       completion: { requiredFullSessions: 18, partialCounts: false },

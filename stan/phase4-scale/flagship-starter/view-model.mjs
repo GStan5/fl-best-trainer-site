@@ -5,7 +5,7 @@
 import { TEMPLATE_CONFIG } from "./config.mjs";
 import {
   accessView, adaptSession, baselineRetestSeam, fitDuration,
-  instantiateWeek, lastTimeView, templateCompleteness,
+  instantiateWeek, isSyntheticConfig, lastTimeView, templateCompleteness,
 } from "./templates.mjs";
 import { createProgramEngine } from "./engine.mjs";
 import { fixtureConfig, fullLogEvent } from "./fixture.mjs";
@@ -22,16 +22,16 @@ const EXAMPLE_START = "2027-01-04"; // a Monday; example dates only
 export function flagshipWeekScreen(config = TEMPLATE_CONFIG) {
   const week = instantiateWeek(config, {
     programId: "flagship", weekIndex: 1, weekStartDateIso: EXAMPLE_START,
-    days: [0, 2, 4], durationMin: 30,
+    dayOffsets: [0, 2, 4], durationMin: 30,
   });
   const completeness = templateCompleteness(config, "flagship");
   return {
-    id: "flagship-week", synthetic: false,
+    id: "flagship-week", synthetic: isSyntheticConfig(config),
     title: "Flagship week — real template state",
     badge: completeness.trainable ? "trainable" : "not trainable / not sellable",
     lines: [
       ["Shape", "Lifelong push / pull / legs, 3 sessions a week"],
-      ["Example days", "Mon / Wed / Fri (any 3 days allowed)"],
+      ["Example day offsets", "0 / 2 / 4 from a Monday week start = Mon / Wed / Fri (any 3 offsets allowed)"],
       ["Spacing", `Recommendation met: ${week.schedule.recommendationMet}; spacing is a recommendation, never a rule`],
       ["Rest pattern", week.schedule.gaps.map((g) => `after ${g.afterKind}: ${g.restDays} rest day(s)`).join("; ")],
       ["Duration", "30 / 60 toggle; opening duration blank (gated)"],
@@ -49,7 +49,7 @@ export function workoutSessionScreen() {
   const config = fixtureConfig();
   const week = instantiateWeek(config, {
     programId: "flagship", weekIndex: 2, weekStartDateIso: EXAMPLE_START,
-    days: [0, 2, 4], durationMin: 30,
+    dayOffsets: [0, 2, 4], durationMin: 30,
   });
   const session = week.sessions[0];
   const adapted = adaptSession(config, session, {
@@ -62,7 +62,7 @@ export function workoutSessionScreen() {
     sets: [{ weight: 10, unit: "lb", reps: 8 }, { weight: 10, unit: "lb", reps: 7 }],
   }], session.slots[0].slotId, EXAMPLE_START);
   return {
-    id: "workout-session", synthetic: true,
+    id: "workout-session", synthetic: isSyntheticConfig(config),
     title: "Workout session — synthetic fixture wiring",
     badge: "fixture ids only",
     lines: [
@@ -85,7 +85,7 @@ export function starterProgressScreen() {
   const config = fixtureConfig();
   const engine = createProgramEngine(config, {
     programId: "starter", memberId: "fixture-member",
-    startDateIso: EXAMPLE_START, days: [0, 2, 4], durationMin: 30,
+    startDateIso: EXAMPLE_START, dayOffsets: [0, 2, 4], durationMin: 30,
   });
   const prescription = engine.trackerPrescription();
   const sessionsById = new Map(engine.prescribedSessions().map((s) => [s.sessionId, s]));
@@ -103,7 +103,7 @@ export function starterProgressScreen() {
   engine.logSession(fullLogEvent(last, "fixture-log-18"));
   const at18 = engine.evaluate(last.dateIso);
   return {
-    id: "starter-progress", synthetic: true,
+    id: "starter-progress", synthetic: isSyntheticConfig(config),
     title: "Starter progress / completion — synthetic fixture",
     badge: "fixture wiring proof",
     lines: [
@@ -132,7 +132,7 @@ export function gatedContentScreen(config = TEMPLATE_CONFIG) {
   const byField = {};
   for (const seam of flagship.missingSeams) byField[seam.field] = (byField[seam.field] ?? 0) + 1;
   return {
-    id: "gated-content", synthetic: false,
+    id: "gated-content", synthetic: isSyntheticConfig(config),
     title: "Gated content state — real config",
     badge: "fail-closed",
     lines: [
@@ -140,6 +140,8 @@ export function gatedContentScreen(config = TEMPLATE_CONFIG) {
       ["Flagship sellable", String(flagship.sellable)],
       ["Starter trainable", String(starter.trainable)],
       ["Starter sellable", String(starter.sellable)],
+      ["Flagship sellable blockers", flagship.sellableBlockers.join(", ")],
+      ["Starter sellable blockers", starter.sellableBlockers.join(", ")],
       ["Missing seams (Flagship)", String(flagship.missingSeams.length)],
       ["Missing seams (Starter)", String(starter.missingSeams.length)],
       ["Baseline", `Day ${measurement.baseline.day} (${measurement.baseline.dateIso}, example)`],
