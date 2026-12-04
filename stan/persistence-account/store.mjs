@@ -119,6 +119,7 @@ function validateAmounts(event) {
 
 export function createStore({ profileId } = {}) {
   if (typeof profileId !== "string" || !profileId.trim()) fail("invalid_profile", "profileId required");
+  profileId = profileId.trim();
   const accounts = new Map(); // accountId -> { version, events: [], byId: Map }
 
   function record(accountId) {
@@ -136,7 +137,9 @@ export function createStore({ profileId } = {}) {
     profileId,
 
     appendEvent(input = {}) {
-      const { accountId, eventId, type, atIso, payload = {}, expectedVersion } = input ?? {};
+      let { accountId, eventId, type, atIso, payload = {}, expectedVersion } = input ?? {};
+      if (typeof accountId === "string") accountId = accountId.trim();
+      if (typeof eventId === "string") eventId = eventId.trim();
       if (typeof accountId !== "string" || !accountId.trim()) fail("invalid_account", "accountId required");
       if (typeof eventId !== "string" || !eventId.trim()) fail("invalid_event", "eventId required");
       if (!PERSISTENCE_CONFIG.eventTypes.includes(type)) fail("unknown_event_type", type);
@@ -209,18 +212,23 @@ export function createStore({ profileId } = {}) {
     },
 
     restore(snapshot) {
+      snapshot = snapshot && typeof snapshot === "object" ? structuredClone(snapshot) : snapshot;
       if (!snapshot || snapshot.schemaVersion !== PERSISTENCE_CONFIG.schemaVersion) {
         fail("unsupported_schema", "snapshot schemaVersion not supported");
       }
-      if (snapshot.profileId !== profileId) fail("cross_profile", "snapshot belongs to another profile");
-      if (typeof snapshot.accountId !== "string" || !snapshot.accountId) fail("invalid_snapshot", "accountId required");
+      if ((typeof snapshot.profileId === "string" ? snapshot.profileId.trim() : snapshot.profileId) !== profileId) fail("cross_profile", "snapshot belongs to another profile");
+      if (typeof snapshot.accountId !== "string" || !snapshot.accountId.trim()) fail("invalid_snapshot", "accountId required");
+      snapshot = { ...snapshot, accountId: snapshot.accountId.trim(), profileId: typeof snapshot.profileId === "string" ? snapshot.profileId.trim() : snapshot.profileId };
       if (!Array.isArray(snapshot.events) || !snapshot.events.length) fail("invalid_snapshot", "events must be a non-empty array");
       if (!Number.isSafeInteger(snapshot.version)) fail("invalid_snapshot", "version must be an integer");
       if (accounts.has(snapshot.accountId)) fail("account_exists", snapshot.accountId);
       const seen = new Set();
       snapshot.events.forEach((e, i) => {
         if (!e || typeof e !== "object" || Array.isArray(e)) fail("invalid_snapshot", "event must be an object");
-        if (typeof e.eventId !== "string" || !e.eventId) fail("invalid_snapshot", "eventId must be non-empty string");
+        if (typeof e.eventId !== "string" || !e.eventId.trim()) fail("invalid_snapshot", "eventId must be non-empty string");
+        e.eventId = e.eventId.trim();
+        if (typeof e.accountId === "string") e.accountId = e.accountId.trim();
+        if (typeof e.profileId === "string") e.profileId = e.profileId.trim();
         if (e.seq !== i + 1) fail("sequence_gap", `event seq ${e.seq} at position ${i + 1}`);
         if (seen.has(e.eventId)) fail("duplicate_event", e.eventId);
         seen.add(e.eventId);

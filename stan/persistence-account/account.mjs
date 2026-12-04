@@ -6,9 +6,15 @@ import { PERSISTENCE_CONFIG } from "./config.mjs";
 export function accountViewModel(state, { pendingCount = 0 } = {}) {
   if (!Number.isSafeInteger(pendingCount) || pendingCount < 0) throw new Error("pendingCount must be a non-negative integer");
   const sync = pendingCount > 0 ? "Saved offline — will sync" : "Synced";
-  if (!state || typeof state !== "object" || !Array.isArray(state.ownership) ||
-      !Number.isSafeInteger(state.creditBalanceCents) || !Number.isSafeInteger(state.tenureWeeksBanked) ||
-      !Array.isArray(state.progress)) {
+  const shapeOk = state && typeof state === "object" && Array.isArray(state.ownership) &&
+    state.ownership.every((x) => typeof x === "string" && x.trim()) &&
+    Number.isSafeInteger(state.creditBalanceCents) && state.creditBalanceCents >= 0 &&
+    Number.isSafeInteger(state.tenureWeeksBanked) && state.tenureWeeksBanked >= 0 &&
+    Array.isArray(state.progress) &&
+    state.progress.every((x) => x && typeof x === "object" && typeof x.label === "string" && typeof x.value === "string") &&
+    (state.membership === null || (state.membership && typeof state.membership.tier === "string" && state.membership.tier.trim() &&
+      ["active", "cancelled"].includes(state.membership.status)));
+  if (!shapeOk) {
     if (state?.deleted) return { deleted: true, screens: [], seams: PERSISTENCE_CONFIG.seams };
     const e = new Error("account state shape invalid"); e.code = "invalid_state"; throw e;
   }

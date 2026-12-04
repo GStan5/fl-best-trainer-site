@@ -190,3 +190,16 @@ test("final checker regressions: phantom account, circular payload, restore trim
   assert.equal(s2.getState("a1").tenureWeeksBanked, 1);
   assert.throws(() => accountViewModel({}), (e) => e.code === "invalid_state");
 });
+
+test("id canonicalization + nested view-model validation", () => {
+  const s = createStore({ profileId: " profile-1 " });
+  s.appendEvent({ accountId: " a1 ", eventId: " e1 ", type: "account_created", atIso: T });
+  s.appendEvent({ accountId: "a1", eventId: " c1 ", type: "credit_issued", atIso: T, payload: { amountCents: 100 } });
+  const dup = s.appendEvent({ accountId: "a1", eventId: "c1", type: "credit_issued", atIso: T, payload: { amountCents: 100 } });
+  assert.equal(dup.duplicate, true);
+  assert.equal(s.getState("a1").creditBalanceCents, 100);
+  const snap = s.snapshot("a1"); snap.accountId = "   ";
+  assert.throws(() => createStore({ profileId: "profile-1" }).restore(snap), (e) => e.code === "invalid_snapshot");
+  assert.throws(() => accountViewModel({ ownership: [{}], membership: null, creditBalanceCents: -5, tenureWeeksBanked: -1, progress: [null] }),
+    (e) => e.code === "invalid_state");
+});
