@@ -23,6 +23,12 @@ import {
   validateAdapterContract,
 } from "../adapters/contracts.mjs";
 import { scanStan } from "../scripts/scan.mjs";
+import {
+  SCREEN_CLASSES,
+  VISUAL_DIMENSIONS,
+  evaluateProposal,
+  validateBusinessContext,
+} from "../core/context.mjs";
 
 const STAN_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -196,4 +202,92 @@ test("adapter contract shape, idempotency, and error contract", () => {
 
 test("banned-name and core-purity scans pass over stan/", () => {
   assert.deepEqual(scanStan(STAN_DIR), []);
+});
+
+test("business context validates; proposals rank against business state", () => {
+  assert.deepEqual(validateBusinessContext(PROFILE_1.business_context), []);
+  assert.equal(PROFILE_1.business_context.development_stage, "development");
+  assert.equal(PROFILE_1.business_context.paying_customers, 0);
+
+  const clone = () => JSON.parse(JSON.stringify(PROFILE_1.business_context));
+  const badStage = clone();
+  badStage.development_stage = "unicorn";
+  assert.ok(validateBusinessContext(badStage).some((p) => p.includes("development_stage")));
+  const unknownCount = clone();
+  unknownCount.paying_customers = null;
+  assert.deepEqual(validateBusinessContext(unknownCount), [], "unknown is null, never faked zero");
+  const negative = clone();
+  negative.revenue_amount = -1;
+  assert.ok(validateBusinessContext(negative).some((p) => p.includes("revenue_amount")));
+
+  const base = {
+    id: "slice",
+    touches_frontend: false,
+    minimum_stage: "development",
+    requires_paying_customers: false,
+    requires_live_surface: false,
+  };
+  assert.equal(evaluateProposal(base, PROFILE_1.business_context).status, "pass");
+  const laterStage = evaluateProposal(
+    { ...base, minimum_stage: "growth" },
+    PROFILE_1.business_context,
+  );
+  assert.equal(laterStage.status, "deferred", "later-stage machinery waits for evidence");
+  const needsCustomers = evaluateProposal(
+    { ...base, requires_paying_customers: true },
+    PROFILE_1.business_context,
+  );
+  assert.equal(needsCustomers.status, "deferred");
+  const unknownCustomers = evaluateProposal(
+    { ...base, requires_paying_customers: true },
+    unknownCount,
+  );
+  assert.equal(unknownCustomers.status, "fail", "unknown count needs dated evidence");
+});
+
+test("frontend visual gate: every screen size, looks-worse fails", () => {
+  const evidence = () =>
+    Object.fromEntries(
+      SCREEN_CLASSES.map((screen) => [
+        screen,
+        {
+          capture: `captures/${screen}.png`,
+          checks: Object.fromEntries(VISUAL_DIMENSIONS.map((d) => [d, "unchanged"])),
+        },
+      ]),
+    );
+  const proposal = {
+    id: "frontend-slice",
+    touches_frontend: true,
+    minimum_stage: "development",
+    requires_paying_customers: false,
+    requires_live_surface: false,
+    visual_evidence: evidence(),
+  };
+  assert.deepEqual(SCREEN_CLASSES, ["phone", "tablet", "desktop", "wide"]);
+  assert.equal(evaluateProposal(proposal, PROFILE_1.business_context).status, "pass");
+
+  const missingWide = { ...proposal, visual_evidence: evidence() };
+  delete missingWide.visual_evidence.wide;
+  const missing = evaluateProposal(missingWide, PROFILE_1.business_context);
+  assert.equal(missing.status, "fail");
+  assert.ok(missing.findings.some((f) => f.includes("wide")));
+
+  const looksWorse = { ...proposal, visual_evidence: evidence() };
+  looksWorse.visual_evidence.phone.checks.polish = "worse";
+  const worse = evaluateProposal(looksWorse, PROFILE_1.business_context);
+  assert.equal(worse.status, "fail", "works-but-looks-worse is a finding");
+  assert.ok(worse.findings.some((f) => f.includes("phone polish")));
+
+  const brokenOneSize = { ...proposal, visual_evidence: evidence() };
+  brokenOneSize.visual_evidence.tablet.checks.layout = "broken";
+  assert.equal(
+    evaluateProposal(brokenOneSize, PROFILE_1.business_context).status,
+    "fail",
+    "right on one size, broken on another fails",
+  );
+
+  const noEvidence = { ...proposal };
+  delete noEvidence.visual_evidence;
+  assert.equal(evaluateProposal(noEvidence, PROFILE_1.business_context).status, "fail");
 });

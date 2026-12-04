@@ -56,6 +56,24 @@ export const PROFILE_1 = Object.freeze({
   ],
   default_live_gate:
     "Preview only; nothing live until Gavin says the whole online business is complete.",
+  // Business-state context: proposals are ranked against this, and
+  // later-stage machinery is deferred until the state reaches it.
+  business_context: {
+    development_stage: "development",
+    paying_customers: 0,
+    revenue_amount: 0,
+    live_surfaces: ["blog", "free guide", "existing class signup"],
+    constraints: [
+      "Preview only; no live website or database changes.",
+      "Zero customer contact online.",
+      "Nothing sells until the whole online business is complete.",
+    ],
+    capacity: {
+      human_hours_per_week: null,
+      notes: ["Solo operator; human work must name its weekly cap."],
+    },
+    evidence_date: "2026-12-03",
+  },
   // Per-framework state. Launch-critical entries are wired with one
   // canonical owner, one acceptance test, and dated evidence. The
   // rest generate as stubs unless blocked or parked below.

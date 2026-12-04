@@ -14,9 +14,10 @@ the whole online business.
 
 - `core/` — business-agnostic. The 73 framework definitions
   (`frameworks.mjs`, id/order/phase/name only), the registry schema
-  and generator (`registry.mjs`), and the profile schema
-  (`profile-schema.mjs`). No business names, products, prices, or
-  avatar rules; the scan enforces this.
+  and generator (`registry.mjs`), the profile schema
+  (`profile-schema.mjs`), and business-state context plus the
+  frontend visual gate (`context.mjs`). No business names,
+  products, prices, or avatar rules; the scan enforces this.
 - `profile/` — this business only. `profile-1.mjs` is schema-validated
   config: identity, avatar, offers and prices, channels, compliance
   rules, capacity caps, live gates, and per-framework state. No
@@ -74,3 +75,12 @@ node --test stan/tests/stan.test.mjs      # foundation tests
 - Every record carries `profile_id`; no cross-profile reads.
 - Preview only, behind the live firewall, until the owner says the
   whole online business is complete.
+- Proposals are judged against the profile business context:
+  development stage, paying customers, revenue, live surfaces,
+  constraints, and capacity. Later-stage machinery ahead of its
+  evidence is deferred, not built.
+- Frontend proposals pass the visual gate or they do not ship:
+  capture evidence plus layout, spacing, hierarchy, typography,
+  color contrast, imagery, polish, and accessibility verdicts at
+  phone, tablet, desktop, and wide sizes. Works-but-looks-worse,
+  or right on one size and broken on another, is a failure.

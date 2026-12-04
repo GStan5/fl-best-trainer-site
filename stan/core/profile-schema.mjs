@@ -8,6 +8,7 @@
 // Stan, so secret-shaped keys are rejected anywhere in the config.
 
 import { APPLICABILITIES, MATURITIES } from "./registry.mjs";
+import { validateBusinessContext } from "./context.mjs";
 
 /** Top-level profile fields. Anything else is rejected. */
 export const PROFILE_FIELDS = Object.freeze([
@@ -21,6 +22,7 @@ export const PROFILE_FIELDS = Object.freeze([
   "capacity_caps",
   "live_gates",
   "default_live_gate",
+  "business_context",
   "framework_state",
 ]);
 
@@ -135,6 +137,7 @@ export function validateProfile(profile) {
   checkStringArray(profile.compliance_rules, "profile.compliance_rules", problems);
   checkStringArray(profile.live_gates, "profile.live_gates", problems);
   checkNonEmptyString(profile.default_live_gate, "profile.default_live_gate", problems);
+  problems.push(...validateBusinessContext(profile.business_context));
 
   if (!isPlainObject(profile.capacity_caps)) {
     problems.push("profile.capacity_caps must be an object");

@@ -1,0 +1,235 @@
+// Stan Core: business-state context and the frontend visual gate.
+//
+// Every proposal is judged against the state the business is
+// actually in, recorded in the profile: development stage,
+// customers, revenue, live surfaces, constraints, and capacity.
+// Later-stage machinery proposed ahead of its evidence is deferred,
+// not built. Every frontend proposal is also judged on how it
+// looks, at every screen size: works-but-looks-worse, or right on
+// one size and broken on another, is a failing finding.
+
+/** Development stages, earliest first. Order is the ranking. */
+export const BUSINESS_STAGES = Object.freeze([
+  "idea",
+  "development",
+  "pre-launch",
+  "launched",
+  "growth",
+  "scale",
+]);
+
+/** Screen classes every frontend change must be evidenced on. */
+export const SCREEN_CLASSES = Object.freeze([
+  "phone",
+  "tablet",
+  "desktop",
+  "wide",
+]);
+
+/** Visual dimensions judged on every frontend proposal. */
+export const VISUAL_DIMENSIONS = Object.freeze([
+  "layout",
+  "spacing",
+  "hierarchy",
+  "typography",
+  "color-contrast",
+  "imagery",
+  "polish",
+  "accessibility",
+]);
+
+/** Per-dimension verdicts. Worse or broken fails the gate. */
+export const VISUAL_VERDICTS = Object.freeze([
+  "improved",
+  "unchanged",
+  "worse",
+  "broken",
+  "not-applicable",
+]);
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function isPlainObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function checkExactKeys(obj, allowed, path, problems) {
+  for (const key of Object.keys(obj)) {
+    if (!allowed.includes(key)) problems.push(`${path}: unknown field: ${key}`);
+  }
+  for (const key of allowed) {
+    if (!(key in obj)) problems.push(`${path}: missing field: ${key}`);
+  }
+}
+
+function checkStringArray(value, path, problems) {
+  if (!Array.isArray(value) || value.some((v) => typeof v !== "string" || v.length === 0)) {
+    problems.push(`${path} must be an array of non-empty strings`);
+  }
+}
+
+function checkNonNegativeNumber(value, path, problems) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+    problems.push(`${path} must be a non-negative number`);
+  }
+}
+
+/**
+ * Validate a profile business-context record. Returns problems;
+ * an empty list means valid. Counts are dated evidence, never
+ * inferred: unknown values are recorded as null, not zero.
+ * @param {unknown} context
+ * @returns {string[]}
+ */
+export function validateBusinessContext(context) {
+  const problems = [];
+  if (!isPlainObject(context)) return ["business_context must be an object"];
+  checkExactKeys(
+    context,
+    [
+      "development_stage",
+      "paying_customers",
+      "revenue_amount",
+      "live_surfaces",
+      "constraints",
+      "capacity",
+      "evidence_date",
+    ],
+    "business_context",
+    problems,
+  );
+  if (!BUSINESS_STAGES.includes(context.development_stage)) {
+    problems.push(
+      `business_context.development_stage must be one of: ${BUSINESS_STAGES.join(", ")}`,
+    );
+  }
+  for (const field of ["paying_customers", "revenue_amount"]) {
+    if (context[field] !== null) {
+      checkNonNegativeNumber(context[field], `business_context.${field}`, problems);
+    }
+  }
+  checkStringArray(context.live_surfaces, "business_context.live_surfaces", problems);
+  checkStringArray(context.constraints, "business_context.constraints", problems);
+  if (!isPlainObject(context.capacity)) {
+    problems.push("business_context.capacity must be an object");
+  } else {
+    checkExactKeys(
+      context.capacity,
+      ["human_hours_per_week", "notes"],
+      "business_context.capacity",
+      problems,
+    );
+    if (context.capacity.human_hours_per_week !== null) {
+      checkNonNegativeNumber(
+        context.capacity.human_hours_per_week,
+        "business_context.capacity.human_hours_per_week",
+        problems,
+      );
+    }
+    checkStringArray(context.capacity.notes, "business_context.capacity.notes", problems);
+  }
+  if (!ISO_DATE.test(context.evidence_date ?? "")) {
+    problems.push("business_context.evidence_date must be an ISO date (YYYY-MM-DD)");
+  }
+  return problems;
+}
+
+/**
+ * Judge one proposal against business state and, when it touches
+ * the frontend, against the visual gate at every screen size.
+ *
+ * Proposal shape:
+ * {
+ *   id, touches_frontend, minimum_stage,
+ *   requires_paying_customers, requires_live_surface,
+ *   visual_evidence: { [screen]: { capture, checks:
+ *     { [dimension]: verdict } } }   // frontend only
+ * }
+ *
+ * Returns { status, findings } where status is "pass", "fail", or
+ * "deferred" (right idea, wrong stage: parked until the business
+ * state reaches it, never built ahead of evidence).
+ * @param {object} proposal
+ * @param {object} context validated business context
+ */
+export function evaluateProposal(proposal, context) {
+  const findings = [];
+  const contextProblems = validateBusinessContext(context);
+  if (contextProblems.length > 0) {
+    return { status: "fail", findings: contextProblems };
+  }
+  if (!isPlainObject(proposal)) {
+    return { status: "fail", findings: ["proposal must be an object"] };
+  }
+
+  // Business-state fit: stage, customers, live surface.
+  let deferred = false;
+  const stageIndex = BUSINESS_STAGES.indexOf(context.development_stage);
+  const minimumIndex = BUSINESS_STAGES.indexOf(proposal.minimum_stage);
+  if (minimumIndex === -1) {
+    findings.push(
+      `proposal.minimum_stage must be one of: ${BUSINESS_STAGES.join(", ")}`,
+    );
+  } else if (minimumIndex > stageIndex) {
+    deferred = true;
+    findings.push(
+      `deferred: needs stage ${proposal.minimum_stage}, business is at ${context.development_stage}`,
+    );
+  }
+  if (proposal.requires_paying_customers === true) {
+    if (context.paying_customers === null) {
+      findings.push("paying customer count is unknown; record dated evidence first");
+    } else if (context.paying_customers === 0) {
+      deferred = true;
+      findings.push("deferred: needs paying customers, business has none yet");
+    }
+  }
+  if (
+    proposal.requires_live_surface === true &&
+    context.live_surfaces.length === 0
+  ) {
+    deferred = true;
+    findings.push("deferred: needs a live surface, business has none yet");
+  }
+
+  // Visual gate: frontend proposals need capture evidence and a
+  // verdict on every dimension at every screen size.
+  if (proposal.touches_frontend === true) {
+    const evidence = proposal.visual_evidence;
+    if (!isPlainObject(evidence)) {
+      findings.push("frontend proposal needs visual_evidence for every screen size");
+    } else {
+      for (const screen of SCREEN_CLASSES) {
+        const entry = evidence[screen];
+        if (!isPlainObject(entry)) {
+          findings.push(`visual evidence missing for ${screen}`);
+          continue;
+        }
+        if (typeof entry.capture !== "string" || entry.capture.length === 0) {
+          findings.push(`visual evidence for ${screen} needs a capture reference`);
+        }
+        if (!isPlainObject(entry.checks)) {
+          findings.push(`visual checks missing for ${screen}`);
+          continue;
+        }
+        for (const dimension of VISUAL_DIMENSIONS) {
+          const verdict = entry.checks[dimension];
+          if (!VISUAL_VERDICTS.includes(verdict)) {
+            findings.push(
+              `${screen} ${dimension}: verdict must be one of: ${VISUAL_VERDICTS.join(", ")}`,
+            );
+          } else if (verdict === "worse" || verdict === "broken") {
+            findings.push(
+              `${screen} ${dimension}: ${verdict} — works-but-looks-worse or broken at one size fails`,
+            );
+          }
+        }
+      }
+    }
+  }
+
+  const hardFailures = findings.filter((f) => !f.startsWith("deferred:"));
+  if (hardFailures.length > 0) return { status: "fail", findings };
+  if (deferred) return { status: "deferred", findings };
+  return { status: "pass", findings };
+}
