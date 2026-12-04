@@ -30,7 +30,7 @@ test("blocked-by-rule is gated even if otherwise shipped", () => {
 test("overlap group members cannot co-sell until resolved", () => {
   const cat = [shipped("side-plan-flexibility"), shipped("side-plan-overhead-reach")];
   assert.equal(shelfView({ catalog: cat }).sellableCount, 0);
-  const resolved = { ...SHELF_CONFIG, overlapGroups: SHELF_CONFIG.overlapGroups.map((g) => ({ ...g, resolved: true })) };
+  const resolved = { ...SHELF_CONFIG, priceResolved: true, overlapGroups: SHELF_CONFIG.overlapGroups.map((g) => ({ ...g, resolved: true })) };
   assert.equal(shelfView({ catalog: cat }, resolved).sellableCount, 2);
 });
 
@@ -53,4 +53,16 @@ test("real draft catalog: 12 rows, 0 sellable, 1 blocked", () => {
   assert.equal(v.blockedCount, 1);
   assert.equal(v.customerShelf.length, 0);
   for (const row of v.internalRows) assert.ok(row.gateReasons.length > 0, row.id);
+});
+
+test("malformed rows fail closed without the validator", () => {
+  const cfg = { ...SHELF_CONFIG, priceResolved: true };
+  for (const bad of [
+    shipped("a", { applicability: "whatever" }),
+    shipped("a", { open_items: undefined }),
+    shipped("a", { problem: null }),
+    shipped("a", { applicability: "undecided-merge-or-cut" }),
+  ]) assert.equal(shelfView({ catalog: [bad] }, cfg).sellableCount, 0, JSON.stringify(bad.applicability));
+  // No resolved price -> nothing sellable, even a clean shipped row.
+  assert.equal(shelfView({ catalog: [shipped("a")] }).sellableCount, 0);
 });

@@ -17,8 +17,8 @@ const card = (r) => `<article class="card">
   <p><span class="badge">${esc(r.maturity)}</span> <span class="badge">${esc(r.applicability)}</span>
   <span class="badge ${r.sellable ? "ok" : "gate"}">${r.sellable ? "sellable" : "not sellable"}</span></p>
   <p class="muted">Test: ${esc(r.testVariables.join(", ") || "owed")}</p>
-  <p class="muted">Open: ${esc(r.openItemTypes.join(", ") || "none")} · Price: resolver seam (null) · Customer name: ${esc(r.customerName ?? "owed")}</p>
-  ${r.gateReasons.map((g) => `<span class="seam">${esc(g)}</span>`).join("")}
+  <p class="muted">Price: resolver seam (null) · Customer name: ${esc(r.customerName ?? "owed")}</p>
+  <ul class="gates">${r.gateReasons.map((g) => `<li class="seam">${esc(g)}</li>`).join("")}</ul>
 </article>`;
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -30,13 +30,13 @@ const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 header{background:var(--navy);color:#fff}header .inner{max-width:1200px;margin:0 auto;padding:20px}
 .brand{font-size:26px;font-weight:800}.sub{font-size:17px;opacity:.92}
 main{max-width:1200px;margin:0 auto;padding:16px 20px 40px}h1{font-size:34px;line-height:1.2;margin:8px 0 6px}
-.grid{display:grid;grid-template-columns:1fr;gap:14px}
+.grid{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
-.card h2{font-size:22px;margin:0 0 4px}.problem{margin:0 0 8px}.muted{color:var(--muted);margin:4px 0;overflow-wrap:anywhere}
+.card h2{font-size:22px;margin:0 0 4px}.problem{margin:0 0 8px}.muted{color:var(--muted);margin:4px 0;overflow-wrap:break-word}
 .badge{display:inline-block;border:2px solid var(--navy);border-radius:999px;padding:2px 12px;font-weight:700;font-size:16px;margin:0 4px 6px 0}
 .badge.gate{background:var(--seam-bg);color:var(--seam-ink);border-color:var(--seam-ink)}
 .badge.ok{background:var(--navy);color:#fff}
-.seam{display:block;width:fit-content;max-width:100%;background:var(--seam-bg);color:var(--seam-ink);border:1px dashed var(--seam-ink);border-radius:8px;padding:4px 10px;margin:0 0 8px;font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.gates{list-style:none;margin:8px 0 0;padding:0}.seam{display:block;width:fit-content;max-width:100%;background:var(--seam-bg);color:var(--seam-ink);border:1px dashed var(--seam-ink);border-radius:8px;padding:4px 10px;margin:0 0 8px;font-size:17px;font-weight:600;overflow-wrap:break-word}
 footer{padding:0 20px 36px;color:var(--muted);font-size:16px;max-width:1200px;margin:0 auto}
 @media(min-width:700px){.grid{grid-template-columns:1fr 1fr}h1{font-size:38px}}
 @media(min-width:1600px){body{font-size:20px}main,footer,header .inner{max-width:1500px}.grid{grid-template-columns:1fr 1fr 1fr}}

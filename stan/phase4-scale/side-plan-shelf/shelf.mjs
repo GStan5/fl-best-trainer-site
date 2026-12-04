@@ -13,6 +13,10 @@ export const SHELF_CONFIG = Object.freeze({
     Object.freeze({ id: "walking-energy", planIds: Object.freeze(["side-plan-walking", "side-plan-energy-mood"]), resolved: false }),
   ]),
   sellableMaturities: Object.freeze(["operating", "proven"]),
+  knownApplicabilities: Object.freeze(["launch-required", "post-launch", "parked-until-trigger", "blocked-by-rule", "undecided-merge-or-cut"]),
+  // Sellable requires a resolved price from the offer resolver; until a
+  // caller supplies one, every plan gates on the price seam.
+  priceResolved: false,
 });
 
 function overlapGroupFor(planId, config) {
@@ -21,8 +25,14 @@ function overlapGroupFor(planId, config) {
 
 export function planGateReasons(plan, catalog, config = SHELF_CONFIG) {
   const reasons = [];
+  if (!config.knownApplicabilities.includes(plan.applicability))
+    reasons.push(`unknown applicability: ${plan.applicability ?? "missing"}`);
   if (plan.applicability === "blocked-by-rule") reasons.push("blocked-by-rule: guarantee test unresolved");
+  if (plan.applicability === "undecided-merge-or-cut") reasons.push("undecided-merge-or-cut: existence decision owed");
   if (plan.applicability === "parked-until-trigger") reasons.push("parked-until-trigger");
+  if (!plan.problem) reasons.push("problem/copy owed");
+  if (!Array.isArray(plan.open_items)) reasons.push("open_items missing: blockers unrecorded");
+  if (!config.priceResolved) reasons.push("price resolver seam: no resolved price");
   if (!config.sellableMaturities.includes(plan.maturity))
     reasons.push(`maturity ${plan.maturity}: content/test not shipped`);
   if (!plan.name) reasons.push("customer name owed");
