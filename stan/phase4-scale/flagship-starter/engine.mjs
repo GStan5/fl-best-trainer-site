@@ -17,24 +17,29 @@
 import { isValidIsoDate } from "../../core/dates.mjs";
 import {
   clonePlain, frozenConfigSnapshot, instantiateWeek, rejectUnknown,
-  templateCompleteness, validateTemplateConfig,
+  templateCompleteness,
 } from "./templates.mjs";
 
 export function createProgramEngine(config, options) {
+  // Snapshot both inputs exactly once at entry, before any field is
+  // validated or used: strict-clone options (symbol/array-extra
+  // properties, e.g. on dayOffsets, are rejected, never silently
+  // dropped) and deep-clone/validate/deep-freeze config. Each
+  // getter (programId, memberId, dayOffsets, configKind, ...) is
+  // read once, so a flipping options getter can never pass the
+  // missing-field check as one value and build the engine as
+  // another; post-creation mutation has no effect on this engine.
+  options = clonePlain(options, "engine options");
+  const frozenConfig = frozenConfigSnapshot(config);
   rejectUnknown(options, ["programId", "memberId", "startDateIso", "dayOffsets", "durationMin"], "engine options");
   for (const field of ["programId", "memberId", "startDateIso", "dayOffsets"]) {
     if (!(field in options) || options[field] === undefined) {
       throw new RangeError(`engine options: missing field "${field}" rejected`);
     }
   }
-  // Deep-clone, revalidate, and deep-freeze the config at creation:
-  // post-creation mutation of the caller's config (or options) has
-  // no effect on this engine.
-  const frozenConfig = frozenConfigSnapshot(config);
-  validateTemplateConfig(frozenConfig);
-  // Strict clone: symbol/array-extra properties on options (e.g. on
-  // dayOffsets) are rejected, never silently dropped.
-  options = clonePlain(options, "engine options");
+  if (typeof options.programId !== "string") {
+    throw new RangeError("programId must be a string");
+  }
   const program = frozenConfig.programs[options.programId];
   if (!program) throw new RangeError(`unknown program: ${options.programId}`);
   if (typeof options.memberId !== "string" || options.memberId.length === 0) {

@@ -5,6 +5,7 @@
 // registry format as real seam ids (fixture:<kind>:<hex>), and the
 // configKind label is tied to them by validation.
 import { TEMPLATE_CONFIG } from "./config.mjs";
+import { clonePlain } from "./templates.mjs";
 
 export function fixtureConfig() {
   const config = structuredClone(TEMPLATE_CONFIG);
@@ -35,12 +36,16 @@ export function fixtureConfig() {
 }
 
 // Full-session log event for a prescribed session (fixture values only).
-export function fullLogEvent(session, eventId, dateIso = session.dateIso) {
+// The session is strict-cloned once at entry (the dateIso default is
+// taken from that snapshot, not read off the caller's object first),
+// so session/slot getters are each read exactly once.
+export function fullLogEvent(session, eventId, dateIso = undefined) {
+  session = clonePlain(session, "session");
   return {
     eventId,
     type: "session_log",
     sessionId: session.sessionId,
-    dateIso,
+    dateIso: dateIso ?? session.dateIso,
     sets: session.slots.flatMap((slot) =>
       Array.from({ length: slot.sets }, (_, i) => ({
         slotId: slot.slotId, setIndex: i + 1, reps: 8, weight: 10,

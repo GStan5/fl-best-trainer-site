@@ -20,7 +20,97 @@ const seamIdPattern = (kind) =>
   new RegExp(`^(?:reg|fixture):${kind}:[a-f0-9]{8,32}$`);
 const SLOT_ID_PATTERN = /^(?:push|pull|legs|starter)\.slot-[123]$/;
 
-export function rejectUnknown(obj, allowed, label) {
+const labelText = (label) => (typeof label === "string" ? label : String(label));
+
+// Strict plain-data clone for every entry point that clones first:
+// symbol fields, array extra properties (incl. holes), non-enumerable
+// fields, non-plain objects, cycles, and "__proto__" fields are
+// REJECTED here, never silently dropped the way structuredClone (or
+// a "__proto__" assignment, which sets the clone's prototype instead
+// of adding a field) would drop them. Each property (and each array
+// length) is read exactly once, and a shared reference is cloned
+// once and reused, so a flipping getter is snapshotted once and the
+// snapshot is what gets validated and used. Clone errors name the
+// path of the offending value (e.g. config.programs.flagship.
+// durationsMin) so a smuggled array property is still located.
+export function clonePlain(value, label) {
+  label = labelText(label);
+  const active = new Set(); // in-progress: a repeat here is a cycle
+  const completed = new Map(); // shared reference: clone once, reuse
+  const clone = (v, path) => {
+    if (v === null || typeof v !== "object") {
+      if (typeof v === "function" || typeof v === "symbol" || typeof v === "bigint") {
+        throw new RangeError(`${path} must be plain cloneable data`);
+      }
+      return v;
+    }
+    if (completed.has(v)) return completed.get(v);
+    if (active.has(v)) {
+      throw new RangeError(`${path} must be plain cloneable data (circular data rejected)`);
+    }
+    active.add(v);
+    try {
+      let out;
+      if (Array.isArray(v)) {
+        const length = v.length; // read exactly once
+        const keys = Reflect.ownKeys(v);
+        if (keys.length !== length + 1) {
+          throw new RangeError(`${path}: array extra properties/holes rejected`);
+        }
+        for (const key of keys) {
+          if (key === "length") continue;
+          if (typeof key !== "string" || !/^(0|[1-9]\d*)$/.test(key) ||
+              Number(key) >= length ||
+              !Object.getOwnPropertyDescriptor(v, key)?.enumerable) {
+            throw new RangeError(`${path}: unknown field "${String(key)}" rejected`);
+          }
+        }
+        out = Array.from({ length }, (_, i) => clone(v[i], `${path}[${i}]`));
+      } else {
+        const proto = Object.getPrototypeOf(v);
+        if (proto !== Object.prototype && proto !== null) {
+          throw new RangeError(`${path} must be plain cloneable data`);
+        }
+        out = {};
+        for (const key of Reflect.ownKeys(v)) {
+          if (typeof key !== "string" || key === "__proto__" ||
+              !Object.getOwnPropertyDescriptor(v, key)?.enumerable) {
+            throw new RangeError(`${path}: unknown field "${String(key)}" rejected`);
+          }
+          out[key] = clone(v[key], `${path}.${key}`);
+        }
+      }
+      completed.set(v, out);
+      return out;
+    } finally {
+      active.delete(v);
+    }
+  };
+  return clone(value, label);
+}
+
+function deepFreeze(value, seen = new Set()) {
+  if (value !== null && typeof value === "object" && !seen.has(value)) {
+    seen.add(value);
+    for (const child of Object.values(value)) deepFreeze(child, seen);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+// The allowed/field list is itself an input: snapshot it strict-once
+// too, so a flipping element getter cannot admit one key and then
+// reject (or admit) the next under a different list.
+function snapshotFieldList(fields, label) {
+  const snapshot = clonePlain(fields, `${label} field list`);
+  if (!Array.isArray(snapshot) ||
+      snapshot.some((field) => typeof field !== "string")) {
+    throw new RangeError(`${label}: field list must be a list of field names`);
+  }
+  return snapshot;
+}
+
+function rejectUnknownSnapshot(obj, allowedSnapshot, label) {
   if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
     throw new RangeError(`${label} must be an object`);
   }
@@ -30,68 +120,21 @@ export function rejectUnknown(obj, allowed, label) {
   }
   // Reflect.ownKeys also catches symbol and non-enumerable fields.
   for (const key of Reflect.ownKeys(obj)) {
-    if (typeof key !== "string" || !allowed.includes(key)) {
+    if (typeof key !== "string" || !allowedSnapshot.includes(key)) {
       throw new RangeError(`${label}: unknown field "${String(key)}" rejected`);
     }
   }
   return obj;
 }
 
-// Strict plain-data clone for every entry point that clones first:
-// symbol fields, array extra properties (incl. holes), non-enumerable
-// fields, non-plain objects, cycles, and "__proto__" fields are
-// REJECTED here, never silently dropped the way structuredClone (or
-// a "__proto__" assignment, which sets the clone's prototype instead
-// of adding a field) would drop them. Each property is read exactly
-// once, so a flipping getter is snapshotted once and the snapshot is
-// what gets validated and used.
-export function clonePlain(value, label) {
-  const seen = new Set();
-  const clone = (v) => {
-    if (v === null || typeof v !== "object") {
-      if (typeof v === "function" || typeof v === "symbol" || typeof v === "bigint") {
-        throw new RangeError(`${label} must be plain cloneable data`);
-      }
-      return v;
-    }
-    if (seen.has(v)) {
-      throw new RangeError(`${label} must be plain cloneable data (circular data rejected)`);
-    }
-    seen.add(v);
-    try {
-      if (Array.isArray(v)) {
-        const keys = Reflect.ownKeys(v);
-        if (keys.length !== v.length + 1) {
-          throw new RangeError(`${label}: array extra properties/holes rejected`);
-        }
-        for (const key of keys) {
-          if (key === "length") continue;
-          if (typeof key !== "string" || !/^(0|[1-9]\d*)$/.test(key) ||
-              Number(key) >= v.length ||
-              !Object.getOwnPropertyDescriptor(v, key).enumerable) {
-            throw new RangeError(`${label}: unknown field "${String(key)}" rejected`);
-          }
-        }
-        return Array.from({ length: v.length }, (_, i) => clone(v[i]));
-      }
-      const proto = Object.getPrototypeOf(v);
-      if (proto !== Object.prototype && proto !== null) {
-        throw new RangeError(`${label} must be plain cloneable data`);
-      }
-      const out = {};
-      for (const key of Reflect.ownKeys(v)) {
-        if (typeof key !== "string" || key === "__proto__" ||
-            !Object.getOwnPropertyDescriptor(v, key).enumerable) {
-          throw new RangeError(`${label}: unknown field "${String(key)}" rejected`);
-        }
-        out[key] = clone(v[key]);
-      }
-      return out;
-    } finally {
-      seen.delete(v);
-    }
-  };
-  return clone(value);
+// Exported direct entry: snapshot obj and the field list once at
+// entry and return the snapshot, never the caller's live object, so
+// no caller can validate one read and use a flipped second read.
+export function rejectUnknown(obj, allowed, label) {
+  label = labelText(label);
+  const objSnapshot = clonePlain(obj, label);
+  const allowedSnapshot = snapshotFieldList(allowed, label);
+  return rejectUnknownSnapshot(objSnapshot, allowedSnapshot, label);
 }
 
 // Canonical JSON (sorted keys) for deep-equality ties: key order in
@@ -106,14 +149,20 @@ function canonical(value) {
 }
 
 // Exact shape: no unknown fields, no missing/undefined fields.
+// Snapshots obj and the field list once at entry and returns the
+// snapshot (see rejectUnknown), so validation and any later use of
+// the returned value see exactly the same single read.
 export function requireExactFields(obj, fields, label) {
-  rejectUnknown(obj, fields, label);
-  for (const field of fields) {
-    if (!(field in obj) || obj[field] === undefined) {
+  label = labelText(label);
+  const objSnapshot = clonePlain(obj, label);
+  const fieldsSnapshot = snapshotFieldList(fields, label);
+  rejectUnknownSnapshot(objSnapshot, fieldsSnapshot, label);
+  for (const field of fieldsSnapshot) {
+    if (!(field in objSnapshot) || objSnapshot[field] === undefined) {
       throw new RangeError(`${label}: missing field "${field}" rejected`);
     }
   }
-  return obj;
+  return objSnapshot;
 }
 
 function requireExactValue(actual, expected, label) {
@@ -430,7 +479,11 @@ function validateProgram(program, programId, equipmentOptions, seenIds) {
   }
 }
 
-export function validateTemplateConfig(config) {
+// Validates an already-snapshotted plain config. Only ever called
+// on the frozen snapshot below, never on the caller's live object:
+// every field below may be read many times, and those reads must
+// all see the same single-read state.
+function validateTemplateConfigSnapshot(config) {
   requireExactFields(config, [
     "profileId", "configKind", "copyStatus", "logging",
     "adaptation", "measurement", "programs",
@@ -506,7 +559,43 @@ export function validateTemplateConfig(config) {
         "synthetic-fixture config must fill every content seam with fixture ids");
     }
   }
-  return config;
+}
+
+// Direct entry: snapshot/clone the caller's config exactly once,
+// deep-freeze that snapshot, validate the frozen snapshot, and
+// RETURN the frozen snapshot. Each getter on the caller's config
+// (configKind, programs, copyStatus, nested fields, shared
+// references) is read exactly once, so a flipping getter can never
+// mix two config states into a validation that neither state would
+// pass alone (e.g. synthetic-fixture label over operating programs,
+// or a decided copyStatus that flips to owed on the second read):
+// the first-read state is the whole validation, and a first-read
+// mixture throws. Returning the frozen snapshot (not the caller's
+// live object) keeps the API safe for callers that use the result;
+// callers that ignore the result are unaffected.
+export function validateTemplateConfig(config) {
+  const snapshot = deepFreeze(clonePlain(config, "config"));
+  validateTemplateConfigSnapshot(snapshot);
+  return snapshot;
+}
+
+// Deep-clone + deep-freeze + validate a config snapshot: exactly
+// validateTemplateConfig. Used by every other entry point so
+// post-entry mutation of the caller's config has no effect.
+export function frozenConfigSnapshot(config) {
+  return validateTemplateConfig(config);
+}
+
+// programId must be a plain string id: an object with a flipping
+// toPrimitive conversion must never look up one program and then
+// compare as another.
+function programFromSnapshot(configSnapshot, programId) {
+  if (typeof programId !== "string") {
+    throw new RangeError("programId must be a string");
+  }
+  const program = configSnapshot.programs[programId];
+  if (!program) throw new RangeError(`unknown program: ${programId}`);
+  return program;
 }
 
 // Synthetic labelling derived from config (validated label + ids),
@@ -519,25 +608,7 @@ export function isSyntheticConfig(config) {
 }
 
 export function programOf(config, programId) {
-  const snapshot = frozenConfigSnapshot(config);
-  const program = snapshot.programs[programId];
-  if (!program) throw new RangeError(`unknown program: ${programId}`);
-  return program;
-}
-
-// Deep-clone + deep-freeze a config snapshot. Used by the engine so
-// post-creation mutation of the caller's config has no effect.
-export function frozenConfigSnapshot(config) {
-  const snapshot = clonePlain(config, "config");
-  validateTemplateConfig(snapshot);
-  const freeze = (value) => {
-    if (value !== null && typeof value === "object") {
-      for (const child of Object.values(value)) freeze(child);
-      Object.freeze(value);
-    }
-    return value;
-  };
-  return freeze(snapshot);
+  return programFromSnapshot(frozenConfigSnapshot(config), programId);
 }
 
 // Price only via resolver seam. Null/gated unless a resolver reports a
@@ -545,6 +616,9 @@ export function frozenConfigSnapshot(config) {
 // a decided price is never zero, and currency is an ISO-style code,
 // never authored text.
 export function resolvePrice(resolver, programId) {
+  if (typeof programId !== "string") {
+    throw new RangeError("programId must be a string");
+  }
   if (resolver === null || resolver === undefined) {
     return { programId, priceMinor: null, currency: null, status: "gated-null" };
   }
@@ -589,8 +663,7 @@ function adaptationComplete(config) {
 // so sellable cannot be reached by editing config at all.)
 export function templateCompleteness(config, programId, resolver = null) {
   config = frozenConfigSnapshot(config);
-  const program = config.programs[programId];
-  if (!program) throw new RangeError(`unknown program: ${programId}`);
+  const program = programFromSnapshot(config, programId);
   const missingSeams = [];
   for (const template of Object.values(program.sessionTemplates)) {
     for (const slot of template.slots) {
@@ -664,11 +737,17 @@ function requireDayOffsets(dayOffsets) {
 }
 
 // Rest-day gaps between consecutive sessions (cyclic), in session order.
+// dayOffsets is strict-cloned exactly once at entry, before any
+// validation or use: element getters are read once, so a sequence
+// that flips valid -> duplicate/out-of-range (or the reverse) can
+// never validate one list and assess another (negative rest gaps);
+// the first-read list is assessed, or throws. Extra/symbol
+// properties and holes on the list reject in the strict clone.
 export function scheduleAssessment(config, programId, dayOffsets) {
+  const dayOffsetsSnapshot = clonePlain(dayOffsets, "dayOffsets");
   config = frozenConfigSnapshot(config);
-  const program = config.programs[programId];
-  if (!program) throw new RangeError(`unknown program: ${programId}`);
-  const sorted = requireDayOffsets(dayOffsets);
+  const program = programFromSnapshot(config, programId);
+  const sorted = requireDayOffsets(dayOffsetsSnapshot);
   const kinds = programId === "flagship" ? program.sessionKinds : ["starter", "starter", "starter"];
   const gaps = sorted.map((offset, i) => {
     const next = sorted[(i + 1) % 3] + (i === 2 ? 7 : 0);
@@ -715,8 +794,7 @@ export function instantiateWeek(config, options) {
       throw new RangeError(`instantiateWeek options: missing field "${field}" rejected`);
     }
   }
-  const program = config.programs[options.programId];
-  if (!program) throw new RangeError(`unknown program: ${options.programId}`);
+  const program = programFromSnapshot(config, options.programId);
   if (!Number.isSafeInteger(options.weekIndex) || options.weekIndex < 1) {
     throw new RangeError("weekIndex must be a positive integer");
   }
@@ -765,8 +843,7 @@ export function validateSessionShape(config, session) {
   config = frozenConfigSnapshot(config);
   session = clonePlain(session, "session");
   requireExactFields(session, SESSION_FIELDS, "session");
-  const program = config.programs[session.programId];
-  if (!program) throw new RangeError(`unknown program: ${session.programId}`);
+  const program = programFromSnapshot(config, session.programId);
   const kinds = TEMPLATE_KINDS[program.id];
   if (!kinds.includes(session.kind)) {
     throw new RangeError(`session kind must be one of ${kinds.join("/")}`);
@@ -832,8 +909,12 @@ export function validateSessionShape(config, session) {
 // substitutes are named seams; nothing is invented to fill them.
 export function adaptSession(config, session, inputs) {
   config = frozenConfigSnapshot(config);
-  session = validateSessionShape(config, session);
+  // Snapshot session and inputs once at entry, before either is
+  // validated, so every getter is read exactly once even when the
+  // other input then throws.
+  session = clonePlain(session, "session");
   inputs = clonePlain(inputs, "adaptation inputs");
+  session = validateSessionShape(config, session);
   rejectUnknown(inputs, ["equipment", "level", "feedback"], "adaptation inputs");
   if (!("equipment" in inputs) || !("level" in inputs)) {
     throw new RangeError("adaptation inputs: missing field \"equipment\"/\"level\" rejected");
@@ -964,15 +1045,18 @@ export function fitDuration(config, session, durationMin) {
 // masks earlier history. Same-date ties break deterministically on
 // the canonical set content, independent of input order.
 export function lastTimeView(history, slotId, asOfDateIso) {
+  // Strict-clone history once at entry, before any other check:
+  // element/entry getters are read once, and extra/symbol
+  // properties or holes on the history list itself reject in the
+  // clone instead of being pre-read here.
+  history = clonePlain(history, "history");
   requireDate(asOfDateIso, "asOfDateIso");
   if (typeof slotId !== "string" || !SLOT_ID_PATTERN.test(slotId)) {
     throw new RangeError("slotId must be a structural slot id");
   }
-  if (!Array.isArray(history) ||
-      Reflect.ownKeys(history).length !== history.length + 1) {
+  if (!Array.isArray(history)) {
     throw new RangeError("history must be a list");
   }
-  history = clonePlain(history, "history");
   const entries = history.map((entry) => {
     requireExactFields(entry, ["slotId", "dateIso", "sets"], "history entry");
     if (typeof entry.slotId !== "string" || !SLOT_ID_PATTERN.test(entry.slotId)) {
@@ -1034,7 +1118,7 @@ export function lastTimeView(history, slotId, asOfDateIso) {
 
 export function baselineRetestSeam(config, programId, startDateIso) {
   config = frozenConfigSnapshot(config);
-  if (!config.programs[programId]) throw new RangeError(`unknown program: ${programId}`);
+  programFromSnapshot(config, programId);
   requireDate(startDateIso, "startDateIso");
   const m = config.measurement;
   return {
@@ -1051,9 +1135,10 @@ export function baselineRetestSeam(config, programId, startDateIso) {
 // (null), never silently false or granted.
 export function accessView(config, programId, inputs) {
   config = frozenConfigSnapshot(config);
-  const program = config.programs[programId];
-  if (!program) throw new RangeError(`unknown program: ${programId}`);
+  // Snapshot inputs once at entry, before the program check, so
+  // input getters are read exactly once even on an unknown program.
   inputs = clonePlain(inputs, "access inputs");
+  const program = programFromSnapshot(config, programId);
   rejectUnknown(inputs, ["ownership", "membership", "trial"], "access inputs");
   for (const field of ["ownership", "membership", "trial"]) {
     inputs[field] = inputs[field] ?? null;

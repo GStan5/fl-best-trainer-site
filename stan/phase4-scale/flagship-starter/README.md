@@ -58,7 +58,9 @@ and nothing is merged, live, or for sale.
   `equipmentImplies.gym` and every clone-first entry point — config,
   options, inputs, sessions, history, price results, and log events
   are strict-cloned, so smuggled properties (including `__proto__`)
-  are rejected, never silently dropped) and every gated status is
+  are rejected, never silently dropped, with the offending path
+  named, e.g. `config.programs.flagship.durationsMin`) and every
+  gated status is
   locked to its open value, so no `DECISION_QUEUE` decision —
   completer, access, schedule, founder, claim, trial, placement, completion, copy,
   slot-count, default duration, price — can be decided by editing
@@ -83,6 +85,23 @@ and nothing is merged, live, or for sale.
   cannot mix snapshots into a contradictory real/trainable screen.
   A logged `-0` weight is normalized to `+0`. Baseline/retest status
   is `ready` only when both protocol id and later cadence are filled.
+- **Snapshot-once entries**: every exported direct entry strict-clones
+  its object inputs exactly once at entry, before validating or using
+  any of them, so each getter (including shared references, array
+  elements, and array lengths) is read exactly once and a flipping
+  getter can never mix two input states into a result neither state
+  would produce alone. `validateTemplateConfig` clones once,
+  deep-freezes the snapshot, validates the frozen snapshot, and
+  returns that frozen snapshot (never the caller's live object; a
+  first-read mixture such as a synthetic label over operating
+  programs throws). `scheduleAssessment` strict-clones `dayOffsets`
+  once before assessment (a valid list flipping to duplicates can
+  never yield negative rest gaps). The same rule covers engine
+  options, week options, adaptation/access inputs, sessions,
+  history, price-resolver results, log events, the field-list
+  utilities (`rejectUnknown`/`requireExactFields` snapshot and
+  return the snapshot), and the fixture log-event helper;
+  `programId` must be a plain string everywhere.
 
 ## Proposed (labelled, not decided)
 

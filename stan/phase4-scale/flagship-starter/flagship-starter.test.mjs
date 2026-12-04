@@ -5,9 +5,11 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { TEMPLATE_CONFIG, DECISION_QUEUE } from "./config.mjs";
 import {
-  accessView, adaptSession, baselineRetestSeam, fitDuration,
-  instantiateWeek, isSyntheticConfig, lastTimeView, resolvePrice,
-  scheduleAssessment, templateCompleteness, validateTemplateConfig,
+  accessView, adaptSession, baselineRetestSeam, clonePlain, fitDuration,
+  frozenConfigSnapshot, instantiateWeek, isSyntheticConfig, lastTimeView,
+  programOf, rejectUnknown, requireExactFields, resolvePrice,
+  scheduleAssessment, templateCompleteness, validateSessionShape,
+  validateTemplateConfig,
 } from "./templates.mjs";
 import { createProgramEngine } from "./engine.mjs";
 import { fixtureConfig, fullLogEvent } from "./fixture.mjs";
@@ -927,7 +929,10 @@ test("P1-1 symbol/array-property/getter smuggling cannot bypass validation", () 
   assert.throws(() => validateTemplateConfig(arrayProp), /durationsMin/);
   const slotsProp = clone(TEMPLATE_CONFIG);
   slotsProp.programs.flagship.sessionTemplates.push.slots.copy = "invented";
-  assert.throws(() => validateTemplateConfig(slotsProp), /structural slots/);
+  // validateTemplateConfig strict-clones first, so the smuggled array
+  // property rejects in the clone with its path named.
+  assert.throws(() => validateTemplateConfig(slotsProp),
+    /sessionTemplates\.push\.slots: array extra properties/);
   // A getter that flips after first read is snapshotted once by the
   // engine; the frozen snapshot is what gets validated and used.
   const config = fixtureConfig();
@@ -1322,6 +1327,8 @@ test("P3 clonePlain rejects __proto__ at every clone-first entry point", () => {
   withProto(nestedProtoConfig.programs.flagship.founder);
   const topProtoConfig = withProto(clone(TEMPLATE_CONFIG), { polluted: true });
   for (const badConfig of [nestedProtoConfig, topProtoConfig]) {
+    assert.throws(() => validateTemplateConfig(badConfig), protoError);
+    assert.throws(() => frozenConfigSnapshot(badConfig), protoError);
     assert.throws(() => templateCompleteness(badConfig, "flagship"), protoError);
     assert.throws(() => isSyntheticConfig(badConfig), protoError);
     assert.throws(() => baselineRetestSeam(badConfig, "flagship", START), protoError);
@@ -1422,4 +1429,369 @@ test("P3 -0 weight is normalized to +0 in last-time view and logging", () => {
       ({ slotId: slot.slotId, setIndex, reps: null, weight: -0 }))),
   });
   assert.equal(filled.status, "full");
+});
+
+test("F1 validateTemplateConfig snapshots once, validates frozen snapshot, returns it", () => {
+  // Exact checker sequence: configKind+programs getters flip together
+  // after their first read, so each individual state is a valid
+  // config but a multi-read validation mixes them (previously
+  // configKind read 4-5x, programs 5-6x, and the mixture passed).
+  // The single snapshot is the whole validation: first-read state,
+  // each getter read exactly once, frozen snapshot returned.
+  const mutatingConfig = (configKindFirstSynthetic, programsFirstSynthetic) => {
+    const fixturePrograms = fixtureConfig().programs;
+    const operatingPrograms = clone(TEMPLATE_CONFIG).programs;
+    const config = clone(TEMPLATE_CONFIG);
+    const reads = { configKind: 0, programs: 0 };
+    Object.defineProperty(config, "configKind", {
+      enumerable: true,
+      get() {
+        reads.configKind += 1;
+        return (reads.configKind === 1) === configKindFirstSynthetic
+          ? "synthetic-fixture" : "operating-template";
+      },
+    });
+    Object.defineProperty(config, "programs", {
+      enumerable: true,
+      get() {
+        reads.programs += 1;
+        return (reads.programs === 1) === programsFirstSynthetic
+          ? fixturePrograms : operatingPrograms;
+      },
+    });
+    return { config, reads };
+  };
+  for (const firstSynthetic of [true, false]) {
+    const { config, reads } = mutatingConfig(firstSynthetic, firstSynthetic);
+    const snapshot = validateTemplateConfig(config);
+    assert.deepEqual(reads, { configKind: 1, programs: 1 });
+    assert.notEqual(snapshot, config);
+    assert.equal(snapshot.configKind,
+      firstSynthetic ? "synthetic-fixture" : "operating-template");
+    assert.equal(
+      snapshot.programs.flagship.sessionTemplates.push.slots[0].contentId === null,
+      !firstSynthetic);
+    assert.equal(Object.isFrozen(snapshot), true);
+    assert.equal(Object.isFrozen(snapshot.programs.flagship), true);
+    assert.equal(Object.isFrozen(
+      snapshot.programs.flagship.sessionTemplates.push.slots), true);
+    assert.equal(Object.isFrozen(
+      snapshot.programs.flagship.sessionTemplates.push.slots[0]), true);
+  }
+  // First-read mixtures throw: neither mixed state validates, even
+  // though the flipped second read would be a valid config.
+  let mutating = mutatingConfig(true, false); // synthetic label, operating programs
+  assert.throws(() => validateTemplateConfig(mutating.config), /synthetic-fixture/);
+  assert.deepEqual(mutating.reads, { configKind: 1, programs: 1 });
+  mutating = mutatingConfig(false, true); // operating label, fixture programs
+  assert.throws(() => validateTemplateConfig(mutating.config),
+    /fixture seam ids require configKind synthetic-fixture/);
+  assert.deepEqual(mutating.reads, { configKind: 1, programs: 1 });
+  // copyStatus decided -> owed previously passed on the second read;
+  // the first-read state is invalid and throws, read once. The
+  // reverse flip validates the first-read owed state, read once.
+  for (const [first, second, shouldThrow] of [
+    ["decided", "owed", true], ["owed", "decided", false],
+  ]) {
+    const config = clone(TEMPLATE_CONFIG);
+    let reads = 0;
+    Object.defineProperty(config, "copyStatus", {
+      enumerable: true,
+      get() { reads += 1; return reads === 1 ? first : second; },
+    });
+    if (shouldThrow) {
+      assert.throws(() => validateTemplateConfig(config), /copyStatus must stay/);
+    } else {
+      assert.equal(validateTemplateConfig(config).copyStatus, "owed");
+    }
+    assert.equal(reads, 1);
+  }
+  // Nested seam getter: registry id flipping to fixture id under
+  // operating config validates the first read once; fixture id
+  // flipping to registry throws on the first read once.
+  for (const [first, second, shouldThrow] of [
+    ["reg:content:0123abcd", "fixture:content:0123abcd", false],
+    ["fixture:content:0123abcd", "reg:content:0123abcd", true],
+  ]) {
+    const config = clone(TEMPLATE_CONFIG);
+    let reads = 0;
+    Object.defineProperty(
+      config.programs.flagship.sessionTemplates.push.slots[0], "contentId", {
+        enumerable: true,
+        get() { reads += 1; return reads === 1 ? first : second; },
+      });
+    if (shouldThrow) {
+      assert.throws(() => validateTemplateConfig(config),
+        /fixture seam ids require configKind synthetic-fixture/);
+    } else {
+      assert.equal(validateTemplateConfig(config)
+        .programs.flagship.sessionTemplates.push.slots[0].contentId, first);
+    }
+    assert.equal(reads, 1);
+  }
+  // Returned snapshot is the validated state: deep-equal to the
+  // input, frozen against mutation, and inert to later mutation of
+  // the caller's config. Ignoring the return stays valid API use.
+  const config = clone(TEMPLATE_CONFIG);
+  const snapshot = validateTemplateConfig(config);
+  assert.deepEqual(snapshot, TEMPLATE_CONFIG);
+  assert.throws(() => { snapshot.copyStatus = "decided"; }, TypeError);
+  config.copyStatus = "decided";
+  config.programs.flagship.sessionTemplates.push.slots[0].contentId =
+    "reg:content:0123abcd";
+  assert.equal(snapshot.copyStatus, "owed");
+  assert.equal(snapshot.programs.flagship.sessionTemplates.push.slots[0].contentId, null);
+  validateTemplateConfig(TEMPLATE_CONFIG);
+});
+
+test("F2 scheduleAssessment strict-clones dayOffsets once before validate/use", () => {
+  // Exact checker sequences: element getters flip after first read.
+  // Valid -> duplicate previously assessed [0,0,0] with negative
+  // rest gaps (each element read 3x); valid -> out-of-range threw on
+  // a later read. The first-read list is the whole assessment.
+  const flippingOffsets = (first, rest) => {
+    const reads = [0, 0, 0];
+    const offsets = [0, 0, 0];
+    first.forEach((value, i) => {
+      Object.defineProperty(offsets, i, {
+        enumerable: true,
+        get() { reads[i] += 1; return reads[i] === 1 ? first[i] : rest[i]; },
+      });
+    });
+    return { offsets, reads };
+  };
+  for (const [first, rest] of [
+    [[0, 2, 4], [0, 0, 0]],
+    [[0, 2, 4], [0, 2, 9]],
+    [[4, 0, 2], [0, 0, 0]],
+  ]) {
+    const { offsets, reads } = flippingOffsets(first, rest);
+    const result = scheduleAssessment(TEMPLATE_CONFIG, "flagship", offsets);
+    assert.deepEqual(result.dayOffsets, [0, 2, 4]);
+    assert.deepEqual(result.gaps.map((g) => g.restDays), [1, 1, 2]);
+    assert.equal(result.recommendationMet, true);
+    assert.deepEqual(reads, [1, 1, 1]);
+  }
+  // First-read invalid lists throw even though the flipped second
+  // read would be valid, each element read exactly once.
+  for (const [first, rest] of [
+    [[0, 0, 4], [0, 2, 4]],
+    [[0, 2, 9], [0, 2, 4]],
+  ]) {
+    const { offsets, reads } = flippingOffsets(first, rest);
+    assert.throws(() => scheduleAssessment(TEMPLATE_CONFIG, "flagship", offsets),
+      /dayOffsets must be any 3 unique day offsets in 0\.\.6/);
+    assert.deepEqual(reads, [1, 1, 1]);
+  }
+  // Strict clone: extra/symbol properties and holes on the list
+  // itself reject, never silently dropped before assessment.
+  const extraProp = [0, 2, 4];
+  extraProp.copy = "invented";
+  assert.throws(() => scheduleAssessment(TEMPLATE_CONFIG, "flagship", extraProp),
+    /dayOffsets: array extra properties/);
+  const symbolProp = [0, 2, 4];
+  symbolProp[Symbol("extra")] = true;
+  assert.throws(() => scheduleAssessment(TEMPLATE_CONFIG, "flagship", symbolProp),
+    /dayOffsets: array extra properties/);
+  const protoProp = [0, 2, 4];
+  Object.defineProperty(protoProp, "__proto__", { value: null, enumerable: true });
+  assert.throws(() => scheduleAssessment(TEMPLATE_CONFIG, "flagship", protoProp),
+    /dayOffsets: array extra properties/);
+  assert.throws(() => scheduleAssessment(TEMPLATE_CONFIG, "flagship", [0, , 4]),
+    /dayOffsets: array extra properties\/holes/);
+  assert.throws(() => scheduleAssessment(TEMPLATE_CONFIG, "starter", [0, 0, 4]),
+    /dayOffsets must be any 3 unique/);
+});
+
+test("audit: other exported entries snapshot multi-read inputs once", () => {
+  // Engine options: programId/memberId/dayOffsets getters flip after
+  // first read. Previously options fields were read for the missing
+  // check and again in the clone (flagship -> starter built a
+  // starter engine; "" -> "m1" passed the member check).
+  const flippingOptions = (field, first, rest) => {
+    const options = {
+      programId: "flagship", memberId: "m1", startDateIso: START,
+      dayOffsets: [0, 2, 4], durationMin: 30,
+    };
+    let reads = 0;
+    Object.defineProperty(options, field, {
+      enumerable: true,
+      get() { reads += 1; return reads === 1 ? first : rest; },
+    });
+    return { options, reads: () => reads };
+  };
+  let flipping = flippingOptions("programId", "flagship", "starter");
+  assert.equal(createProgramEngine(fixtureConfig(), flipping.options).programId, "flagship");
+  assert.equal(flipping.reads(), 1);
+  flipping = flippingOptions("programId", "starter", "flagship");
+  assert.equal(createProgramEngine(fixtureConfig(), flipping.options).programId, "starter");
+  assert.equal(flipping.reads(), 1);
+  flipping = flippingOptions("memberId", "", "m1");
+  assert.throws(() => createProgramEngine(fixtureConfig(), flipping.options),
+    /memberId must be a non-empty string/);
+  assert.equal(flipping.reads(), 1);
+  flipping = flippingOptions("memberId", "m1", "");
+  assert.equal(createProgramEngine(fixtureConfig(), flipping.options).memberId, "m1");
+  assert.equal(flipping.reads(), 1);
+  const offsetReads = [0, 0, 0];
+  const flippingDayOffsets = [0, 0, 0];
+  [0, 2, 4].forEach((value, i) => {
+    Object.defineProperty(flippingDayOffsets, i, {
+      enumerable: true,
+      get() { offsetReads[i] += 1; return offsetReads[i] === 1 ? value : 0; },
+    });
+  });
+  const engine = createProgramEngine(fixtureConfig(), {
+    programId: "flagship", memberId: "m1", startDateIso: START,
+    dayOffsets: flippingDayOffsets, durationMin: 30,
+  });
+  assert.deepEqual(engine.prescribedSessions().map((s) => s.dateIso),
+    ["2027-01-04", "2027-01-06", "2027-01-08"]);
+  assert.deepEqual(offsetReads, [1, 1, 1]);
+
+  // Field-list utilities snapshot obj and list once and return the
+  // snapshot: a flipping allowed element or value getter is read
+  // once, and the returned value is the validated read.
+  let allowedReads = 0;
+  const allowed = ["a", "b"];
+  Object.defineProperty(allowed, 0, {
+    enumerable: true,
+    get() { allowedReads += 1; return allowedReads === 1 ? "a" : "zzz"; },
+  });
+  const rejected = rejectUnknown({ a: 1, b: 2 }, allowed, "x");
+  assert.deepEqual(rejected, { a: 1, b: 2 });
+  assert.equal(allowedReads, 1);
+  let valueReads = 0;
+  const valueObj = {};
+  Object.defineProperty(valueObj, "a", {
+    enumerable: true,
+    get() { valueReads += 1; return valueReads === 1 ? 1 : undefined; },
+  });
+  const exact = requireExactFields(valueObj, ["a"], "x");
+  assert.notEqual(exact, valueObj);
+  assert.equal(exact.a, 1);
+  assert.equal(valueReads, 1);
+  let missingReads = 0;
+  const missingObj = {};
+  Object.defineProperty(missingObj, "a", {
+    enumerable: true,
+    get() { missingReads += 1; return missingReads === 1 ? undefined : 1; },
+  });
+  assert.throws(() => requireExactFields(missingObj, ["a"], "x"), /missing field "a"/);
+  assert.equal(missingReads, 1);
+
+  // clonePlain: a shared reference is cloned once (its getters read
+  // once, identity preserved); cycles still reject.
+  let sharedReads = 0;
+  const shared = {};
+  Object.defineProperty(shared, "v", {
+    enumerable: true,
+    get() { sharedReads += 1; return sharedReads; },
+  });
+  const sharedClone = clonePlain({ x: shared, y: shared }, "t");
+  assert.equal(sharedClone.x, sharedClone.y);
+  assert.equal(sharedClone.x.v, 1);
+  assert.equal(sharedReads, 1);
+  const cyclic = {};
+  cyclic.self = cyclic;
+  assert.throws(() => clonePlain(cyclic, "t"), /circular data rejected/);
+
+  // lastTimeView clones history at entry: entry getter read once,
+  // extra properties on the history list itself reject strict.
+  let historyReads = 0;
+  const historyEntry = {
+    slotId: "push.slot-1", dateIso: START,
+    sets: [{ weight: 10, unit: "lb", reps: 8 }],
+  };
+  const history = [historyEntry];
+  Object.defineProperty(history, 0, {
+    enumerable: true,
+    get() { historyReads += 1; return historyEntry; },
+  });
+  assert.deepEqual(lastTimeView(history, "push.slot-1", START).sets,
+    [{ weight: 10, unit: "lb", reps: 8 }]);
+  assert.equal(historyReads, 1);
+  const historyExtra = [historyEntry];
+  historyExtra.copy = "invented";
+  assert.throws(() => lastTimeView(historyExtra, "push.slot-1", START),
+    /history: array extra properties/);
+
+  // adaptSession/accessView snapshot inputs before validating the
+  // other argument, so input getters read once even on a throw.
+  let equipmentReads = 0;
+  const adaptInputs = { level: "starting", feedback: null };
+  Object.defineProperty(adaptInputs, "equipment", {
+    enumerable: true,
+    get() { equipmentReads += 1; return ["none"]; },
+  });
+  assert.throws(() => adaptSession(TEMPLATE_CONFIG, { bad: 1 }, adaptInputs),
+    /unknown field "bad"/);
+  assert.equal(equipmentReads, 1);
+  let ownershipReads = 0;
+  const accessInputs = { membership: false, trial: null };
+  Object.defineProperty(accessInputs, "ownership", {
+    enumerable: true,
+    get() { ownershipReads += 1; return true; },
+  });
+  assert.throws(() => accessView(TEMPLATE_CONFIG, "nope", accessInputs),
+    /unknown program: nope/);
+  assert.equal(ownershipReads, 1);
+
+  // instantiateWeek options and validateSessionShape session are
+  // single-read snapshots.
+  let programReads = 0;
+  const weekOptions = {
+    weekIndex: 1, weekStartDateIso: START, dayOffsets: [0, 2, 4], durationMin: 30,
+  };
+  Object.defineProperty(weekOptions, "programId", {
+    enumerable: true,
+    get() { programReads += 1; return programReads === 1 ? "flagship" : "starter"; },
+  });
+  assert.equal(instantiateWeek(fixtureConfig(), weekOptions).programId, "flagship");
+  assert.equal(programReads, 1);
+  const fixture = fixtureConfig();
+  const session = instantiateWeek(fixture, {
+    programId: "flagship", weekIndex: 1, weekStartDateIso: START,
+    dayOffsets: [0, 2, 4], durationMin: 30,
+  }).sessions[0];
+  let slotsReads = 0;
+  const flippingSession = clone(session);
+  const realSlots = flippingSession.slots;
+  Object.defineProperty(flippingSession, "slots", {
+    enumerable: true,
+    get() { slotsReads += 1; return slotsReads === 1 ? realSlots : []; },
+  });
+  assert.equal(validateSessionShape(fixture, flippingSession).slots.length, 3);
+  assert.equal(slotsReads, 1);
+
+  // programId is a plain string id everywhere: a flipping
+  // toPrimitive object is rejected without ever being converted.
+  let conversions = 0;
+  const flippingProgramId = {
+    [Symbol.toPrimitive]() {
+      conversions += 1;
+      return conversions === 1 ? "flagship" : "starter";
+    },
+  };
+  assert.throws(() => scheduleAssessment(TEMPLATE_CONFIG, flippingProgramId, [0, 2, 4]),
+    /programId must be a string/);
+  assert.throws(() => templateCompleteness(TEMPLATE_CONFIG, flippingProgramId),
+    /programId must be a string/);
+  assert.throws(() => resolvePrice(null, flippingProgramId),
+    /programId must be a string/);
+  assert.throws(() => programOf(TEMPLATE_CONFIG, flippingProgramId),
+    /programId must be a string/);
+  assert.equal(conversions, 0);
+  assert.equal(programOf(TEMPLATE_CONFIG, "flagship").id, "flagship");
+
+  // fullLogEvent snapshots the session once: dateIso/sessionId
+  // getters read once and the event carries the first read.
+  let dateReads = 0;
+  const flippingLogSession = clone(session);
+  Object.defineProperty(flippingLogSession, "dateIso", {
+    enumerable: true,
+    get() { dateReads += 1; return dateReads === 1 ? session.dateIso : "2027-02-02"; },
+  });
+  assert.equal(fullLogEvent(flippingLogSession, "audit-event").dateIso, session.dateIso);
+  assert.equal(dateReads, 1);
 });
