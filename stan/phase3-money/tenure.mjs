@@ -146,6 +146,33 @@ export function applyEarnShift(state, earnId) {
 }
 
 /**
+ * Advance the next charge date by a whole number of weeks (a billed cycle
+ * moving the schedule forward). Idempotent by event id: replaying the same
+ * advance never moves the date twice. This is the ordinary billing advance;
+ * tenure earns shift the same date through applyEarnShift, so both compose
+ * on one schedule instead of two competing dates.
+ */
+export function advanceChargeDate(state, input) {
+  if (typeof input.eventId !== "string" || input.eventId.length === 0) {
+    throw new TypeError("eventId must be a non-empty string");
+  }
+  if (!Number.isInteger(input.weeks) || input.weeks <= 0) {
+    throw new RangeError(`weeks must be a positive integer, got ${input.weeks}`);
+  }
+  if (state.processedEventIds.includes(input.eventId)) {
+    return { state, duplicate: true };
+  }
+  return {
+    state: {
+      ...state,
+      nextChargeDateIso: addDaysIso(state.nextChargeDateIso, input.weeks * 7),
+      processedEventIds: [...state.processedEventIds, input.eventId],
+    },
+    duplicate: false,
+  };
+}
+
+/**
  * Record weeks and immediately apply every resulting earn's shift.
  * Replaying the whole event is a no-op, so the charge date moves exactly
  * once per earn even under webhook replay / duplicate submission.

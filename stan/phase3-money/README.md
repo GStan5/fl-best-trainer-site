@@ -20,7 +20,23 @@ are passed in via config/inputs — no prices or offer values are hardcoded.
   only while active and is revoked on cancellation.
 - `spine.mjs` — one event processor over all three, with a single global
   processed-event set, so webhook replays and duplicate submissions (same
-  event id, any payload) are no-ops across every event type.
+  event id, any payload) are no-ops across every event type. Also carries
+  `charge_date_advanced` (ordinary billing advance) so billing and tenure
+  shifts compose on one schedule.
+- `simulation.mjs` — preview product-flow simulation: an in-memory adapter
+  (`createProductFlowSimulation`) wiring the pure logic into end-to-end
+  flows — purchase (charge + credit auto-apply + ownership grant),
+  membership start/bill/renew/lapse/cancel, credit issue/apply/roll-forward,
+  tenure earns shifting the billing date exactly once, guarantee claims,
+  and refund-as-credit. Every mutating method takes a globally unique
+  `eventId`; replays (mutated payload, or reused across methods) return the
+  original receipt and change nothing, and a thrown call consumes nothing.
+  Guarantee paid/improved-denied decisions are final per `claimWindowId`
+  (fresh ids cannot double-pay or flip a denial; an incomplete-window claim
+  may be re-claimed once complete), and guarantee + tenure overlap both pay.
+  Inputs (weeks, improvement, claim windows, prices) are caller-asserted and
+  there is no clock; a refund issues credit and does not revoke ownership.
+  Proven by `simulation.test.mjs`.
 
 ## Run the tests
 
@@ -30,6 +46,8 @@ node --test "stan/phase3-money/*.test.mjs"
 
 ## Not in scope here
 
-Persistence, checkout, provider webhooks, and any live wiring. An adapter
-would persist this state and feed real events into `processMoneyEvent`;
-that step is gated separately and must not change these invariants.
+Persistence, checkout, provider webhooks, and any live wiring. A real
+adapter would persist this state, source weeks/retest results itself (the
+simulation takes them as caller-asserted inputs), decide
+refund-vs-ownership, and feed real events into `processMoneyEvent`; that
+step is gated separately and must not change these invariants.

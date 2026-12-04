@@ -13,7 +13,11 @@ import {
   issueCredit,
   refundAsCredit,
 } from "./credits.mjs";
-import { initialTenureState, processTenureEvent } from "./tenure.mjs";
+import {
+  advanceChargeDate,
+  initialTenureState,
+  processTenureEvent,
+} from "./tenure.mjs";
 import { emptyAccessState, processAccessEvent } from "./ownership.mjs";
 
 export function initialMoneySpineState(nextChargeDateIso) {
@@ -34,6 +38,7 @@ export function initialMoneySpineState(nextChargeDateIso) {
  *   refund_issued {creditId, amountMinor}        (credit only, never cash)
  *   credit_applied {amountDueMinor}
  *   complete_weeks_recorded {completeWeeks}
+ *   charge_date_advanced {weeks}
  *   item_purchased {itemId}
  *   membership_started | membership_renewed |
  *   membership_lapsed | membership_cancelled
@@ -75,6 +80,12 @@ export function processMoneyEvent(state, config, event) {
       tenure = processTenureEvent(tenure, config.tenure, {
         eventId: event.eventId,
         completeWeeks: event.completeWeeks,
+      }).state;
+      break;
+    case "charge_date_advanced":
+      tenure = advanceChargeDate(tenure, {
+        eventId: event.eventId,
+        weeks: event.weeks,
       }).state;
       break;
     case "item_purchased":
