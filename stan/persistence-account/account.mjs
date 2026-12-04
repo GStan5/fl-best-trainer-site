@@ -1,0 +1,49 @@
+// Account view-model derived only from store state + labelled seams.
+// Ownership (kept forever) and membership access (while active) are shown
+// as different things; unknown/content values are null seams, never invented.
+import { PERSISTENCE_CONFIG } from "./config.mjs";
+
+export function accountViewModel(state, { sync = "synced", pendingCount = 0 } = {}) {
+  if (!state || state.deleted) {
+    return { deleted: true, screens: [], seams: PERSISTENCE_CONFIG.seams };
+  }
+  const membershipActive = state.membership?.status === "active";
+  return {
+    deleted: false,
+    seams: PERSISTENCE_CONFIG.seams,
+    screens: [
+      {
+        id: "overview", title: "Your account",
+        rows: [
+          ["Owned forever", state.ownership.length ? state.ownership.join(", ") : "Nothing owned yet"],
+          ["Membership access", membershipActive ? `Active (${state.membership.tier})` : "Not active"],
+          ["Credit balance", `$${(state.creditBalanceCents / 100).toFixed(2)} (credit, never cash)`],
+          ["Weeks banked toward free weeks", String(state.tenureWeeksBanked)],
+        ],
+      },
+      {
+        id: "progress", title: "My progress",
+        rows: state.progress.length
+          ? state.progress.map((p) => [p.label ?? "Progress", p.value ?? "—"])
+          : [["Progress", "No progress recorded yet"]],
+        seam: "encouragementCopy",
+      },
+      {
+        id: "sync", title: "Saved on this device",
+        rows: [
+          ["Sync state", sync],
+          ["Waiting to sync", String(pendingCount)],
+        ],
+      },
+      {
+        id: "privacy", title: "Your data",
+        rows: [
+          ["Export my data", "Available"],
+          ["Delete my account", "Available (tombstone; cannot be undone in this preview)"],
+          ["Sign-in provider", "Seam — not connected in preview"],
+        ],
+        seam: "signInProvider",
+      },
+    ],
+  };
+}
