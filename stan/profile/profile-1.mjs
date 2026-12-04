@@ -471,5 +471,8 @@ export const PROFILE_1 = Object.freeze({
     "p4-service-standards-and-communication": { maturity: "designed", applicability: "launch-required", evidence_date: "2026-12-03", owner_module: "support standards seed (preview)", acceptance_test: "standards named before launch; grading at team scale" },
     "p4-investor-valuation-scorecard": { maturity: "absent", applicability: "parked-until-trigger", trigger: "capital or sale decision open", minimum_stage: "scale" },
     "p4-owner-wealth-milestones": { maturity: "absent", applicability: "parked-until-trigger", trigger: "business produces distributable cash", minimum_stage: "growth" },
+    "p2-funnel-build-checklist": { maturity: "designed", applicability: "launch-required", owner_module: "funnel build order and self-audit (preview)", evidence_date: "2026-12-03", acceptance_test: "ordered funnel architecture audited entry to purchase, visual gate passes", touches_frontend: true },
+    "p4-weekly-planning-hour": { maturity: "designed", applicability: "launch-required", owner_module: "weekly planning hour: look back, look forward, prioritize, block week", evidence_date: "2026-12-03", acceptance_test: "weekly hour held and week blocked; capacity cap recorded by owner" },
+    "p4-pay-increase-process": { maturity: "absent", applicability: "parked-until-trigger", trigger: "first employees", minimum_stage: "growth" },
   },
 });

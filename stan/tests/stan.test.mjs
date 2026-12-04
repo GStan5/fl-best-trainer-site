@@ -57,7 +57,7 @@ const EXPECTED = {
     "3Ds training", "Lead getters: agencies", "Lead getters: affiliates/partners",
     "Whisper-Tease-Shout launch", "Referrals/goodwill", "Referral value and ask methods",
     "Qualification diagnostic", "Open to Goal", "Levels",
-    "Brand association system", "Influence stack", "Lead nurture response system", "Presentation structure",
+    "Brand association system", "Influence stack", "Lead nurture response system", "Presentation structure", "Funnel build checklist",
   ],
   3: [
     "Attraction stage", "Upsell stage", "Downsell stage",
@@ -97,15 +97,15 @@ const EXPECTED = {
     "Stage 8 brand-message standardization", "Stage 8 standardized selection", "Stage 9 big-bet portfolio quadrant",
     "Stage 9 buy-vs-build decision", "Stage 9 brand-first blended measurement", "Stage 9 sale-ready preparation",
     "Stage 9 workforce planning and RACI",
-    "First-customer proof sprint", "Sales team system", "Service standards and communication", "Investor valuation scorecard", "Owner wealth milestones",
+    "First-customer proof sprint", "Sales team system", "Service standards and communication", "Investor valuation scorecard", "Owner wealth milestones", "Weekly planning hour", "Pay increase process",
   ],
 };
 
-test("161 framework definitions in exact plan order and phases", () => {
-  assert.equal(FRAMEWORKS.length, 161);
+test("164 framework definitions in exact plan order and phases", () => {
+  assert.equal(FRAMEWORKS.length, 164);
   assert.deepEqual(
     Object.fromEntries([1, 2, 3, 4].map((p) => [p, FRAMEWORKS.filter((f) => f.phase === p).length])),
-    { 1: 20, 2: 34, 3: 41, 4: 66 },
+    { 1: 20, 2: 35, 3: 41, 4: 68 },
   );
   for (const phase of [1, 2, 3, 4]) {
     assert.deepEqual(
@@ -118,14 +118,14 @@ test("161 framework definitions in exact plan order and phases", () => {
     assert.equal(framework.order, index + 1);
     assert.deepEqual(Object.keys(framework).sort(), ["id", "name", "order", "phase"]);
   });
-  assert.equal(new Set(FRAMEWORKS.map((f) => f.id)).size, 161, "ids unique");
+  assert.equal(new Set(FRAMEWORKS.map((f) => f.id)).size, 164, "ids unique");
 });
 
 test("registry generation is deterministic, thin, and matches committed output", () => {
   const first = generateRegistry(FRAMEWORKS, PROFILE_1);
   const second = generateRegistry(FRAMEWORKS, PROFILE_1);
   assert.equal(serializeRegistry(first), serializeRegistry(second));
-  assert.equal(first.length, 161);
+  assert.equal(first.length, 164);
   for (const entry of first) {
     assert.deepEqual(Object.keys(entry), [...REGISTRY_ENTRY_FIELDS], "thin: only registry fields");
     assert.deepEqual(validateRegistryEntry(entry), []);
@@ -145,17 +145,17 @@ test("launch-critical entries are wired; every framework has explicit state", ()
     assert.match(entry.evidence_date, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(entry.live_gate.length > 0);
   }
-  // No silent defaults: profile state covers all 161 explicitly, so
+  // No silent defaults: profile state covers all 164 explicitly, so
   // registry maturity/applicability match the plan rollup instead of
   // defaulting designed/parked/blocked rows to absent/post-launch.
-  assert.equal(Object.keys(PROFILE_1.framework_state).length, 161);
+  assert.equal(Object.keys(PROFILE_1.framework_state).length, 164);
   assert.equal(entries.filter((e) => e.maturity === "designed").length >= 50, true);
   assert.ok(entries.filter((e) => e.applicability === "blocked-by-rule").length >= 7);
   for (const e of entries.filter((x) => x.applicability === "parked-until-trigger" || x.applicability === "blocked-by-rule")) assert.ok(e.trigger, `${e.framework_id} trigger`);
   for (const e of entries.filter((x) => x.canonical_ref)) assert.ok(entries.some((y) => y.framework_id === e.canonical_ref), `${e.framework_id} canonical_ref`);
   assert.ok(entries.some((e) => e.touches_frontend), "visual gate rows flagged");
   assert.equal(entries.filter((e) => e.applicability === "parked-until-trigger").length >= 60, true);
-  assert.deepEqual(entries.map((e) => e.order), Array.from({ length: 161 }, (_, i) => i + 1));
+  assert.deepEqual(entries.map((e) => e.order), Array.from({ length: 164 }, (_, i) => i + 1));
   assert.throws(
     () => generateRegistry(FRAMEWORKS, { ...PROFILE_1, framework_state: { nope: { maturity: "absent", applicability: "post-launch" } } }),
     /unknown framework id/,
@@ -402,6 +402,6 @@ test("core contracts: decision queue, permissions, audit log, export isolation",
   assert.equal(hasPermission([{ profile_id: "profile-1", role: "owner" }], "profile-2", "owner"), false);
   assert.deepEqual(validateAuditEntry({ profile_id: "profile-1", actor_role: "ai-operator", action: "propose", target: "slice", dry_run: true, approved_by: null, created_at: "2026-12-03" }), []);
   const entries = generateRegistry(FRAMEWORKS, PROFILE_1);
-  assert.equal(exportProfile(PROFILE_1, entries).registry.length, 161);
+  assert.equal(exportProfile(PROFILE_1, entries).registry.length, 164);
   assert.throws(() => generateRegistry(FRAMEWORKS, { ...PROFILE_1, framework_state: {} }), /missing explicit state/);
 });

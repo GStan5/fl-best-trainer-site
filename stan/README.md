@@ -1,7 +1,7 @@
 # Stan foundation (preview only)
 
 Stan is the phase-organized operating and architecture layer over
-this codebase: four phases (Offer, Leads, Money, Scale), 161
+this codebase: four phases (Offer, Leads, Money, Scale), 164
 framework definitions in fixed plan order, adopted by strangler
 migration. Phases are taxonomy, not build order.
 
@@ -12,7 +12,7 @@ the whole online business.
 
 ## Layers
 
-- `core/` — business-agnostic. The 161 framework definitions
+- `core/` — business-agnostic. The 164 framework definitions
   (`frameworks.mjs`, id/order/phase/name only), the registry schema
   and generator (`registry.mjs`), the profile schema
   (`profile-schema.mjs`), and business-state context plus the
