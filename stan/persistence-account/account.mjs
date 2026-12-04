@@ -3,7 +3,9 @@
 // as different things; unknown/content values are null seams, never invented.
 import { PERSISTENCE_CONFIG } from "./config.mjs";
 
-export function accountViewModel(state, { sync = "synced", pendingCount = 0 } = {}) {
+export function accountViewModel(state, { pendingCount = 0 } = {}) {
+  if (!Number.isSafeInteger(pendingCount) || pendingCount < 0) throw new Error("pendingCount must be a non-negative integer");
+  const sync = pendingCount > 0 ? "Saved offline — will sync" : "Synced";
   if (!state || state.deleted) {
     return { deleted: true, screens: [], seams: PERSISTENCE_CONFIG.seams };
   }

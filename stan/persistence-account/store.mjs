@@ -31,15 +31,20 @@ function requireZ(atIso) {
   }
 }
 
+const SECRET_STEMS = ["password", "passwd", "token", "secret", "apikey", "credential", "cardnumber", "cvv", "authorization", "privatekey"];
 function rejectSecrets(value, path = "payload") {
   if (value && typeof value === "object") {
     for (const [k, v] of Object.entries(value)) {
-      if (PERSISTENCE_CONFIG.forbiddenPayloadKeys.includes(k.toLowerCase())) {
+      const normalized = k.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (SECRET_STEMS.some((stem) => normalized.includes(stem))) {
         fail("forbidden_payload_key", `${path}.${k} must never enter the event log`);
       }
       rejectSecrets(v, `${path}.${k}`);
     }
   }
+}
+function fingerprint(event) {
+  return JSON.stringify({ type: event.type, atIso: event.atIso, payload: event.payload });
 }
 
 function emptyState(accountId, profileId) {
@@ -79,8 +84,15 @@ function validateAmounts(event) {
       fail("invalid_amount", "amountCents must be a positive safe integer (credit, never cash)");
     }
   }
-  if (event.type === "ownership_granted" && typeof event.payload?.itemId !== "string") {
-    fail("invalid_payload", "ownership_granted needs itemId");
+  if (event.type === "ownership_granted" && !event.payload?.itemId?.trim?.()) {
+    fail("invalid_payload", "ownership_granted needs non-empty itemId");
+  }
+  if (event.type === "membership_started" && !event.payload?.tier?.trim?.()) {
+    fail("invalid_payload", "membership_started needs non-empty tier");
+  }
+  if (event.type === "progress_recorded" &&
+      (typeof event.payload?.label !== "string" || typeof event.payload?.value !== "string")) {
+    fail("invalid_payload", "progress_recorded needs string label and value");
   }
 }
 
@@ -118,24 +130,36 @@ export function createStore({ profileId } = {}) {
         accounts.set(accountId, r);
       }
       const prior = r.byId.get(eventId);
-      if (prior) return { ...prior, duplicate: true }; // idempotent replay
-      if (stateOf(accountId).deleted) fail("account_deleted", accountId);
+      if (prior) {
+        if (prior.fingerprint !== fingerprint(event)) {
+          fail("idempotency_conflict", "eventId reused with different content");
+        }
+        const { fingerprint: _f, ...receipt } = prior;
+        return { ...receipt, duplicate: true };
+      }
+      const current = stateOf(accountId);
+      if (current.deleted) fail("account_deleted", accountId);
+      if (type === "account_created" && r.events.length) fail("account_exists", accountId);
       if (expectedVersion !== undefined && expectedVersion !== r.version) {
         fail("version_conflict", `expected ${expectedVersion}, current ${r.version}`);
       }
-      if (type === "credit_applied" && payload.amountCents > stateOf(accountId).creditBalanceCents) {
+      if (type === "credit_applied" && payload.amountCents > current.creditBalanceCents) {
         fail("insufficient_credit", "credit cannot go negative");
+      }
+      if (type === "credit_issued" && !Number.isSafeInteger(current.creditBalanceCents + payload.amountCents)) {
+        fail("invalid_amount", "credit balance would leave safe-integer range");
       }
       r.version += 1;
       const stored = { ...event, seq: r.version, profileId, accountId };
       r.events.push(stored);
       const receipt = { eventId, accountId, profileId, version: r.version, seq: r.version, duplicate: false };
-      r.byId.set(eventId, receipt);
+      r.byId.set(eventId, { ...receipt, fingerprint: fingerprint(event) });
       return { ...receipt };
     },
 
     getState(accountId) {
       const s = stateOf(accountId);
+      if (s.deleted) return { accountId, profileId, deleted: true, ownership: [], membership: null, creditBalanceCents: 0, tenureWeeksBanked: 0, progress: [] };
       return structuredClone(s);
     },
 
@@ -152,6 +176,9 @@ export function createStore({ profileId } = {}) {
         fail("unsupported_schema", "snapshot schemaVersion not supported");
       }
       if (snapshot.profileId !== profileId) fail("cross_profile", "snapshot belongs to another profile");
+      if (typeof snapshot.accountId !== "string" || !snapshot.accountId) fail("invalid_snapshot", "accountId required");
+      if (!Array.isArray(snapshot.events) || !snapshot.events.length) fail("invalid_snapshot", "events must be a non-empty array");
+      if (!Number.isSafeInteger(snapshot.version)) fail("invalid_snapshot", "version must be an integer");
       if (accounts.has(snapshot.accountId)) fail("account_exists", snapshot.accountId);
       const seen = new Set();
       snapshot.events.forEach((e, i) => {
@@ -162,16 +189,30 @@ export function createStore({ profileId } = {}) {
           fail("cross_profile", "event profile/account mismatch");
         }
         if (!PERSISTENCE_CONFIG.eventTypes.includes(e.type)) fail("unknown_event_type", e.type);
+        const allowed = ["seq", "eventId", "type", "atIso", "payload", "profileId", "accountId"];
+        for (const k of Object.keys(e)) if (!allowed.includes(k)) fail("invalid_snapshot", `unexpected event field ${k}`);
         requireZ(e.atIso);
         rejectSecrets(e.payload);
         validateAmounts(e);
       });
+      // Semantic replay: restore must enforce the same invariants as append.
+      if (snapshot.events[0].type !== "account_created") fail("invalid_snapshot", "first event must be account_created");
+      {
+        let bal = 0; let deleted = false;
+        snapshot.events.forEach((e, i) => {
+          if (deleted) fail("invalid_snapshot", "events after account_deleted");
+          if (e.type === "account_created" && i > 0) fail("invalid_snapshot", "duplicate account_created");
+          if (e.type === "credit_issued") { bal += e.payload.amountCents; if (!Number.isSafeInteger(bal)) fail("invalid_amount", "balance unsafe"); }
+          if (e.type === "credit_applied") { bal -= e.payload.amountCents; if (bal < 0) fail("insufficient_credit", "replay credit negative"); }
+          if (e.type === "account_deleted") deleted = true;
+        });
+      }
       if (snapshot.version !== snapshot.events.length) fail("version_mismatch", "version != event count");
       // Replay must succeed and deletion tombstones survive restore.
       snapshot.events.reduce(reduce, emptyState(snapshot.accountId, profileId));
       const r = { version: snapshot.version, events: structuredClone(snapshot.events), byId: new Map() };
       for (const e of r.events) {
-        r.byId.set(e.eventId, { eventId: e.eventId, accountId: e.accountId, profileId, version: e.seq, seq: e.seq, duplicate: false });
+        r.byId.set(e.eventId, { eventId: e.eventId, accountId: e.accountId, profileId, version: e.seq, seq: e.seq, duplicate: false, fingerprint: fingerprint(e) });
       }
       accounts.set(snapshot.accountId, r);
       return { accountId: snapshot.accountId, version: r.version };
@@ -192,18 +233,26 @@ export function createStore({ profileId } = {}) {
 
 // Offline queue simulation: events queue locally, flush in order; a
 // conflict surfaces to the caller, never silently dropped or reordered.
+const PERMANENT = new Set(["account_deleted", "unknown_event_type", "invalid_amount", "invalid_payload", "forbidden_payload_key", "malformed_timestamp", "insufficient_credit", "idempotency_conflict", "account_exists", "unknown_account"]);
 export function createOfflineQueue(store) {
   const pending = [];
+  const dead = [];
   return {
     enqueue(event) { pending.push(structuredClone(event)); return pending.length; },
     pendingCount() { return pending.length; },
+    deadLetters() { return structuredClone(dead); },
     flush() {
       const receipts = [];
       while (pending.length) {
-        receipts.push(store.appendEvent(pending[0])); // throws on conflict, queue keeps the rest
-        pending.shift();
+        try {
+          receipts.push(store.appendEvent(pending[0]));
+          pending.shift();
+        } catch (e) {
+          if (!PERMANENT.has(e.code)) throw e; // transient conflict: retain order, surface
+          dead.push({ event: pending.shift(), code: e.code });
+        }
       }
-      return receipts;
+      return { receipts, deadLettered: dead.length };
     },
   };
 }

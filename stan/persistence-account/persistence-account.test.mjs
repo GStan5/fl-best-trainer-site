@@ -115,10 +115,40 @@ test("offline queue flushes in order; conflict surfaces, rest retained", () => {
 test("account view-model separates ownership/access, seams null", () => {
   const s = seeded();
   s.appendEvent({ accountId: "a1", eventId: "e2", type: "ownership_granted", atIso: T, payload: { itemId: "flagship" } });
-  const vm = accountViewModel(s.getState("a1"), { sync: "offline", pendingCount: 2 });
+  const vm = accountViewModel(s.getState("a1"), { pendingCount: 2 });
   assert.equal(vm.screens.length, 4);
   assert.equal(vm.seams.signInProvider, null);
   const overview = Object.fromEntries(vm.screens[0].rows);
   assert.equal(overview["Owned forever"], "flagship");
   assert.equal(overview["Membership access"], "Not active");
+});
+
+test("checker regressions: restore semantics, secret variants, fingerprint, queue dead-letter", () => {
+  const s = seeded();
+  const base = s.snapshot("a1");
+  const mk = (events) => ({ schemaVersion: 1, profileId: "profile-1", accountId: "a1", version: events.length,
+    events: events.map((e, i) => ({ seq: i + 1, profileId: "profile-1", accountId: "a1", atIso: T, payload: {}, ...e })) });
+  assert.throws(() => createStore({ profileId: "profile-1" }).restore(mk([
+    { eventId: "e1", type: "account_created" },
+    { eventId: "e2", type: "credit_applied", payload: { amountCents: 500 } }])), (e) => e.code === "insufficient_credit");
+  assert.throws(() => createStore({ profileId: "profile-1" }).restore(mk([
+    { eventId: "e1", type: "account_created" }, { eventId: "e2", type: "account_deleted" },
+    { eventId: "e3", type: "credit_issued", payload: { amountCents: 1 } }])), (e) => e.code === "invalid_snapshot");
+  assert.throws(() => createStore({ profileId: "profile-1" }).restore({ ...base, events: null }), (e) => e.code === "invalid_snapshot");
+  for (const k of ["passwordHash", "access_token", "apiKey", "client_secret", "authorization", "cvv"]) {
+    assert.throws(() => s.appendEvent({ accountId: "a1", eventId: "k" + k, type: "progress_recorded", atIso: T,
+      payload: { label: "x", value: "1", [k]: "y" } }), (e) => e.code === "forbidden_payload_key", k);
+  }
+  s.appendEvent({ accountId: "a1", eventId: "c1", type: "credit_issued", atIso: T, payload: { amountCents: 500 } });
+  assert.throws(() => s.appendEvent({ accountId: "a1", eventId: "c1", type: "account_deleted", atIso: T }),
+    (e) => e.code === "idempotency_conflict");
+  assert.throws(() => s.appendEvent({ accountId: "a1", eventId: "m1", type: "membership_started", atIso: T, payload: {} }),
+    (e) => e.code === "invalid_payload");
+  const q = createOfflineQueue(s);
+  q.enqueue({ accountId: "a1", eventId: "d1", type: "account_deleted", atIso: T });
+  q.enqueue({ accountId: "a1", eventId: "w1", type: "tenure_week_banked", atIso: T });
+  const out = q.flush();
+  assert.equal(out.deadLettered, 1);
+  assert.equal(q.pendingCount(), 0);
+  assert.equal(s.getState("a1").creditBalanceCents, 0); // deleted state minimal
 });

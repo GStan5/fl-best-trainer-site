@@ -14,7 +14,7 @@ s.appendEvent({ accountId: "fixture", eventId: "e3", type: "membership_started",
 s.appendEvent({ accountId: "fixture", eventId: "e4", type: "credit_issued", atIso: T, payload: { amountCents: 19600 } });
 s.appendEvent({ accountId: "fixture", eventId: "e5", type: "tenure_week_banked", atIso: T });
 s.appendEvent({ accountId: "fixture", eventId: "e6", type: "progress_recorded", atIso: T, payload: { label: "Chair stands (fixture)", value: "12" } });
-const vm = accountViewModel(s.getState("fixture"), { sync: "Saved offline — will sync", pendingCount: 1 });
+const vm = accountViewModel(s.getState("fixture"), { pendingCount: 1 });
 
 const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const cards = vm.screens.map((sc) => `
