@@ -77,8 +77,11 @@ and nothing is merged, live, or for sale.
   fixture config is never sellable, and synthetic labelling (and
   view-model titles) are derived from a single-read config snapshot
   (`configKind` tied to fixture ids, so a flipping getter cannot
-  mislabel a fixture), never hardcoded per screen. A logged `-0`
-  weight is normalized to `+0`. Baseline/retest status
+  mislabel a fixture), never hardcoded per screen. Every screen
+  snapshots its config once at entry and passes that frozen snapshot
+  to every subcall, so a mutating `configKind`/`programs` getter
+  cannot mix snapshots into a contradictory real/trainable screen.
+  A logged `-0` weight is normalized to `+0`. Baseline/retest status
   is `ready` only when both protocol id and later cadence are filled.
 
 ## Proposed (labelled, not decided)

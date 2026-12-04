@@ -1233,6 +1233,76 @@ test("P2 isSyntheticConfig snapshots once: flipping configKind getter cannot mis
   assert.equal(operatingReads, 1);
 });
 
+test("P2 screens snapshot config once: mutating configKind+programs getter cannot contradict", () => {
+  // Both getters flip together after their first read, so every
+  // individual snapshot is a valid config — but a screen that
+  // re-snapshotted per subcall could mix them (synthetic-fixture
+  // trainable content under a real-template label, or vice versa).
+  // Each screen must snapshot ONCE at entry: the first-read state
+  // is the whole screen, and each getter is read exactly once.
+  const mutatingConfig = (firstSynthetic) => {
+    const fixturePrograms = fixtureConfig().programs;
+    const operatingPrograms = clone(TEMPLATE_CONFIG).programs;
+    const config = clone(TEMPLATE_CONFIG);
+    const reads = { configKind: 0, programs: 0 };
+    const syntheticOn = (read) => (read === 1) === firstSynthetic;
+    Object.defineProperty(config, "configKind", {
+      enumerable: true,
+      get() {
+        reads.configKind += 1;
+        return syntheticOn(reads.configKind)
+          ? "synthetic-fixture" : "operating-template";
+      },
+    });
+    Object.defineProperty(config, "programs", {
+      enumerable: true,
+      get() {
+        reads.programs += 1;
+        return syntheticOn(reads.programs) ? fixturePrograms : operatingPrograms;
+      },
+    });
+    return { config, reads };
+  };
+  const line = (screen, key) => screen.lines.find(([k]) => k === key)?.[1];
+
+  // Flagship week, synthetic first: labelled synthetic AND trainable.
+  let mutating = mutatingConfig(true);
+  let screen = flagshipWeekScreen(mutating.config);
+  assert.equal(screen.synthetic, true);
+  assert.match(screen.title, /synthetic fixture/);
+  assert.equal(screen.badge, "trainable");
+  assert.equal(line(screen, "Content"), "Synthetic fixture ids fill every seam");
+  assert.deepEqual(mutating.reads, { configKind: 1, programs: 1 });
+
+  // Flagship week, operating first: real label AND not trainable —
+  // never the contradictory real/trainable screen.
+  mutating = mutatingConfig(false);
+  screen = flagshipWeekScreen(mutating.config);
+  assert.equal(screen.synthetic, false);
+  assert.match(screen.title, /real template state/);
+  assert.equal(screen.badge, "not trainable / not sellable");
+  assert.equal(line(screen, "Content"), "Seam: exercise content, cues, demos owed");
+  assert.deepEqual(mutating.reads, { configKind: 1, programs: 1 });
+
+  // Gated content, synthetic first: labelled synthetic AND trainable.
+  mutating = mutatingConfig(true);
+  screen = gatedContentScreen(mutating.config);
+  assert.equal(screen.synthetic, true);
+  assert.match(screen.title, /synthetic fixture/);
+  assert.equal(line(screen, "Flagship trainable"), "true");
+  assert.equal(line(screen, "Starter trainable"), "true");
+  assert.deepEqual(mutating.reads, { configKind: 1, programs: 1 });
+
+  // Gated content, operating first: real label AND not trainable.
+  mutating = mutatingConfig(false);
+  screen = gatedContentScreen(mutating.config);
+  assert.equal(screen.synthetic, false);
+  assert.match(screen.title, /real config/);
+  assert.equal(line(screen, "Flagship trainable"), "false");
+  assert.equal(line(screen, "Starter trainable"), "false");
+  assert.deepEqual(mutating.reads, { configKind: 1, programs: 1 });
+});
+
 test("P3 clonePlain rejects __proto__ at every clone-first entry point", () => {
   const withProto = (obj, value = null) => {
     Object.defineProperty(obj, "__proto__", { value, enumerable: true });

@@ -1,11 +1,16 @@
 // Preview view-models shaped only from template/engine receipts.
 // Real config renders gated seams; synthetic fixture screens are
 // labelled and use fixture ids only — no invented exercises, cues,
-// copy, or prices anywhere.
+// copy, or prices anywhere. Every screen snapshots its config ONCE
+// at entry and passes that frozen snapshot to every subcall, so a
+// mutating configKind/programs getter on the caller's config cannot
+// mix snapshots into a contradictory screen (e.g. synthetic-fixture
+// trainable content labelled as the real template).
 import { TEMPLATE_CONFIG } from "./config.mjs";
 import {
   accessView, adaptSession, baselineRetestSeam, fitDuration,
-  instantiateWeek, isSyntheticConfig, lastTimeView, templateCompleteness,
+  frozenConfigSnapshot, instantiateWeek, isSyntheticConfig, lastTimeView,
+  templateCompleteness,
 } from "./templates.mjs";
 import { createProgramEngine } from "./engine.mjs";
 import { fixtureConfig, fullLogEvent } from "./fixture.mjs";
@@ -20,12 +25,13 @@ const blank = (v) => (v === null || v === undefined ? "blank (gated)" : String(v
 const EXAMPLE_START = "2027-01-04"; // a Monday; example dates only
 
 export function flagshipWeekScreen(config = TEMPLATE_CONFIG) {
-  const week = instantiateWeek(config, {
+  const snapshot = frozenConfigSnapshot(config);
+  const week = instantiateWeek(snapshot, {
     programId: "flagship", weekIndex: 1, weekStartDateIso: EXAMPLE_START,
     dayOffsets: [0, 2, 4], durationMin: 30,
   });
-  const completeness = templateCompleteness(config, "flagship");
-  const synthetic = isSyntheticConfig(config);
+  const completeness = templateCompleteness(snapshot, "flagship");
+  const synthetic = isSyntheticConfig(snapshot);
   return {
     id: "flagship-week", synthetic,
     title: synthetic
@@ -51,7 +57,7 @@ export function flagshipWeekScreen(config = TEMPLATE_CONFIG) {
 }
 
 export function workoutSessionScreen() {
-  const config = fixtureConfig();
+  const config = frozenConfigSnapshot(fixtureConfig());
   const week = instantiateWeek(config, {
     programId: "flagship", weekIndex: 2, weekStartDateIso: EXAMPLE_START,
     dayOffsets: [0, 2, 4], durationMin: 30,
@@ -90,7 +96,7 @@ export function workoutSessionScreen() {
 }
 
 export function starterProgressScreen() {
-  const config = fixtureConfig();
+  const config = frozenConfigSnapshot(fixtureConfig());
   const engine = createProgramEngine(config, {
     programId: "starter", memberId: "fixture-member",
     startDateIso: EXAMPLE_START, dayOffsets: [0, 2, 4], durationMin: 30,
@@ -136,13 +142,14 @@ export function starterProgressScreen() {
 }
 
 export function gatedContentScreen(config = TEMPLATE_CONFIG) {
-  const flagship = templateCompleteness(config, "flagship");
-  const starter = templateCompleteness(config, "starter");
-  const measurement = baselineRetestSeam(config, "flagship", EXAMPLE_START);
-  const access = accessView(config, "flagship", { ownership: null, membership: null, trial: null });
+  const snapshot = frozenConfigSnapshot(config);
+  const flagship = templateCompleteness(snapshot, "flagship");
+  const starter = templateCompleteness(snapshot, "starter");
+  const measurement = baselineRetestSeam(snapshot, "flagship", EXAMPLE_START);
+  const access = accessView(snapshot, "flagship", { ownership: null, membership: null, trial: null });
   const byField = {};
   for (const seam of flagship.missingSeams) byField[seam.field] = (byField[seam.field] ?? 0) + 1;
-  const synthetic = isSyntheticConfig(config);
+  const synthetic = isSyntheticConfig(snapshot);
   return {
     id: "gated-content", synthetic,
     title: synthetic
@@ -170,8 +177,11 @@ export function gatedContentScreen(config = TEMPLATE_CONFIG) {
 }
 
 export function screens() {
+  // One snapshot of the operating template feeds both config-taking
+  // screens, so the aggregate can never mix two config states.
+  const snapshot = frozenConfigSnapshot(TEMPLATE_CONFIG);
   return [
-    flagshipWeekScreen(), workoutSessionScreen(),
-    starterProgressScreen(), gatedContentScreen(),
+    flagshipWeekScreen(snapshot), workoutSessionScreen(),
+    starterProgressScreen(), gatedContentScreen(snapshot),
   ];
 }
