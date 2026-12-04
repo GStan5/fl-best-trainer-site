@@ -16,6 +16,7 @@ import {
   validateRegistryEntry,
 } from "../core/registry.mjs";
 import { validateProfile } from "../core/profile-schema.mjs";
+import { exportProfile, hasPermission, validateAuditEntry, validateDecisionQueue } from "../core/contracts.mjs";
 import { PROFILE_1 } from "../profile/profile-1.mjs";
 import {
   adapterError,
@@ -43,6 +44,7 @@ const EXPECTED = {
     "Delivery vehicles", "Trim and stack", "Scarcity",
     "Urgency", "Bonuses", "Guarantees",
     "Naming (MAGIC)", "Offer fatigue refresh",
+    "Business-vehicle selection", "Structural advantage scorecard", "Delivery cube",
   ],
   2: [
     "Engaged leads", "Lead magnet types/delivery/creation/four-point test", "Core Four",
@@ -55,6 +57,7 @@ const EXPECTED = {
     "3Ds training", "Lead getters: agencies", "Lead getters: affiliates/partners",
     "Whisper-Tease-Shout launch", "Referrals/goodwill", "Referral value and ask methods",
     "Qualification diagnostic", "Open to Goal", "Levels",
+    "Brand association system", "Influence stack", "Lead nurture response system", "Presentation structure",
   ],
   3: [
     "Attraction stage", "Upsell stage", "Downsell stage",
@@ -70,6 +73,7 @@ const EXPECTED = {
     "Trial with penalty", "Feature downsell", "Continuity bonus",
     "Continuity discount", "Waived-fee continuity", "Lifetime upgrades",
     "Lifetime discounts", "Discount plus one-time fee", "Churn reducers",
+    "Price-raise process", "Fast-cash campaign",
   ],
   4: [
     "Constraint ladder and eight-function scan", "Stage 0 free-offer validation", "Stage 0 three objectives for a free offer",
@@ -93,14 +97,15 @@ const EXPECTED = {
     "Stage 8 brand-message standardization", "Stage 8 standardized selection", "Stage 9 big-bet portfolio quadrant",
     "Stage 9 buy-vs-build decision", "Stage 9 brand-first blended measurement", "Stage 9 sale-ready preparation",
     "Stage 9 workforce planning and RACI",
+    "First-customer proof sprint", "Sales team system", "Service standards and communication", "Investor valuation scorecard", "Owner wealth milestones",
   ],
 };
 
-test("147 framework definitions in exact plan order and phases", () => {
-  assert.equal(FRAMEWORKS.length, 147);
+test("161 framework definitions in exact plan order and phases", () => {
+  assert.equal(FRAMEWORKS.length, 161);
   assert.deepEqual(
     Object.fromEntries([1, 2, 3, 4].map((p) => [p, FRAMEWORKS.filter((f) => f.phase === p).length])),
-    { 1: 17, 2: 30, 3: 39, 4: 61 },
+    { 1: 20, 2: 34, 3: 41, 4: 66 },
   );
   for (const phase of [1, 2, 3, 4]) {
     assert.deepEqual(
@@ -113,14 +118,14 @@ test("147 framework definitions in exact plan order and phases", () => {
     assert.equal(framework.order, index + 1);
     assert.deepEqual(Object.keys(framework).sort(), ["id", "name", "order", "phase"]);
   });
-  assert.equal(new Set(FRAMEWORKS.map((f) => f.id)).size, 147, "ids unique");
+  assert.equal(new Set(FRAMEWORKS.map((f) => f.id)).size, 161, "ids unique");
 });
 
 test("registry generation is deterministic, thin, and matches committed output", () => {
   const first = generateRegistry(FRAMEWORKS, PROFILE_1);
   const second = generateRegistry(FRAMEWORKS, PROFILE_1);
   assert.equal(serializeRegistry(first), serializeRegistry(second));
-  assert.equal(first.length, 147);
+  assert.equal(first.length, 161);
   for (const entry of first) {
     assert.deepEqual(Object.keys(entry), [...REGISTRY_ENTRY_FIELDS], "thin: only registry fields");
     assert.deepEqual(validateRegistryEntry(entry), []);
@@ -130,7 +135,7 @@ test("registry generation is deterministic, thin, and matches committed output",
   assert.equal(committed, serializeRegistry(first), "committed registry is fresh; regenerate it");
 });
 
-test("launch-critical entries are wired; the rest are stubs in order", () => {
+test("launch-critical entries are wired; every framework has explicit state", () => {
   const entries = generateRegistry(FRAMEWORKS, PROFILE_1);
   const wired = entries.filter((e) => e.applicability === "launch-required");
   assert.ok(wired.length >= 10, "launch-critical set is wired");
@@ -140,15 +145,17 @@ test("launch-critical entries are wired; the rest are stubs in order", () => {
     assert.match(entry.evidence_date, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(entry.live_gate.length > 0);
   }
-  const stubs = entries.filter(
-    (e) => e.applicability === "post-launch" && e.maturity === "absent",
-  );
-  for (const stub of stubs) {
-    assert.equal(stub.owner_module, null);
-    assert.equal(stub.acceptance_test, null);
-    assert.equal(stub.evidence_date, null);
-  }
-  assert.deepEqual(entries.map((e) => e.order), Array.from({ length: 147 }, (_, i) => i + 1));
+  // No silent defaults: profile state covers all 161 explicitly, so
+  // registry maturity/applicability match the plan rollup instead of
+  // defaulting designed/parked/blocked rows to absent/post-launch.
+  assert.equal(Object.keys(PROFILE_1.framework_state).length, 161);
+  assert.equal(entries.filter((e) => e.maturity === "designed").length >= 50, true);
+  assert.ok(entries.filter((e) => e.applicability === "blocked-by-rule").length >= 7);
+  for (const e of entries.filter((x) => x.applicability === "parked-until-trigger" || x.applicability === "blocked-by-rule")) assert.ok(e.trigger, `${e.framework_id} trigger`);
+  for (const e of entries.filter((x) => x.canonical_ref)) assert.ok(entries.some((y) => y.framework_id === e.canonical_ref), `${e.framework_id} canonical_ref`);
+  assert.ok(entries.some((e) => e.touches_frontend), "visual gate rows flagged");
+  assert.equal(entries.filter((e) => e.applicability === "parked-until-trigger").length >= 60, true);
+  assert.deepEqual(entries.map((e) => e.order), Array.from({ length: 161 }, (_, i) => i + 1));
   assert.throws(
     () => generateRegistry(FRAMEWORKS, { ...PROFILE_1, framework_state: { nope: { maturity: "absent", applicability: "post-launch" } } }),
     /unknown framework id/,
@@ -387,4 +394,14 @@ test("gap systems: stage deferral, readiness, unknown is not zero", () => {
   const missingSystem = JSON.parse(JSON.stringify(PROFILE_1.gap_systems));
   missingSystem.systems = missingSystem.systems.filter((s) => s.id !== "accessibility");
   assert.ok(validateGapSystemsConfig(missingSystem).some((p) => p.includes("accessibility")));
+});
+
+test("core contracts: decision queue, permissions, audit log, export isolation", () => {
+  assert.deepEqual(validateDecisionQueue(PROFILE_1.decision_queue), []);
+  assert.equal(hasPermission([{ profile_id: "profile-1", role: "owner" }], "profile-1", "owner"), true);
+  assert.equal(hasPermission([{ profile_id: "profile-1", role: "owner" }], "profile-2", "owner"), false);
+  assert.deepEqual(validateAuditEntry({ profile_id: "profile-1", actor_role: "ai-operator", action: "propose", target: "slice", dry_run: true, approved_by: null, created_at: "2026-12-03" }), []);
+  const entries = generateRegistry(FRAMEWORKS, PROFILE_1);
+  assert.equal(exportProfile(PROFILE_1, entries).registry.length, 161);
+  assert.throws(() => generateRegistry(FRAMEWORKS, { ...PROFILE_1, framework_state: {} }), /missing explicit state/);
 });

@@ -11,6 +11,7 @@ import { APPLICABILITIES, MATURITIES } from "./registry.mjs";
 import { validateBusinessContext } from "./context.mjs";
 import { validatePartnerSelectionConfig } from "./partner-selection.mjs";
 import { validateGapSystemsConfig } from "./gap-systems.mjs";
+import { validateDecisionQueue } from "./contracts.mjs";
 
 /** Top-level profile fields. Anything else is rejected. */
 export const PROFILE_FIELDS = Object.freeze([
@@ -28,6 +29,7 @@ export const PROFILE_FIELDS = Object.freeze([
   "partner_selection",
   "gap_systems",
   "framework_state",
+  "decision_queue",
 ]);
 
 const SECRET_KEY = /(secret|password|passwd|token|api[_-]?key|private[_-]?key|credential)/i;
@@ -118,7 +120,14 @@ export function validateProfile(profile) {
         problems.push(`${path} must be an object`);
         return;
       }
-      checkExactKeys(offer, ["id", "name", "price_amount", "currency", "interval"], path, problems);
+      for (const key of Object.keys(offer)) {
+        if (!["id", "name", "price_amount", "currency", "interval", "cap", "decision_status"].includes(key)) problems.push(`${path}: unknown field: ${key}`);
+      }
+      for (const key of ["id", "name", "price_amount", "currency", "interval"]) {
+        if (!(key in offer)) problems.push(`${path}: missing field: ${key}`);
+      }
+      if (offer.cap !== undefined && (!Number.isInteger(offer.cap) || offer.cap < 1)) problems.push(`${path}.cap must be a positive integer`);
+      if (offer.decision_status !== undefined && !["decided", "open"].includes(offer.decision_status)) problems.push(`${path}.decision_status must be decided or open`);
       if (typeof offer.id !== "string" || !SLUG.test(offer.id)) {
         problems.push(`${path}.id must be a lowercase slug`);
       } else if (seen.has(offer.id)) {
@@ -165,7 +174,7 @@ export function validateProfile(profile) {
         continue;
       }
       for (const key of Object.keys(state)) {
-        const allowed = ["maturity", "applicability", "owner_module", "evidence_date", "acceptance_test", "live_gate"];
+        const allowed = ["maturity", "applicability", "owner_module", "evidence_date", "acceptance_test", "live_gate", "trigger", "canonical_ref", "minimum_stage", "needs_paying_customers", "touches_frontend"];
         if (!allowed.includes(key)) problems.push(`${path}: unknown field: ${key}`);
       }
       if (!MATURITIES.includes(state.maturity)) {
@@ -177,11 +186,17 @@ export function validateProfile(profile) {
       if (state.evidence_date !== undefined && !ISO_DATE.test(state.evidence_date ?? "")) {
         problems.push(`${path}.evidence_date must be an ISO date (YYYY-MM-DD)`);
       }
-      for (const field of ["owner_module", "acceptance_test", "live_gate"]) {
+      for (const field of ["owner_module", "acceptance_test", "live_gate", "trigger", "canonical_ref", "minimum_stage"]) {
         if (state[field] !== undefined) checkNonEmptyString(state[field], `${path}.${field}`, problems);
       }
+      if (state.minimum_stage !== undefined && !["idea","development","pre-launch","launched","growth","scale"].includes(state.minimum_stage)) problems.push(`${path}.minimum_stage must be a known business stage`);
+      for (const field of ["needs_paying_customers", "touches_frontend"]) {
+        if (state[field] !== undefined && typeof state[field] !== "boolean") problems.push(`${path}.${field} must be a boolean`);
+      }
+      if (state.evidence_date !== undefined && ISO_DATE.test(state.evidence_date) && state.evidence_date > new Date().toISOString().slice(0,10)) problems.push(`${path}.evidence_date must not be in the future`);
     }
   }
 
+  problems.push(...validateDecisionQueue(profile.decision_queue));
   return problems;
 }

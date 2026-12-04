@@ -47,6 +47,11 @@ export const REGISTRY_ENTRY_FIELDS = Object.freeze([
   "evidence_date",
   "acceptance_test",
   "live_gate",
+  "trigger",
+  "canonical_ref",
+  "minimum_stage",
+  "needs_paying_customers",
+  "touches_frontend",
 ]);
 
 /**
@@ -54,13 +59,18 @@ export const REGISTRY_ENTRY_FIELDS = Object.freeze([
  * @property {string} profile_id Owning profile; no cross-profile reads.
  * @property {string} framework_id Core framework definition id.
  * @property {number} phase Phase number, 1..4.
- * @property {number} order Global plan order, 1..147.
+ * @property {number} order Global plan order, 1..161.
  * @property {string} maturity One of MATURITIES.
  * @property {string} applicability One of APPLICABILITIES.
  * @property {string|null} owner_module Exactly one canonical owner, or null for a stub.
  * @property {string|null} evidence_date ISO date the maturity claim was verified, or null.
  * @property {string|null} acceptance_test Named acceptance test, or null for a stub.
  * @property {string} live_gate Gate that must clear before this goes live.
+ * @property {string|null} trigger What un-parks it; required when parked or blocked.
+ * @property {string|null} canonical_ref Framework id owning shared work, or null.
+ * @property {string} minimum_stage Earliest business stage this applies at.
+ * @property {boolean} needs_paying_customers True when proof needs buyers.
+ * @property {boolean} touches_frontend True when the visual gate applies.
  */
 
 /**
@@ -71,6 +81,11 @@ export const REGISTRY_ENTRY_FIELDS = Object.freeze([
  * @property {string} [evidence_date] ISO date, required above "absent".
  * @property {string} [acceptance_test] Named acceptance test.
  * @property {string} [live_gate] Overrides the profile default live gate.
+ * @property {string} [trigger] Required when parked or blocked.
+ * @property {string} [canonical_ref] Framework id owning shared work.
+ * @property {string} [minimum_stage] Earliest business stage.
+ * @property {boolean} [needs_paying_customers]
+ * @property {boolean} [touches_frontend]
  */
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -123,6 +138,23 @@ export function validateRegistryEntry(entry) {
   if (typeof entry.live_gate !== "string" || entry.live_gate.length === 0) {
     problems.push("live_gate must be a non-empty string");
   }
+  for (const field of ["trigger", "canonical_ref"]) {
+    if (entry[field] !== null && (typeof entry[field] !== "string" || entry[field].length === 0)) {
+      problems.push(`${field} must be a non-empty string or null`);
+    }
+  }
+  if (entry.applicability === "launch-required" && !["idea", "development", "pre-launch"].includes(entry.minimum_stage)) {
+    problems.push("launch-required entry minimum_stage must be pre-launch or earlier");
+  }
+  if ((entry.applicability === "parked-until-trigger" || entry.applicability === "blocked-by-rule") && !entry.trigger) {
+    problems.push("parked or blocked entry needs trigger naming what un-parks it");
+  }
+  if (!["idea","development","pre-launch","launched","growth","scale"].includes(entry.minimum_stage)) {
+    problems.push("minimum_stage must be a known business stage");
+  }
+  for (const field of ["needs_paying_customers", "touches_frontend"]) {
+    if (typeof entry[field] !== "boolean") problems.push(`${field} must be a boolean`);
+  }
   // A launch-required entry is wired, not a stub: it names one owner,
   // one acceptance test, and dated evidence.
   if (entry.applicability === "launch-required") {
@@ -163,6 +195,7 @@ export function generateRegistry(frameworks, profile) {
     .sort((a, b) => a.order - b.order)
     .map((framework) => {
       const s = state[framework.id];
+      if (!s) throw new Error(`profile framework_state missing explicit state for: ${framework.id}`);
       return {
         profile_id: profile.profile_id,
         framework_id: framework.id,
@@ -174,12 +207,36 @@ export function generateRegistry(frameworks, profile) {
         evidence_date: s?.evidence_date ?? null,
         acceptance_test: s?.acceptance_test ?? null,
         live_gate: s?.live_gate ?? profile.default_live_gate,
+        trigger: s?.trigger ?? null,
+        canonical_ref: s?.canonical_ref ?? null,
+        minimum_stage: s?.minimum_stage ?? "development",
+        needs_paying_customers: s?.needs_paying_customers ?? false,
+        touches_frontend: s?.touches_frontend ?? false,
       };
     });
   for (const entry of entries) {
+    if (entry.canonical_ref && !known.has(entry.canonical_ref)) {
+      throw new Error(`invalid registry entry ${entry.framework_id}: canonical_ref names unknown framework id: ${entry.canonical_ref}`);
+    }
+    if (entry.canonical_ref && entry.applicability === "launch-required") {
+      throw new Error(`invalid registry entry ${entry.framework_id}: launch-required row owns its work; canonical_ref is for referencing rows`);
+    }
+    if (entry.canonical_ref === entry.framework_id) {
+      throw new Error(`invalid registry entry ${entry.framework_id}: canonical_ref must not reference itself`);
+    }
     const problems = validateRegistryEntry(entry);
     if (problems.length > 0) {
       throw new Error(`invalid registry entry ${entry.framework_id}: ${problems.join("; ")}`);
+    }
+  }
+  const byId = new Map(entries.map((e) => [e.framework_id, e]));
+  for (const entry of entries) {
+    const seen = new Set([entry.framework_id]);
+    let cur = entry;
+    while (cur.canonical_ref) {
+      if (seen.has(cur.canonical_ref)) throw new Error(`canonical_ref cycle at ${entry.framework_id}`);
+      seen.add(cur.canonical_ref);
+      cur = byId.get(cur.canonical_ref);
     }
   }
   return entries;

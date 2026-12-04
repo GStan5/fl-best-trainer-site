@@ -1,7 +1,7 @@
 # Stan foundation (preview only)
 
 Stan is the phase-organized operating and architecture layer over
-this codebase: four phases (Offer, Leads, Money, Scale), 147
+this codebase: four phases (Offer, Leads, Money, Scale), 161
 framework definitions in fixed plan order, adopted by strangler
 migration. Phases are taxonomy, not build order.
 
@@ -12,7 +12,7 @@ the whole online business.
 
 ## Layers
 
-- `core/` — business-agnostic. The 147 framework definitions
+- `core/` — business-agnostic. The 161 framework definitions
   (`frameworks.mjs`, id/order/phase/name only), the registry schema
   and generator (`registry.mjs`), the profile schema
   (`profile-schema.mjs`), and business-state context plus the
@@ -53,10 +53,11 @@ hand-maintained duplicate to drift.
 
 Launch-critical entries are wired with one canonical owner, one
 acceptance test, dated evidence, applicability, maturity, and a
-live gate. The rest generate as stubs in plan order (absent,
-post-launch) unless the profile marks them blocked-by-rule or
-parked-until-trigger. Maturity moves up only when its acceptance
-test passes and dated evidence is recorded.
+live gate. Every other framework carries explicit profile state
+(designed/post-launch, absent/parked-until-trigger, or
+absent/blocked-by-rule) matching the plan rollup; no row silently
+defaults to absent/post-launch. Maturity moves up only when its
+acceptance test passes and dated evidence is recorded.
 
 ## Commands
 
