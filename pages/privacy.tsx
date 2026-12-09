@@ -101,12 +101,18 @@ export default function PrivacyPolicy() {
                 track visitors.
               </li>
               <li>
-                <strong>TikTok Pixel and Pinterest Tag.</strong> We are
-                setting up advertising measurement on TikTok and Pinterest
-                as well. These pixels are not active on this site yet and
-                collect nothing from it today; when they are switched on,
-                they will work like the Meta Pixel described above and this
-                policy will be updated to list them as active.
+                <strong>TikTok Pixel (TikTok).</strong> Records page views
+                on this site so we can measure whether our TikTok ads work
+                and show ads to people who have visited the site. TikTok
+                may match this activity to your TikTok account if you have
+                one. It sets cookies.
+              </li>
+              <li>
+                <strong>Pinterest Tag (Pinterest).</strong> Records page
+                views on this site so we can measure whether our Pinterest
+                ads work and show ads to people who have visited the site.
+                Pinterest may match this activity to your Pinterest account
+                if you have one. It sets cookies.
               </li>
             </ul>
 
@@ -115,10 +121,11 @@ export default function PrivacyPolicy() {
               Cookies are small files a website saves in your browser. We use
               them to remember your cookie choice on this site and, through
               the tools above, to measure visits and advertising. Google
-              Analytics, the Meta Pixel, and Microsoft Clarity set cookies.
-              Vercel Analytics and Google Search Console do not set visitor
-              cookies. You can block or delete cookies in your browser
-              settings at any time; the site will still work.
+              Analytics, the Meta Pixel, Microsoft Clarity, the TikTok
+              Pixel, and the Pinterest Tag set cookies. Vercel Analytics
+              and Google Search Console do not set visitor cookies. You can
+              block or delete cookies in your browser settings at any time;
+              the site will still work.
             </p>
 
             <h2>6. Your Choices</h2>
@@ -126,8 +133,9 @@ export default function PrivacyPolicy() {
               <li>
                 <strong>Cookie banner.</strong> When you first visit, you can
                 choose "Decline tracking." If you decline, we do not run
-                Google Analytics, the Meta Pixel, or Microsoft Clarity for
-                your visits, and your choice is remembered for a year. You
+                Google Analytics, the Meta Pixel, Microsoft Clarity, the
+                TikTok Pixel, or the Pinterest Tag for your visits, and your
+                choice is remembered for a year. You
                 can change your mind by clearing this site's cookies in your
                 browser and choosing again.
               </li>

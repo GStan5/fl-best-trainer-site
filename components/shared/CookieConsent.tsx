@@ -7,6 +7,7 @@ declare global {
   interface Window {
     fbq?: (...args: any[]) => void;
     clarity?: (...args: any[]) => void;
+    ttq?: { revokeConsent?: () => void };
   }
 }
 
@@ -28,6 +29,12 @@ function applyOptOuts() {
   if (typeof window.clarity === "function") {
     window.clarity("consent", false);
   }
+  // TikTok Pixel consent API.
+  if (typeof window.ttq?.revokeConsent === "function") {
+    window.ttq.revokeConsent();
+  }
+  // Pinterest Tag has no consent API; its script is only loaded when
+  // consent has not been denied (see pages/_document.js).
 }
 
 export default function CookieConsent() {
