@@ -9,6 +9,12 @@ const GA_TRACKING_ID = process.env.GA_TRACKING_ID || "G-G1B5Z6XR42";
 const META_PIXEL_ID =
   process.env.NEXT_PUBLIC_META_PIXEL_ID || "982737101341439";
 
+// Microsoft Clarity project ID for FL Best Trainer; the
+// NEXT_PUBLIC_CLARITY_PROJECT_ID env var can override it, but the tracking
+// script loads site-wide either way.
+const CLARITY_PROJECT_ID =
+  process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID || "zqfysc4m3g";
+
 export default function Document() {
   return (
     <Html lang="en">
@@ -63,6 +69,20 @@ export default function Document() {
               />
             </noscript>
           </>
+        )}
+        {/* Microsoft Clarity */}
+        {CLARITY_PROJECT_ID && (
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `
+                (function(c,l,a,r,i,t,y){
+                  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+                  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+                  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+                })(window, document, "clarity", "script", "${CLARITY_PROJECT_ID}");
+              `,
+            }}
+          />
         )}
         {/* Google Search Console verification */}
         <meta
