@@ -1,8 +1,12 @@
 import { Html, Head, Main, NextScript } from "next/document";
 
-// GA4 Measurement ID for the FL Best Trainer property; the GA_TRACKING_ID
-// env var can override it, but the tag loads site-wide either way.
-const GA_TRACKING_ID = process.env.GA_TRACKING_ID || "G-G1B5Z6XR42";
+// GA4 Measurement ID for the FL Best Trainer property (property 568559574).
+// NEXT_PUBLIC_GA_MEASUREMENT_ID can override it. The older GA_TRACKING_ID
+// env var is intentionally NOT used: in the Vercel project it still holds a
+// previous property's ID, which silently overrode this one when it was read
+// first. Update or remove that env var in Vercel; this code does not need it.
+const GA_TRACKING_ID =
+  process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || "G-G1B5Z6XR42";
 
 // Meta Pixel ID for FL Best Trainer; the NEXT_PUBLIC_META_PIXEL_ID env var
 // can override it, but the base pixel loads site-wide either way.
@@ -19,6 +23,19 @@ export default function Document() {
   return (
     <Html lang="en">
       <Head>
+        {/* Cookie consent state: read before any tracker initializes.
+            Visitors who declined get no GA config, no Meta Pixel init,
+            and no Clarity load (see components/shared/CookieConsent.tsx). */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.__trackingConsent = (document.cookie.match(/(?:^|; )tracking_consent=([^;]*)/) || [])[1] || null;
+              if (window.__trackingConsent === 'denied') {
+                window['ga-disable-${GA_TRACKING_ID}'] = true;
+              }
+            `,
+          }}
+        />
         {/* Global Site Tag (gtag.js) - Google Analytics */}
         {GA_TRACKING_ID && (
           <>
@@ -32,9 +49,11 @@ export default function Document() {
                   window.dataLayer = window.dataLayer || [];
                   function gtag(){dataLayer.push(arguments);}
                   gtag('js', new Date());
-                  gtag('config', '${GA_TRACKING_ID}', {
-                    page_path: window.location.pathname,
-                  });
+                  if (window.__trackingConsent !== 'denied') {
+                    gtag('config', '${GA_TRACKING_ID}', {
+                      page_path: window.location.pathname,
+                    });
+                  }
                 `,
               }}
             />
@@ -54,8 +73,10 @@ export default function Document() {
                   t.src=v;s=b.getElementsByTagName(e)[0];
                   s.parentNode.insertBefore(t,s)}(window, document,'script',
                   'https://connect.facebook.net/en_US/fbevents.js');
-                  fbq('init', '${META_PIXEL_ID}');
-                  fbq('track', 'PageView');
+                  if (window.__trackingConsent !== 'denied') {
+                    fbq('init', '${META_PIXEL_ID}');
+                    fbq('track', 'PageView');
+                  }
                 `,
               }}
             />
@@ -75,11 +96,13 @@ export default function Document() {
           <script
             dangerouslySetInnerHTML={{
               __html: `
-                (function(c,l,a,r,i,t,y){
-                  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-                  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-                  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-                })(window, document, "clarity", "script", "${CLARITY_PROJECT_ID}");
+                if (window.__trackingConsent !== 'denied') {
+                  (function(c,l,a,r,i,t,y){
+                    c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+                    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+                    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+                  })(window, document, "clarity", "script", "${CLARITY_PROJECT_ID}");
+                }
               `,
             }}
           />

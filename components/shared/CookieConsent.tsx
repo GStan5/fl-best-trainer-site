@@ -1,0 +1,90 @@
+import { useEffect, useState } from "react";
+import Link from "next/link";
+
+const GA_MEASUREMENT_ID = "G-G1B5Z6XR42";
+
+declare global {
+  interface Window {
+    fbq?: (...args: any[]) => void;
+    clarity?: (...args: any[]) => void;
+  }
+}
+
+function readConsentCookie(): string | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie.match(/(?:^|; )tracking_consent=([^;]*)/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+function applyOptOuts() {
+  if (typeof window === "undefined") return;
+  // Google Analytics official opt-out flag.
+  (window as any)[`ga-disable-${GA_MEASUREMENT_ID}`] = true;
+  // Meta Pixel consent API.
+  if (typeof window.fbq === "function") {
+    window.fbq("consent", "revoke");
+  }
+  // Microsoft Clarity consent API.
+  if (typeof window.clarity === "function") {
+    window.clarity("consent", false);
+  }
+}
+
+export default function CookieConsent() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const choice = readConsentCookie();
+    if (choice === "denied") {
+      // Re-apply opt-outs on every visit for visitors who declined.
+      applyOptOuts();
+    }
+    if (!choice) {
+      setVisible(true);
+    }
+  }, []);
+
+  const choose = (value: "granted" | "denied") => {
+    const oneYear = 60 * 60 * 24 * 365;
+    document.cookie = `tracking_consent=${value}; path=/; max-age=${oneYear}; SameSite=Lax`;
+    if (value === "denied") {
+      applyOptOuts();
+    }
+    setVisible(false);
+  };
+
+  if (!visible) return null;
+
+  return (
+    <div
+      className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:max-w-md z-50 bg-[#111111] border border-white/15 rounded-2xl shadow-2xl shadow-black/60 p-6"
+      role="dialog"
+      aria-live="polite"
+      aria-label="Cookie notice"
+    >
+      <p className="text-white font-semibold mb-2">We use cookies</p>
+      <p className="text-white/70 text-sm mb-4">
+        We use cookies and similar tools to understand how visitors use this
+        site and to measure our advertising. Read our{" "}
+        <Link href="/privacy" className="text-royal-light underline">
+          Privacy Policy
+        </Link>{" "}
+        for what each tool collects and your choices.
+      </p>
+      <div className="flex gap-3">
+        <button
+          onClick={() => choose("granted")}
+          className="bg-royal hover:bg-royal-light text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors"
+        >
+          Accept
+        </button>
+        <button
+          onClick={() => choose("denied")}
+          className="border border-white/25 hover:border-white/50 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors"
+        >
+          Decline tracking
+        </button>
+      </div>
+    </div>
+  );
+}
