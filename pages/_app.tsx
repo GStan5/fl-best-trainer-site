@@ -3,7 +3,7 @@ import type { AppProps } from "next/app";
 import { Inter, Montserrat } from "next/font/google";
 import { useRouter } from "next/router";
 import { useEffect } from "react";
-import { GA_TRACKING_ID, pageview, setGATrackingId } from "../utils/gtag";
+import { pageview, setGATrackingId } from "../utils/gtag";
 import { SessionProvider } from "next-auth/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
@@ -30,12 +30,19 @@ export default function App({
 
   const { session, ...restPageProps } = pageProps || {};
 
+  // GA4 Measurement ID: server-side GA_TRACKING_ID env var wins; fall back to
+  // the FL Best Trainer property's ID so the tag always loads site-wide.
+  const measurementId =
+    gaTrackingId ||
+    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ||
+    "G-G1B5Z6XR42";
+
   useEffect(() => {
     // Set the GA tracking ID from server-side
-    if (gaTrackingId) {
-      setGATrackingId(gaTrackingId);
+    if (measurementId) {
+      setGATrackingId(measurementId);
     }
-  }, [gaTrackingId]);
+  }, [measurementId]);
 
   useEffect(() => {
     // Track page views
@@ -43,13 +50,13 @@ export default function App({
       pageview(url);
     };
 
-    if (GA_TRACKING_ID) {
+    if (measurementId) {
       router.events.on("routeChangeComplete", handleRouteChange);
       return () => {
         router.events.off("routeChangeComplete", handleRouteChange);
       };
     }
-  }, [router.events]);
+  }, [router.events, measurementId]);
 
   return (
     <SessionProvider session={session}>
