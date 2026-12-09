@@ -1,6 +1,13 @@
 import { Html, Head, Main, NextScript } from "next/document";
 
-const GA_TRACKING_ID = process.env.GA_TRACKING_ID;
+// GA4 Measurement ID for the FL Best Trainer property; the GA_TRACKING_ID
+// env var can override it, but the tag loads site-wide either way.
+const GA_TRACKING_ID = process.env.GA_TRACKING_ID || "G-G1B5Z6XR42";
+
+// Meta Pixel ID for FL Best Trainer; the NEXT_PUBLIC_META_PIXEL_ID env var
+// can override it, but the base pixel loads site-wide either way.
+const META_PIXEL_ID =
+  process.env.NEXT_PUBLIC_META_PIXEL_ID || "982737101341439";
 
 export default function Document() {
   return (
@@ -27,6 +34,41 @@ export default function Document() {
             />
           </>
         )}
+        {/* Meta Pixel (base code, PageView only) */}
+        {META_PIXEL_ID && (
+          <>
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `
+                  !function(f,b,e,v,n,t,s)
+                  {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+                  n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+                  if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+                  n.queue=[];t=b.createElement(e);t.async=!0;
+                  t.src=v;s=b.getElementsByTagName(e)[0];
+                  s.parentNode.insertBefore(t,s)}(window, document,'script',
+                  'https://connect.facebook.net/en_US/fbevents.js');
+                  fbq('init', '${META_PIXEL_ID}');
+                  fbq('track', 'PageView');
+                `,
+              }}
+            />
+            <noscript>
+              <img
+                height="1"
+                width="1"
+                style={{ display: "none" }}
+                src={`https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1`}
+                alt=""
+              />
+            </noscript>
+          </>
+        )}
+        {/* Google Search Console verification */}
+        <meta
+          name="google-site-verification"
+          content="SimivovNrFTr7ifRrKb8Q--BXl7uV098PX87RENRx_Y"
+        />
         {/* Favicon links */}
         <link
           rel="apple-touch-icon"
