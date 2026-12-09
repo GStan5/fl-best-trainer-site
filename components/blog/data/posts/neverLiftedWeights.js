@@ -25,6 +25,9 @@ Everybody starts somewhere. Starting light is how you keep going.
   date: "December 3, 2026",
   readTime: "1 min read",
   cluster: "starting_point",
+  image: "/images/cards/never-lifted-weights-where-to-start/hero.webp",
+  ogImage: "/images/cards/never-lifted-weights-where-to-start/og.png",
+  cardCategory: "GETTING STARTED",
   related: ["how-many-days-a-week-lift-weights-over-50", "too-late-to-start", "slow-down-form-first-after-50"],
   featured: false,
 };

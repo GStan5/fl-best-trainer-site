@@ -46,7 +46,8 @@ export default function BlogList({ filteredPosts, handlePostSelect }) {
           >
             {/* Replace standard img with BlogImage component for fallback icons */}
             <div className="relative h-48">
-              <BlogImage post={post} height="192px" />
+              {/* Title cards are 16:9 — show the whole card, no crop */}
+              <BlogImage post={post} height="auto" className="aspect-video" />
               {/* Series badge for Daily Rep posts */}
               {post.series && (
                 <div className="absolute top-3 left-3">

@@ -19,10 +19,11 @@ export default function BlogPostCard({ post, onClick, isFeatured = false }) {
       transition={{ duration: 0.2 }}
       onClick={onClick}
     >
-      {/* Replace the existing image section with BlogImage component */}
-      <BlogImage 
-        post={post} 
-        height="200px" 
+      {/* Title cards are 16:9 — show the whole card, no crop */}
+      <BlogImage
+        post={post}
+        height="auto"
+        className="aspect-video"
       />
       
       <div className="p-6">

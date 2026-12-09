@@ -26,7 +26,7 @@ export default function BlogPostPage({ post }) {
   const dateISO = isNaN(parsedDate.getTime())
     ? undefined
     : parsedDate.toISOString();
-  const imageUrl = absoluteImage(post.image);
+  const imageUrl = absoluteImage(post.ogImage || post.image);
 
   const schema = {
     "@context": "https://schema.org",

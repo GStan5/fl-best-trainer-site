@@ -64,13 +64,13 @@ export default function BlogPostView({
               content={selectedPost.dateISO || selectedPost.date}
             />
             <meta property="article:section" content={selectedPost.category} />
-            {selectedPost.image && (
+            {(selectedPost.ogImage || selectedPost.image) && (
               <meta
                 property="og:image"
                 content={
-                  selectedPost.image.startsWith("http")
-                    ? selectedPost.image
-                    : `https://www.flbesttrainer.com${selectedPost.image}`
+                  (selectedPost.ogImage || selectedPost.image).startsWith("http")
+                    ? selectedPost.ogImage || selectedPost.image
+                    : `https://www.flbesttrainer.com${selectedPost.ogImage || selectedPost.image}`
                 }
               />
             )}
@@ -128,14 +128,16 @@ export default function BlogPostView({
           }
         >
           {/* Featured image */}
-          <div className="w-full h-[300px] sm:h-[400px] md:h-[500px] relative">
+          {/* Title cards are 16:9 — keep the hero at exactly 16:9 with no
+              height cap and no darkening overlay, so the generated card
+              title is never cropped or dimmed. */}
+          <div className="w-full aspect-video relative">
             <BlogImage
               post={selectedPost}
               height="100%"
               priority
               sizes="(max-width: 768px) 100vw, 900px"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/50"></div>
           </div>
 
           {/* Post header with meta */}
