@@ -50,17 +50,9 @@ export default function BlogFeatured({ posts = [], handlePostSelect }) {
                 sizes="(max-width: 1024px) 100vw, 50vw"
               />
 
-              <div className="absolute top-4 left-4">
-                <span className="bg-royal px-3 py-1 text-xs uppercase font-semibold tracking-wider text-white rounded-full">
-                  Featured
-                </span>
-              </div>
-
-              <div className="absolute bottom-4 left-4">
-                <span className="bg-black/60 backdrop-blur-sm px-3 py-1 text-xs uppercase font-medium tracking-wider text-white/90 rounded-full border border-white/10">
-                  {featuredPost.category}
-                </span>
-              </div>
+              {/* No overlay badges on the thumbnail: the title card image
+                  itself carries the Daily Rep masthead, category chip and
+                  title, and overlays covered the card's title text. */}
             </div>
 
             {/* Content section */}

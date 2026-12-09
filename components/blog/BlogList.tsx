@@ -48,27 +48,9 @@ export default function BlogList({ filteredPosts, handlePostSelect }) {
             <div className="relative h-48">
               {/* Title cards are 16:9 — show the whole card, no crop */}
               <BlogImage post={post} height="auto" className="aspect-video" />
-              {/* Series badge for Daily Rep posts */}
-              {post.series && (
-                <div className="absolute top-3 left-3">
-                  <span className="bg-royal px-3 py-1 text-xs uppercase font-semibold tracking-wider text-white rounded-full shadow-lg">
-                    {post.series}
-                  </span>
-                </div>
-              )}
-              <div className="absolute bottom-3 left-3">
-                <span className="bg-black/60 backdrop-blur-sm px-3 py-1 text-xs uppercase font-medium tracking-wider text-white/90 rounded-full border border-white/10">
-                  {post.category}
-                </span>
-              </div>
-              {/* Featured indicator */}
-              {post.featured && (
-                <div className="absolute top-3 right-3">
-                  <span className="bg-royal text-white px-2 py-1 text-xs font-bold rounded-full">
-                    FEATURED
-                  </span>
-                </div>
-              )}
+              {/* No overlay badges on the thumbnail: the title card image
+                  itself carries the Daily Rep masthead, category chip and
+                  title, and overlays covered the card's title text. */}
             </div>
 
             <div className="p-5">
