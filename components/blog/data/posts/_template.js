@@ -30,6 +30,9 @@ Code block example
   date: "Month Day, Year",
   readTime: "X min read",
   cluster: "starting_point", // blog-system cluster (search-depth automation)
+  image: "/images/cards/<post-id>/hero.webp", // generated title card (blog image system)
+  ogImage: "/images/cards/<post-id>/og.png",
+  cardCategory: "GETTING STARTED", // plain-words chip label for the cluster
   // 2-3 sibling post ids for internal linking (see getRelatedPosts);
   // omit and the fallback picks same-category posts automatically.
   related: [],

@@ -27,6 +27,9 @@ Stop and get checked if you have sharp pain, swelling, locking, giving way, dizz
   date: "December 2, 2026",
   readTime: "1 min read",
   cluster: "dose",
+  image: "/images/cards/how-many-days-a-week-lift-weights-over-50/hero.webp",
+  ogImage: "/images/cards/how-many-days-a-week-lift-weights-over-50/og.png",
+  cardCategory: "HOW OFTEN",
   related: ["never-lifted-weights-where-to-start", "slow-down-form-first-after-50", "walking-weight-lifting"],
   featured: false,
 };

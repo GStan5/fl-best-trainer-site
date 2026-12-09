@@ -27,6 +27,9 @@ Stop and get checked if you have sharp pain, swelling, locking, giving way, dizz
   date: "December 9, 2026",
   readTime: "1 min read",
   cluster: "safety_permission",
+  image: "/images/cards/arthritis-or-joint-pain-should-i-still-exercise/hero.webp",
+  ogImage: "/images/cards/arthritis-or-joint-pain-should-i-still-exercise/og.png",
+  cardCategory: "SAFETY FIRST",
   related: ["hip-or-knee-replacement-can-i-lift-weights", "osteoporosis-weight-lifting", "too-late-to-start"],
   featured: false,
 };

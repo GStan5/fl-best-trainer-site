@@ -29,6 +29,9 @@ Stop and get checked if you have sharp pain, swelling, locking, giving way, dizz
   date: "December 4, 2026",
   readTime: "1 min read",
   cluster: "safety_permission",
+  image: "/images/cards/hip-or-knee-replacement-can-i-lift-weights/hero.webp",
+  ogImage: "/images/cards/hip-or-knee-replacement-can-i-lift-weights/og.png",
+  cardCategory: "SAFETY FIRST",
   related: ["osteoporosis-weight-lifting", "too-late-to-start", "never-lifted-weights-where-to-start"],
   featured: false,
 };

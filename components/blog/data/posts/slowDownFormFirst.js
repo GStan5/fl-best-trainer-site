@@ -25,6 +25,9 @@ Stop and get checked if you have sharp pain, swelling, locking, giving way, dizz
   date: "November 12, 2026",
   readTime: "1 min read",
   cluster: "setting_trust",
+  image: "/images/cards/slow-down-form-first-after-50/hero.webp",
+  ogImage: "/images/cards/slow-down-form-first-after-50/og.png",
+  cardCategory: "FORM FIRST",
   related: ["never-lifted-weights-where-to-start", "farmer-carries-every-class", "how-many-days-a-week-lift-weights-over-50"],
   featured: false,
 };

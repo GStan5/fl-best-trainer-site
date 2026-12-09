@@ -27,6 +27,9 @@ This is general information, not medical advice for your situation. If you have 
   date: "November 15, 2026",
   readTime: "1 min read",
   cluster: "safety_permission",
+  image: "/images/cards/osteoporosis-weight-lifting/hero.webp",
+  ogImage: "/images/cards/osteoporosis-weight-lifting/og.png",
+  cardCategory: "SAFETY FIRST",
   related: ["too-late-to-start", "walking-weight-lifting", "farmer-carries-every-class"],
   featured: false,
 };
