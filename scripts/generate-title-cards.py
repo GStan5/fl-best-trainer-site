@@ -123,9 +123,12 @@ def render(post, width, height):
     masthead = ImageFont.truetype(BOLD, int(46 * s))
     d.text((margin, y), "THE DAILY REP", font=masthead, fill=WHITE)
     y += int(58 * s)
-    sub = ImageFont.truetype(REGULAR, int(30 * s))
+    # Legibility fix (Gavin approved 2026-12-10): at blog-grid display
+    # size the old regular-weight slate sub-line rendered ~10px tall and
+    # smeared. Bold, larger, near-white so it stays readable at 390px.
+    sub = ImageFont.truetype(BOLD, int(40 * s))
     d.text((margin, y), "FL Best Trainer  ·  Strength training after 50",
-           font=sub, fill=SLATE)
+           font=sub, fill=WHITE)
 
     # Category chip
     chip_text = CARD_CATEGORIES[post["cluster"]]
@@ -157,9 +160,9 @@ def render(post, width, height):
     line_y = height - int(96 * s)
     d.line([margin, line_y, width - margin, line_y], fill=(58, 74, 99),
            width=max(2, int(2 * s)))
-    foot = ImageFont.truetype(BOLD, int(28 * s))
+    foot = ImageFont.truetype(BOLD, int(36 * s))
     d.text((margin, line_y + int(22 * s)), "flbesttrainer.com",
-           font=foot, fill=SLATE)
+           font=foot, fill=WHITE)
     return img
 
 
