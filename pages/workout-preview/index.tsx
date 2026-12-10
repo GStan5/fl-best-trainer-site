@@ -344,10 +344,19 @@ export default function WorkoutPreviewPage() {
   const [setsByKey, setSetsByKey] = useState<Record<string, SessionSetState[]>>({});
   const [swapsByKey, setSwapsByKey] = useState<Record<string, string>>({});
   const [extraPain, setExtraPain] = useState<PainEvent[]>([]);
+  // The render basis for pain (§15.3 step 2): a sharp/boundary event recorded
+  // mid-session suppresses its exercise "from the NEXT render onward" — the
+  // session in progress keeps the render it started with, so the §6.5 stop
+  // leaves the member looking at their own logged sets, not a re-rendered day.
+  // Events fold into the render basis when the member moves to another day.
+  const [painSnapshot, setPainSnapshot] = useState<PainEvent[]>(() => MEMBERS[0].pain_events);
 
   const effectiveMember = useMemo<MemberState>(
-    () => ({ ...member, pain_events: [...member.pain_events, ...extraPain] }),
-    [member, extraPain]);
+    () => ({ ...member, pain_events: [...painSnapshot, ...extraPain] }),
+    [member, painSnapshot, extraPain]);
+  const renderMember = useMemo<MemberState>(
+    () => ({ ...member, pain_events: painSnapshot }),
+    [member, painSnapshot]);
 
   const pickMember = (id: string) => {
     const m = MEMBERS.find((x) => x.id === id)!;
@@ -355,17 +364,21 @@ export default function WorkoutPreviewPage() {
     setMember(JSON.parse(JSON.stringify(m)));
     setBoundaryStop(false); setReport(null); setPendingUnlock(null);
     setSetsByKey({}); setSwapsByKey({}); setExtraPain([]);
+    setPainSnapshot(m.pain_events);
   };
   const pickDay = (d: typeof day) => {
+    // Moving to another day is the next render: today's pain events now count.
+    setPainSnapshot((prev) => [...prev, ...extraPain]);
+    setExtraPain([]);
     setDay(d); setReport(null); setBoundaryStop(false); setPendingUnlock(null);
     // setsByKey is keyed per day — the other days' logging stays exactly as left.
   };
 
   const template = day === "grip" ? GRIP_TEMPLATE : day === "balance" ? BALANCE_TEMPLATE : FLAGSHIP_TEMPLATE;
   const dayKey = day === "grip" || day === "balance" ? ("session" as const) : day;
-  const render = useMemo(() => renderDay(effectiveMember, template, dayKey, TODAY), [effectiveMember, template, dayKey]);
+  const render = useMemo(() => renderDay(renderMember, template, dayKey, TODAY), [renderMember, template, dayKey]);
   const premium = premiumLayersVisible(effectiveMember);
-  const restPref = programRestPreference(effectiveMember, template.id);
+  const restPref = programRestPreference(renderMember, template.id);
   const gripSpecs = CATALOG["grip"].flagship_unlock?.exercises ?? [];
   const holdsGrip = effectiveMember.entitlements.some((e) => e.plan_ref === "grip-v1" && e.status === "active");
   const isFlagshipDay = day === "push" || day === "pull" || day === "legs";
