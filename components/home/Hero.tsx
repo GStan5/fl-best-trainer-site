@@ -4,7 +4,6 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   FaCheckCircle,
-  FaPlay,
   FaArrowRight,
   FaShieldAlt,
   FaStar,
@@ -206,9 +205,12 @@ export default function Hero({ nameBackgroundOpacity }: HeroProps) {
               </div>
             </motion.div>
 
-            {/* CTA buttons — priority order (preview change, 2026-12-10):
-                in-home classes stay primary (the live business); the new
-                online path is second; the rest follow. */}
+            {/* CTA buttons — TWO only (preview change, 2026-12-10, per the
+                Alex/Stan hero review): Book Classes Now (in-home, the live
+                business) as filled primary, Start Training Online as strong
+                secondary. Explore packages / Meet Gavin / Fitness Blog were
+                removed from the hero — they stay reachable via the pricing
+                section, nav, and footer. */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: isMounted ? 1 : 0, y: isMounted ? 0 : 20 }}
@@ -228,27 +230,6 @@ export default function Hero({ nameBackgroundOpacity }: HeroProps) {
               >
                 Start Training Online
                 <FaArrowRight className="ml-2 group-hover:translate-x-1 transition-transform" />
-              </Link>
-              <Link
-                href="#pricing"
-                className="group bg-white/10 hover:bg-white/20 px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg text-white text-sm sm:text-base font-medium border border-royal/30 transition-colors flex items-center justify-center sm:justify-start"
-              >
-                Explore packages
-                <FaArrowRight className="ml-2 opacity-70 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
-              </Link>
-              <Link
-                href="/about"
-                className="bg-white/10 hover:bg-white/20 px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg text-white text-sm sm:text-base font-medium border border-white/20 transition-colors flex items-center justify-center sm:justify-start"
-              >
-                <FaPlay className="mr-2 text-royal-light" />
-                Meet Gavin Stanifer
-              </Link>
-              <Link
-                href="/blog"
-                className="bg-white/10 hover:bg-white/20 px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg text-white text-sm sm:text-base font-medium border border-white/20 transition-colors flex items-center justify-center sm:justify-start"
-              >
-                <FaCheckCircle className="mr-2 text-royal-light" />
-                Fitness Blog
               </Link>
             </motion.div>
           </div>
