@@ -17,22 +17,11 @@ interface HeroProps {
 export default function Hero({ nameBackgroundOpacity }: HeroProps) {
   // Track if component is mounted for animations
   const [isMounted, setIsMounted] = useState(false);
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
     setIsMounted(true);
-
-    const handleMouseMove = (e: MouseEvent) => {
-      setMousePosition({
-        x: e.clientX / window.innerWidth - 0.5,
-        y: e.clientY / window.innerHeight - 0.5,
-      });
-    };
-
-    window.addEventListener("mousemove", handleMouseMove);
     return () => {
       setIsMounted(false);
-      window.removeEventListener("mousemove", handleMouseMove);
     };
   }, []);
 
@@ -291,14 +280,14 @@ export default function Hero({ nameBackgroundOpacity }: HeroProps) {
                 style={{
                   objectFit: "cover",
                   objectPosition: "center",
-                  // Scale the image slightly larger to prevent edges from showing
-                  transform: `scale(1.05) translate(${
-                    mousePosition.x * -8
-                  }px, ${mousePosition.y * -8}px)`,
-                  transition: "transform 0.2s ease-out",
+                  // Scale the image slightly larger to prevent edges from showing.
+                  // Static on purpose (preview change, 2026-12-10): the
+                  // mouse-drift parallax and hover zoom were removed so the
+                  // photo sits still.
+                  transform: "scale(1.05)",
                 }}
                 priority
-                className="group-hover:scale-105 transition-transform duration-700 physique-enhance"
+                className="physique-enhance"
               />
 
               {/* Subtle inner shadow/glow */}
