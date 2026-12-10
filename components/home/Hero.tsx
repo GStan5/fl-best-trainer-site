@@ -217,7 +217,9 @@ export default function Hero({ nameBackgroundOpacity }: HeroProps) {
               </div>
             </motion.div>
 
-            {/* CTA buttons - with added Classes button */}
+            {/* CTA buttons — priority order (preview change, 2026-12-10):
+                in-home classes stay primary (the live business); the new
+                online path is second; the rest follow. */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: isMounted ? 1 : 0, y: isMounted ? 0 : 20 }}
@@ -229,6 +231,13 @@ export default function Hero({ nameBackgroundOpacity }: HeroProps) {
                 className="group bg-gradient-to-r from-royal to-royal-light px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg text-white text-sm sm:text-base font-medium hover:shadow-lg transition-all shadow-lg shadow-royal/20 flex items-center justify-center sm:justify-start"
               >
                 Book Classes Now
+                <FaArrowRight className="ml-2 group-hover:translate-x-1 transition-transform" />
+              </Link>
+              <Link
+                href="/flagship"
+                className="group bg-white hover:bg-white/90 px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg text-stone-900 text-sm sm:text-base font-semibold transition-all shadow-lg flex items-center justify-center sm:justify-start"
+              >
+                Start Training Online
                 <FaArrowRight className="ml-2 group-hover:translate-x-1 transition-transform" />
               </Link>
               <Link
