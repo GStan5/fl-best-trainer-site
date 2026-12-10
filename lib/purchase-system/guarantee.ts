@@ -1,0 +1,176 @@
+// Phase 2 — the Flagship cash-guarantee machinery (ADOPTED 2026-12-10,
+// guarantee review §8). Flagship only, first retest only: baseline + the
+// first block fully completed + the Day-42 retest submitted + NOTHING
+// improved → a full CASH refund of the amount actually paid for the version
+// held, one tap, within 30 days of the retest RESULT.
+//
+// Completion and verdict are NOT reimplemented here: session classification
+// comes from the workout engine (classifySession / sessionSatisfied) and
+// the improvement verdict from the engine's retestVerdict — the same
+// functions the workout page uses, so the claim can never disagree with
+// the training record it reads.
+
+import { PURCHASE_CONFIG as C } from "./config";
+import { getPerson, iso, ms } from "./spine";
+import type { GuaranteeClaim, GuaranteeStatus, Person, Registry } from "./types";
+import {
+  classifySession, retestVerdict, sessionSatisfied,
+} from "../workout-skeleton/engine";
+import type { TestVariable } from "../workout-skeleton/types";
+
+// What the training record shows, in the engine's own raw inputs: per-set
+// counts per session (the page logs sets; the engine classifies), and the
+// baseline/retest numbers with their variable definitions.
+export interface SessionEvidence {
+  prescribedSets: number;
+  loggedSets: number;
+  boundaryStop: boolean; // stopped early on the safety boundary (sharp pain)
+}
+
+export interface TrainingEvidence {
+  baselineRecorded: boolean;
+  blockSessions: SessionEvidence[]; // the first 4-week block, in order
+  retest: {
+    submittedAt: string; // ISO — the claim clock runs from the RESULT
+    variables: Pick<TestVariable, "direction" | "floor">[];
+    baseline: number[];
+    retest: number[];
+  } | null;
+}
+
+export interface GuaranteeBook {
+  claims: Record<string, GuaranteeClaim>; // by purchase_id
+}
+
+export const createGuaranteeBook = (): GuaranteeBook => ({ claims: {} });
+
+/** Sessions in the block that count, by the engine's own rule (§6.4):
+ *  complete, or boundary-stopped after logging something. */
+export function satisfiedSessions(ev: TrainingEvidence): number {
+  return ev.blockSessions.filter((s) =>
+    sessionSatisfied(classifySession(s.prescribedSets, s.loggedSets, s.boundaryStop), s.boundaryStop),
+  ).length;
+}
+
+export function hoopMet(ev: TrainingEvidence): boolean {
+  return ev.baselineRecorded && satisfiedSessions(ev) >= C.guarantee_block_sessions;
+}
+
+function findPurchase(person: Person, purchaseId: string) {
+  const buy = person.purchases.find((x) => x.purchase_id === purchaseId);
+  if (!buy) throw new Error(`unknown purchase ${purchaseId}`);
+  return buy;
+}
+
+/** Derive the claim state for one purchase from its record + evidence. */
+export function evaluateGuarantee(
+  book: GuaranteeBook, person: Person, purchaseId: string, ev: TrainingEvidence, now: number,
+): GuaranteeClaim {
+  const buy = findPurchase(person, purchaseId);
+  const existing = book.claims[purchaseId];
+  if (existing && (existing.status === "claimed" || existing.status === "settled")) return existing;
+
+  let status: GuaranteeStatus;
+  let opens: string | null = null;
+  let closes: string | null = null;
+
+  if (buy.refunded_at !== null || buy.ownership_ended_at !== null) {
+    status = "no_purchase";
+  } else if (!hoopMet(ev)) {
+    status = "in_block";
+  } else if (!ev.retest) {
+    status = "awaiting_retest";
+  } else {
+    const verdict = retestVerdict(
+      ev.retest.variables.map((v) => ({ direction: v.direction, floor: v.floor })),
+      ev.retest.baseline, ev.retest.retest,
+    );
+    if (!verdict.guaranteePays) {
+      status = "progress_made"; // any one variable improving = progress = no claim
+    } else {
+      opens = ev.retest.submittedAt;
+      closes = iso(ms(ev.retest.submittedAt) + C.guarantee_claim_days * 24 * 3600_000);
+      status = now <= ms(closes) ? "eligible" : "claim_window_lapsed";
+    }
+  }
+
+  const claim: GuaranteeClaim = existing ?? {
+    claim_id: `claim-${purchaseId}`,
+    purchase_id: purchaseId,
+    status,
+    refund_amount: null,
+    claim_opens_at: null,
+    claim_closes_at: null,
+    claimed_at: null,
+    settled_at: null,
+    effects: [],
+  };
+  claim.status = status;
+  claim.claim_opens_at = opens;
+  claim.claim_closes_at = closes;
+  book.claims[purchaseId] = claim;
+  return claim;
+}
+
+/**
+ * The one tap. Only from `eligible`. Settles immediately in the preview
+ * (the payout rail is a launch seam): full cash refund of the amount paid
+ * for the version held — never more than paid, the $147 block credit never
+ * double-counted because the basis is the purchase record itself.
+ * Claiming RETURNS the purchase: Flagship ownership and unredeemed bundled
+ * grants end; an already-redeemed free side plan is revoked with the
+ * purchase and the claim stays payable; the member's logs and numbers stay
+ * theirs; membership is untouched (no membership state is modified here).
+ */
+export function claimGuarantee(
+  r: Registry, book: GuaranteeBook, personId: string, purchaseId: string,
+  ev: TrainingEvidence, now: number,
+): GuaranteeClaim {
+  const person = getPerson(r, personId);
+  const claim = evaluateGuarantee(book, person, purchaseId, ev, now);
+  if (claim.status !== "eligible") {
+    throw new Error(`guarantee claim is not available from state "${claim.status}"`);
+  }
+  const buy = findPurchase(person, purchaseId);
+  const effects: string[] = [];
+
+  buy.ownership_ended_at = iso(now);
+  effects.push("Flagship ownership ended — the purchase is returned.");
+
+  // Bundled grants ride on the purchase (grants whose source is THIS
+  // purchase: the package's free-side-plan choice). Unredeemed ones end;
+  // a redeemed one is revoked with the purchase; the claim stays payable.
+  for (const g of person.referral.grants) {
+    if (g.source_purchase_id !== purchaseId) continue;
+    if (g.status === "granted") {
+      g.status = "revoked";
+      effects.push(`Unredeemed bundled side plan (${g.plan_id ?? "banked"}) ended with the purchase.`);
+    } else if (g.status === "redeemed") {
+      g.status = "revoked";
+      if (g.plan_id && person.referral.owned_plan_ids.includes(g.plan_id)) {
+        person.referral.owned_plan_ids = person.referral.owned_plan_ids.filter((x) => x !== g.plan_id);
+      }
+      effects.push(`The free side plan from this purchase (${g.plan_id ?? ""}) is revoked with the purchase; the claim stays payable.`);
+    }
+  }
+  effects.push("Your logs and numbers stay yours.");
+  effects.push("Membership, if any, is untouched.");
+
+  claim.status = "settled";
+  claim.refund_amount = buy.price_paid;
+  claim.claimed_at = iso(now);
+  claim.settled_at = iso(now);
+  claim.effects = effects;
+  return claim;
+}
+
+/** Monthly-review split (plan Phase 2): claims and dollars, by state. */
+export function guaranteeReview(book: GuaranteeBook): { byStatus: Record<string, number>; dollarsRefunded: number } {
+  const byStatus: Record<string, number> = {};
+  let dollars = 0;
+  for (const c of Object.values(book.claims)) {
+    byStatus[c.status] = (byStatus[c.status] ?? 0) + 1;
+    if (c.status === "settled" && c.refund_amount) dollars += c.refund_amount;
+  }
+  return { byStatus, dollarsRefunded: dollars };
+}
