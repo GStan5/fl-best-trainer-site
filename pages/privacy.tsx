@@ -132,7 +132,7 @@ export default function PrivacyPolicy() {
             <ul>
               <li>
                 <strong>Cookie banner.</strong> When you first visit, you can
-                choose "Decline tracking." If you decline, we do not run
+                choose "Decline." If you decline, we do not run
                 Google Analytics, the Meta Pixel, Microsoft Clarity, the
                 TikTok Pixel, or the Pinterest Tag for your visits, and your
                 choice is remembered for a year. You

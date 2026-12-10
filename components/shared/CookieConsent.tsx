@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/router";
 
 const GA_MEASUREMENT_ID = "G-G1B5Z6XR42";
 
@@ -39,6 +40,11 @@ function applyOptOuts() {
 
 export default function CookieConsent() {
   const [visible, setVisible] = useState(false);
+  const router = useRouter();
+  // The banner never pops up over the Privacy Policy itself: a visitor
+  // reading the policy does not need the notice on top of it. Consent
+  // gating for the tracking tools applies on every page regardless.
+  const suppressBanner = router.pathname === "/privacy";
 
   useEffect(() => {
     const choice = readConsentCookie();
@@ -46,10 +52,10 @@ export default function CookieConsent() {
       // Re-apply opt-outs on every visit for visitors who declined.
       applyOptOuts();
     }
-    if (!choice) {
+    if (!choice && !suppressBanner) {
       setVisible(true);
     }
-  }, []);
+  }, [suppressBanner]);
 
   const choose = (value: "granted" | "denied") => {
     const oneYear = 60 * 60 * 24 * 365;
@@ -69,14 +75,13 @@ export default function CookieConsent() {
       aria-live="polite"
       aria-label="Cookie notice"
     >
-      <p className="text-white font-semibold mb-2">We use cookies</p>
       <p className="text-white/70 text-sm mb-4">
-        We use cookies and similar tools to understand how visitors use this
-        site and to measure our advertising. Read our{" "}
+        We use cookies to improve your experience and see how visitors use
+        our site. See our{" "}
         <Link href="/privacy" className="text-royal-light underline">
           Privacy Policy
         </Link>{" "}
-        for what each tool collects and your choices.
+        for details.
       </p>
       <div className="flex gap-3">
         <button
@@ -89,7 +94,7 @@ export default function CookieConsent() {
           onClick={() => choose("denied")}
           className="border border-white/25 hover:border-white/50 text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors"
         >
-          Decline tracking
+          Decline
         </button>
       </div>
     </div>
