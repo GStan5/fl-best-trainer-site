@@ -16,15 +16,26 @@ public/images/cards/<post-id>/:
     og.png       1200x630  OG / share image
     og.jpg       1200x630  JPEG fallback for platforms that reject WebP/PNG
     og.webp      1200x630
-    hero.webp    1600x900  in-post hero (16:9 layout, master 2400x1350),
-                 saved LOSSLESS so the site image optimizer re-encodes
-                 from clean pixels instead of double-compressing
+    hero.webp    2400x1350 in-post hero (16:9 layout) — the full master
+                 itself, saved LOSSLESS, so no display surface (post page
+                 or lightbox, incl. retina) ever has to upscale it
     card.webp    800x450   blog index card
 
-Text is rendered at master resolution and only ever downscaled — never
-upscaled — so cards cannot look pixelated. Title is capped at 3 lines
-with a font floor: if a title cannot fit at the floor size the script
-fails loudly (shorten the title at draft stage, do not squeeze it here).
+RENDERING PIPELINE (fixed 2026-12-10 after Gavin's title-quality
+report): text is rasterized ONCE at 4x master resolution
+(SUPERSAMPLE below) and downscaled a single step with LANCZOS to the
+master size; every output is then derived by downscaling only — never
+upscaled anywhere in the chain. Why oversample: Pillow/FreeType
+drawing text directly at master size produces stepped, hard-edged
+glyph coverage (~1px antialiasing ramps, measured on the 2400 master;
+the same defect appears with Liberation Sans and DejaVu Sans, so it
+is the rasterizer, not the font). Those steps are baked into the
+master and survive every downscale — invisible on small grid cards,
+plainly visible on the near-native-size post hero. At 4x, each master
+pixel averages 16 coverage samples and the edges get true multi-level
+ramps. Title is capped at 3 lines with a font floor: if a title
+cannot fit at the floor size the script fails loudly (shorten the
+title at draft stage, do not squeeze it here).
 """
 import re
 import sys
@@ -56,6 +67,7 @@ CHIP_FILL = (22, 40, 63)
 WHITE = (245, 247, 250)
 SLATE = (147, 165, 196)     # masthead sub + footer
 TITLE_FLOOR = 100           # px at 2400-wide master; never render smaller
+SUPERSAMPLE = 4             # rasterize at 4x master, downscale once (above)
 
 
 def load_posts():
@@ -91,9 +103,9 @@ def wrap_title(draw, title, font, max_width):
     return lines
 
 
-def fit_title(draw, title, max_width, start_size, max_height):
+def fit_title(draw, title, max_width, start_size, max_height, floor):
     size = start_size
-    while size >= TITLE_FLOOR:
+    while size >= floor:
         font = ImageFont.truetype(BOLD, size)
         lines = wrap_title(draw, title, font, max_width)
         if (
@@ -142,11 +154,14 @@ def render(post, width, height):
     d.text((margin + chip_pad_x, y + int(13 * s)), chip_text,
            font=chip_font, fill=WHITE)
 
-    # Title — 3 lines max, font floor enforced
+    # Title — 3 lines max, font floor enforced. The floor is defined in
+    # 2400-master px, so scale it to whatever width we are rendering at
+    # (render_master rasterizes at SUPERSAMPLE x master width).
     title_top = y + chip_h + int(40 * s)
     footer_h = int(100 * s)
     title_font, lines = fit_title(d, post["title"], width - 2 * margin,
-                                  int(104 * s), height - footer_h - title_top)
+                                  int(104 * s), height - footer_h - title_top,
+                                  TITLE_FLOOR * width // 2400)
     if title_font is None:
         sys.exit(f"FAIL: title for {post['id']} does not fit 3 lines at the "
                  f"font floor — shorten the title at draft stage.")
@@ -166,6 +181,17 @@ def render(post, width, height):
     return img
 
 
+def render_master(post, width, height):
+    """Rasterize once at SUPERSAMPLE x master size, downscale once.
+
+    Direct-at-size Pillow/FreeType text has stepped glyph edges (see
+    module docstring); oversampling is what gives the master smooth
+    antialiased letterforms. Nothing in the pipeline ever upscales.
+    """
+    big = render(post, width * SUPERSAMPLE, height * SUPERSAMPLE)
+    return big.resize((width, height), Image.LANCZOS)
+
+
 def save(img, path, **kw):
     path.parent.mkdir(parents=True, exist_ok=True)
     img.save(path, **kw)
@@ -175,18 +201,20 @@ def main():
     posts = load_posts()
     for post in posts:
         out = OUT_ROOT / post["id"]
-        og_master = render(post, 2400, 1260)
+        og_master = render_master(post, 2400, 1260)
         save(og_master, out / "master.png")
         og = og_master.resize((1200, 630), Image.LANCZOS)
         save(og, out / "og.png")
         save(og, out / "og.jpg", quality=90)
         save(og, out / "og.webp", quality=90)
-        hero_master = render(post, 2400, 1350)
-        # Lossless source (2026-12-10 sharpness fix): the Next.js image
-        # optimizer re-encodes from this file, so it must start from clean
-        # pixels — a q90 WebP source double-compresses and softens text.
-        save(hero_master.resize((1600, 900), Image.LANCZOS),
-             out / "hero.webp", lossless=True)
+        hero_master = render_master(post, 2400, 1350)
+        # Hero ships at full master size, lossless (2026-12-10 title
+        # fix): the old 1600x900 generation both added a resize step
+        # and forced browsers to upscale it in the post-page lightbox
+        # on retina displays. The Next.js optimizer re-encodes from
+        # this file, so it must start from clean pixels — a lossy WebP
+        # source double-compresses and softens text.
+        save(hero_master, out / "hero.webp", lossless=True)
         save(hero_master.resize((800, 450), Image.LANCZOS),
              out / "card.webp", quality=100)
         print(f"card: {post['id']}")
