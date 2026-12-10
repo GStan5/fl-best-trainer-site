@@ -35,6 +35,7 @@ export default function BlogImage({
         src={post.image}
         alt={post.title || "Blog post image"}
         fill
+        quality={95}
         sizes={sizes}
         priority={priority}
         className="object-cover"

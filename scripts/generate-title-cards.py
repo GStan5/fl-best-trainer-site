@@ -16,7 +16,9 @@ public/images/cards/<post-id>/:
     og.png       1200x630  OG / share image
     og.jpg       1200x630  JPEG fallback for platforms that reject WebP/PNG
     og.webp      1200x630
-    hero.webp    1600x900  in-post hero (16:9 layout, master 2400x1350)
+    hero.webp    1600x900  in-post hero (16:9 layout, master 2400x1350),
+                 saved LOSSLESS so the site image optimizer re-encodes
+                 from clean pixels instead of double-compressing
     card.webp    800x450   blog index card
 
 Text is rendered at master resolution and only ever downscaled — never
@@ -177,10 +179,13 @@ def main():
         save(og, out / "og.jpg", quality=90)
         save(og, out / "og.webp", quality=90)
         hero_master = render(post, 2400, 1350)
+        # Lossless source (2026-12-10 sharpness fix): the Next.js image
+        # optimizer re-encodes from this file, so it must start from clean
+        # pixels — a q90 WebP source double-compresses and softens text.
         save(hero_master.resize((1600, 900), Image.LANCZOS),
-             out / "hero.webp", quality=90)
+             out / "hero.webp", lossless=True)
         save(hero_master.resize((800, 450), Image.LANCZOS),
-             out / "card.webp", quality=90)
+             out / "card.webp", quality=100)
         print(f"card: {post['id']}")
     print(f"Generated title cards for {len(posts)} posts.")
 
