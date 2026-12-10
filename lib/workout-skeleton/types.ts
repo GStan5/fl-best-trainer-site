@@ -1,0 +1,225 @@
+// Workout Plan Skeleton — types (design: workout-plan-skeleton-design-DRAFT.md §3, §15.1)
+// Preview build only. No database: member state is in-memory mock data behind
+// the same shapes the design's tables define (a seam — see mock.ts).
+
+export type WeightMode = "weighted" | "bodyweight" | "timed" | "distance";
+export type SelectionClass = "anchor" | "main" | "accessory" | "unlock_only" | "test";
+export type DayKey = "push" | "pull" | "legs" | "session";
+export type Tier = "free" | "core" | "top" | "founding";
+export type EntitlementSource = "purchase" | "trial" | "membership" | "free_side_plan_g77" | "guide";
+export type EntitlementStatus = "active" | "lapsed" | "expired" | "refunded" | "revoked";
+export type SupportLevel = "none" | "within_reach" | "hands_on";
+export type ScreeningStatus = "not_started" | "passed" | "clearance_required" | "cleared";
+
+export interface DoseRange {
+  sets: number;
+  reps_min?: number; reps_max?: number;
+  seconds_min?: number; seconds_max?: number;
+  steps_min?: number; steps_max?: number;
+}
+
+export interface InClassContent {
+  explanation?: string;
+  cues?: string;
+  tips?: string;
+  focuses?: string;
+}
+
+export interface Exercise {
+  id: string;
+  name: string | null; // null only while status is below "built" in real data
+  simple_explanation: string;
+  weight_mode: WeightMode;
+  status: "designed" | "built" | "preview-proven" | "operating" | "proven";
+  priority: number; // 1–10, authored (DECIDED scale, §15.2)
+  selection_class: SelectionClass;
+  rotation_group: string | null;
+  day_fit: DayKey[] | "full_body"[];
+  session_position: "opener" | "main" | "accessory" | "finisher";
+  primary_muscle_group: string;
+  secondary_muscle_groups: string[]; // data only — never displayed (§15.1, DECIDED)
+  movement_pattern: string;
+  equipment_required: string[];
+  no_equipment_fallback_id: string | null;
+  level_min: number;
+  level_max: number;
+  easier_variant_id: string | null;
+  harder_variant_id: string | null;
+  unilateral: boolean;
+  support_required: SupportLevel;
+  joint_stress: Record<string, "low" | "moderate" | "high">;
+  contraindication_tags: string[];
+  problems_helped: string[];
+  dose_default: DoseRange;
+  rest_default_seconds: number;
+  rest_safe_range_seconds: [number, number];
+  seconds_per_unit_estimate: number; // unused for timed mode (§3.4)
+  fatigue_cost: "low" | "moderate" | "high";
+  tags: string[];
+  boundary_wording: string | null;
+  in_class: InClassContent | null; // premium layer 3 — null = renders nothing (fail closed)
+  demo_media_ref: string | null; // Gavin material seam — never invented
+  safe_variant_id: string | null;
+  unlock_source_plan_id: string | null;
+}
+
+export interface TemplateEntry {
+  ref: string; // stable entry ref (the design's template_entry_ref)
+  entry_kind: "fixed" | "slot";
+  exercise_id: string | null; // required when fixed
+  rotation_group: string | null; // slot only
+  movement_pattern: string | null; // slot only
+  dose: DoseRange; // for a slot, the dose the filled exercise inherits (§3.1)
+  rest_seconds: number;
+}
+
+export interface TestVariable {
+  name: string;
+  unit: string;
+  direction: "higher_better" | "lower_better" | "guarded_lower";
+  cap: number | null;
+  floor: number | null; // required when direction = guarded_lower
+  attempts: string;
+  rounding: string;
+}
+
+export interface Template {
+  id: string;
+  kind: "flagship" | "starter" | "guide" | "side_plan" | "membership_block";
+  catalog_ref: string | null;
+  version: number;
+  block_weeks: number;
+  days: { day_key: DayKey; entries: TemplateEntry[] }[];
+  test_definition: { variables: TestVariable[]; baseline_timing: string; retest_timing: string } | null;
+}
+
+export interface UnlockExerciseSpec {
+  exercise_id: string;
+  flagship_addable: boolean; // per-exercise, set by Gavin individually (DECIDED §5.2) — never automatic
+  target_days: DayKey[];
+  mode: "replace" | "set_adjust";
+  swap_fit: { rotation_group: string; movement_pattern: string } | null; // replace mode
+  target_exercise_tags: string[]; // set_adjust mode
+  split_variant_sets: number; // set_adjust mode
+  split_position: "last" | "first"; // closed enum (§5.2)
+  variant_dose_per_set: { reps?: number; seconds?: number; steps?: number } | null; // set_adjust mode
+  dose_ref: DoseRange; // replace mode: full dose must fit the seat (§5.3)
+}
+
+export interface CatalogRow {
+  id: string;
+  name: string;
+  premium_class: boolean; // Gavin's per-plan call (§5.2)
+  flagship_unlock: { exercises: UnlockExerciseSpec[] } | null;
+  schedules: string[]; // canonical hyphenated spellings (§3.2)
+  frequency_days_per_week: [number, number]; // DECIDED: side plans 1–2 (§13 item 12)
+  session_minutes: [number, number]; // DECIDED: 5–15
+  boundary_wording: string;
+}
+
+export interface Entitlement {
+  plan_ref: string; // always a Template id (§3.2)
+  source: EntitlementSource;
+  owned_forever: boolean;
+  status: EntitlementStatus;
+  price_paid: number | null;
+}
+
+export interface Subscription {
+  tier: Tier;
+  status: "active" | "lapsed" | "cancelled";
+}
+
+export interface MemberProfile {
+  level: number;
+  reported_problems: string[];
+  flagged_joints: string[];
+  support_level: SupportLevel;
+  equipment: string[];
+  timezone: string;
+}
+
+export interface Screening {
+  status: ScreeningStatus;
+  flags: string[];
+  cleared_flags: string[];
+}
+
+export interface SetLog {
+  exercise_id: string;
+  template_entry_ref: string;
+  weight: number | null; // null = blank = 0 / bodyweight (§6.2)
+  reps?: number;
+  seconds?: number;
+  steps?: number;
+  skipped: boolean;
+  source: "template" | "unlock";
+}
+
+export interface SessionLog {
+  date: string; // ISO date in the member's timezone
+  day_key: DayKey;
+  completion_state: "complete" | "partial" | "abandoned";
+  boundary_stop: boolean;
+  trial: boolean;
+  sets: SetLog[];
+}
+
+export interface UnlockChoice {
+  side_plan_id: string; // the side plan's Template id (§3.2)
+  exercise_id: string;
+  target_day: DayKey;
+  enabled: boolean;
+  mode: "replace" | "set_adjust";
+  // Stored enable-time resolution (§3.2/§5.3) — the render never re-picks.
+  target_entry_ref: string | null;
+  displaced_exercise_id: string | null;
+  resolution_status: "resolved_replace" | "resolved_set_adjust" | "badge_only" | "inactive";
+  inactive_reason: "no_seat_free" | "no_seat_fit" | "no_target" | "target_too_few_sets" | "rollover_unresolved" | null;
+  enabled_at: string;
+}
+
+export interface MemberState {
+  id: string;
+  label: string;
+  profile: MemberProfile;
+  screening: Screening;
+  subscription: Subscription | null;
+  entitlements: Entitlement[];
+  flagship_duration_setting: 30 | 60; // G78: exactly two values, default 60 (DECIDED)
+  rest_preference: number; // bounded multiplier (§4.3); 1.0 unless active top tier
+  unlock_choices: UnlockChoice[];
+  sessions: SessionLog[]; // history (set_logs grouped by session)
+  pain_events: { exercise_id: string; date: string; kind: "sharp/boundary" | "sore/tired" }[];
+  week_index: number; // which block week the preview renders (rotation is week-boundary, §15.4)
+  // Rotation state — in production this is DERIVED from render_logs + set_logs
+  // (§3.4/§15.4), never hand-kept; the mock carries the derived values directly.
+  slot_state: Record<string, { occupant_id: string; seated_week: number }>;
+  rotated_out: Record<string, number>; // exercise_id -> week it rotated out (cooldown source)
+}
+
+export interface RenderedEntry {
+  entry_ref: string;
+  exercise: Exercise;
+  dose: DoseRange;
+  rest_seconds: number; // rendered rest (§4.3 computation)
+  entry_seconds: number; // §3.4 time model
+  reason: string; // one sentence (§15.3 step 8)
+  source: "template" | "unlock";
+  source_plan_name: string | null; // badge for unlock rows
+  effective_score: number;
+  variant_sets: { position: "last" | "first"; count: number; dose_per_set: { reps?: number; seconds?: number; steps?: number } } | null; // set_adjust
+  displaced_exercise_id: string | null;
+}
+
+export interface RenderResult {
+  day_key: DayKey;
+  entries: RenderedEntry[];
+  omissions: { entry_ref: string; exercise_name: string; reason: string }[];
+  total_seconds: number;
+  total_seconds_without_unlocks: number; // §5.3 before/after display
+  blocked: string | null; // fail-closed spine block (§15.3 step 2) — plain reason, with remedy path
+  new_this_week: { exercise_name: string; reason: string }[];
+  daily_inactive: { exercise_id: string; reason: string }[];
+  screening_blocked: boolean;
+}
