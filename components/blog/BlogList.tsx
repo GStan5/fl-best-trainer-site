@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import BlogImage from "./BlogImage"; // Import BlogImage component
+import BlogTitleCard from "./BlogTitleCard"; // Title card as real HTML text
 import { FaSearch } from "react-icons/fa";
 
 export default function BlogList({ filteredPosts, handlePostSelect }) {
@@ -44,14 +44,10 @@ export default function BlogList({ filteredPosts, handlePostSelect }) {
               handlePostSelect(post);
             }}
           >
-            {/* Replace standard img with BlogImage component for fallback icons */}
-            <div className="relative h-48">
-              {/* Title cards are 16:9 — show the whole card, no crop */}
-              <BlogImage post={post} height="auto" className="aspect-video" />
-              {/* No overlay badges on the thumbnail: the title card image
-                  itself carries the Daily Rep masthead, category chip and
-                  title, and overlays covered the card's title text. */}
-            </div>
+            {/* Title card as live HTML text (16:9, whole card, no crop).
+                No overlay badges: the card itself carries the Daily Rep
+                masthead, category chip and title. */}
+            <BlogTitleCard post={post} />
 
             <div className="p-5">
               <h3 className="text-lg font-bold text-white group-hover:text-royal-light transition-colors mb-2">

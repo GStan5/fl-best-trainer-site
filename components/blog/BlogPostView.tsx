@@ -14,7 +14,7 @@ import ReactMarkdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
-import BlogImage from "./BlogImage"; // Import the BlogImage component
+import BlogTitleCard from "./BlogTitleCard"; // Title card as real HTML text
 import { getRelatedPosts } from "./data/blogPosts";
 import Head from "next/head";
 import { useEffect, useState } from "react";
@@ -127,18 +127,11 @@ export default function BlogPostView({
             standalone ? undefined : { maxHeight: "calc(100vh - 100px)" }
           }
         >
-          {/* Featured image */}
-          {/* Title cards are 16:9 — keep the hero at exactly 16:9 with no
-              height cap and no darkening overlay, so the generated card
-              title is never cropped or dimmed. */}
-          <div className="w-full aspect-video relative">
-            <BlogImage
-              post={selectedPost}
-              height="100%"
-              priority
-              sizes="(max-width: 768px) 100vw, 900px"
-            />
-          </div>
+          {/* Hero: the title card as live HTML text — exactly 16:9, no
+              height cap and no darkening overlay, so the card title is
+              never cropped or dimmed. (The generated card image remains
+              only as the og:image share image in <Head> above.) */}
+          <BlogTitleCard post={selectedPost} />
 
           {/* Post header with meta */}
           <div className="px-4 sm:px-6 md:px-8 lg:px-12 py-8">

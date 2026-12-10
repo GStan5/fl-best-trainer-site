@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { FaArrowRight, FaCalendar, FaClock } from "react-icons/fa";
 import { getCategoryIcon, getCategoryStyles } from "./utils/categoryIcons";
-import BlogImage from "./BlogImage";
+import BlogTitleCard from "./BlogTitleCard";
 
 export default function BlogPostTooltip({
   post,
@@ -55,10 +55,13 @@ export default function BlogPostTooltip({
           "0 10px 25px -5px rgba(0, 0, 0, 0.8), 0 10px 10px -5px rgba(0, 0, 0, 0.5)",
       }}
     >
-      {/* Use BlogImage component with fallback icon support */}
-      <div className="w-full h-32 relative">
-        <BlogImage post={post} height="128px" className="w-full" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+      {/* Title card as live HTML text, center-cropped to the strip
+          height exactly as the card image was (object-cover). The old
+          photo-darkening gradient is gone so the card text stays crisp. */}
+      <div className="w-full h-32 relative overflow-hidden">
+        <div className="absolute inset-0 flex items-center">
+          <BlogTitleCard post={post} />
+        </div>
       </div>
 
       <div className="p-4">

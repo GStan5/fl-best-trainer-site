@@ -2,7 +2,7 @@ import React from "react";
 import { motion } from "framer-motion";
 import { FaCalendarAlt, FaClock } from "react-icons/fa";
 import { getCategoryStyles } from "./utils/categoryIcons";
-import BlogImage from "./BlogImage"; // Import the BlogImage component
+import BlogTitleCard from "./BlogTitleCard"; // Title card as real HTML text
 
 export default function BlogPostCard({ post, onClick, isFeatured = false }) {
   const categoryClasses = getCategoryStyles(post.category);
@@ -20,12 +20,8 @@ export default function BlogPostCard({ post, onClick, isFeatured = false }) {
       onClick={onClick}
     >
       {/* Title cards are 16:9 — show the whole card, no crop */}
-      <BlogImage
-        post={post}
-        height="auto"
-        className="aspect-video"
-      />
-      
+      <BlogTitleCard post={post} />
+
       <div className="p-6">
         {/* Category tag */}
         <div className="mb-4">
