@@ -6,7 +6,7 @@
 import { CONFIG } from "./config";
 import { CATALOG, EXERCISE_BY_ID, TEMPLATES } from "./data";
 import type {
-  DoseRange, Exercise, MemberState, RenderedEntry, RenderResult, SetLog,
+  DoseRange, Exercise, MemberState, RenderedEntry, RenderResult, SessionSetState, SetLog,
   Template, TemplateEntry, UnlockChoice, UnlockExerciseSpec, DayKey,
 } from "./types";
 
@@ -42,8 +42,15 @@ export function premiumLayersVisible(member: MemberState): boolean {
     (member.subscription.tier === "top" || member.subscription.tier === "founding");
 }
 
-export function renderedRest(member: MemberState, exercise: Exercise, entryRest: number): number {
-  const multiplier = premiumLayersVisible(member) ? member.rest_preference : 1.0;
+/** The rendered program's own rest_preference (§3.2/§4.3): stored per program
+ *  instance, never per member — a Flagship preference and a side-plan
+ *  preference are independent because the rests they govern are. */
+export function programRestPreference(member: MemberState, templateId: string): number {
+  return member.programs[templateId]?.rest_preference ?? 1.0;
+}
+
+export function renderedRest(member: MemberState, exercise: Exercise, entryRest: number, restPreference: number): number {
+  const multiplier = premiumLayersVisible(member) ? restPreference : 1.0;
   const raw = entryRest * multiplier;
   const [min, max] = exercise.rest_safe_range_seconds;
   return Math.min(max, Math.max(min, Math.round(raw)));
@@ -209,7 +216,7 @@ export function resolveUnlock(
       .sort((a, b) => a.effective_score - b.effective_score); // lowest score first (§5.3 iteration)
     if (seats.length === 0) return { ...base, inactive_reason: "no_seat_free" };
     for (const seat of seats) {
-      const rest = renderedRest(member, unlockExercise, seat.rest_seconds);
+      const rest = renderedRest(member, unlockExercise, seat.rest_seconds, programRestPreference(member, flagship.id));
       const unlockSeconds = entryTimeSeconds(unlockExercise, spec.dose_ref, rest);
       if (doseFits(unlockSeconds, seat.entry_seconds)) {
         return { ...base, resolution_status: "resolved_replace", target_entry_ref: seat.entry_ref, displaced_exercise_id: seat.exercise.id };
@@ -248,8 +255,9 @@ export function resolveUnlock(
 function renderDayInternal(member: MemberState, template: Template, dayKey: DayKey, todayISO: string, applyUnlocks: boolean): RenderResult {
   const result: RenderResult = {
     day_key: dayKey, entries: [], omissions: [], total_seconds: 0, total_seconds_without_unlocks: 0,
-    blocked: null, new_this_week: [], daily_inactive: [], screening_blocked: false,
+    blocked: null, spine_exceeds_setting: false, new_this_week: [], daily_inactive: [], screening_blocked: false,
   };
+  const restPref = programRestPreference(member, template.id);
   // §6.5 screening gate — fail closed at the door.
   if (member.screening.status !== "passed" && member.screening.status !== "cleared") {
     result.screening_blocked = true;
@@ -272,7 +280,7 @@ function renderDayInternal(member: MemberState, template: Template, dayKey: DayK
           // Blocked spine (§15.3 step 2): safe variant, else explanation + remedy.
           if (exercise.safe_variant_id && EXERCISE_BY_ID[exercise.safe_variant_id]) {
             const v = eligibility(member, EXERCISE_BY_ID[exercise.safe_variant_id], dayKey, todayISO);
-            if (v.ok) { pushEntry(rendered, placed, member, entry, v.resolved, todayISO, "substituted variant, for your safety"); continue; }
+            if (v.ok) { pushEntry(rendered, placed, member, entry, v.resolved, todayISO, "substituted variant, for your safety", restPref); continue; }
           }
           result.blocked = `${exercise.name} can't be done safely as written (${elig.reason}). Nothing is lost: you can take program credit or reverse this purchase — your plan and your logs stay yours either way.`;
           result.entries = [];
@@ -280,12 +288,12 @@ function renderDayInternal(member: MemberState, template: Template, dayKey: DayK
         }
         // Ineligible fixed accessory: fill from its library pool, else omit with a note.
         const filled = fillFromPool(member, exercise.rotation_group, exercise.movement_pattern, dayKey, todayISO, placed);
-        if (filled) { pushEntry(rendered, placed, member, entry, filled, todayISO, "filled in from the same group"); continue; }
+        if (filled) { pushEntry(rendered, placed, member, entry, filled, todayISO, "filled in from the same group", restPref); continue; }
         result.omissions.push({ entry_ref: entry.ref, exercise_name: exercise.name ?? exercise.id, reason: elig.reason });
         continue;
       }
       pushEntry(rendered, placed, member, entry, elig.resolved, todayISO,
-        elig.resolved.id !== exercise.id ? "no-equipment version" : "in your program");
+        elig.resolved.id !== exercise.id ? "no-equipment version" : "in your program", restPref);
     } else {
       // Slot — §15.4 rotation (Flagship only; side plans never rotate, DECIDED §13.18).
       const occupant = slotOccupant(member, template, entry, dayKey, todayISO, placed, result);
@@ -293,7 +301,7 @@ function renderDayInternal(member: MemberState, template: Template, dayKey: DayK
         result.omissions.push({ entry_ref: entry.ref, exercise_name: entry.rotation_group ?? "exercise", reason: "nothing in this group fits you today" });
         continue;
       }
-      pushEntry(rendered, placed, member, entry, occupant.exercise, todayISO, occupant.reason);
+      pushEntry(rendered, placed, member, entry, occupant.exercise, todayISO, occupant.reason, restPref);
       if (occupant.rotated) result.new_this_week.push({ exercise_name: occupant.exercise.name ?? occupant.exercise.id, reason: occupant.reason });
     }
   }
@@ -302,18 +310,38 @@ function renderDayInternal(member: MemberState, template: Template, dayKey: DayK
   if (applyUnlocks && isFlagship) applyUnlockSwaps(member, rendered, todayISO, result, dayKey);
 
   // Step 7 — duration trim (G78): whole accessories only, lowest score first;
-  // the main lift and the anchors are never removed (§4.4).
+  // the main lift and the anchors are never removed (§4.4). The trim then
+  // RECONCILES what the page announced: a trimmed exercise is never still
+  // announced as new this week, a trimmed swap is never still claimed as in,
+  // and every trimmed entry gets its §15.3 step-8 omission note.
   if (isFlagship) {
     const target = member.flagship_duration_setting * 60;
     let total = rendered.reduce((s, e) => s + e.entry_seconds, 0);
     const trimmable = rendered
       .filter((e) => e.exercise.selection_class === "accessory" || e.source === "unlock")
       .sort((a, b) => a.effective_score - b.effective_score);
+    const trimmed: RenderedEntry[] = [];
     for (const candidate of trimmable) {
       if (total <= target) break;
       const idx = rendered.indexOf(candidate);
-      if (idx >= 0) { rendered.splice(idx, 1); total -= candidate.entry_seconds; }
+      if (idx >= 0) { rendered.splice(idx, 1); total -= candidate.entry_seconds; trimmed.push(candidate); }
     }
+    for (const t of trimmed) {
+      result.omissions.push({
+        entry_ref: t.entry_ref,
+        exercise_name: t.exercise.name ?? t.exercise.id,
+        reason: t.source === "unlock"
+          ? `your swap from your ${t.source_plan_name ?? "side plan"} plan — left out to fit your ${member.flagship_duration_setting}-minute setting; it shows on longer days`
+          : `left out to fit your ${member.flagship_duration_setting}-minute setting`,
+      });
+    }
+    if (trimmed.length > 0) {
+      const gone = new Set(trimmed.map((t) => t.exercise.name ?? t.exercise.id));
+      result.new_this_week = result.new_this_week.filter((n) => !gone.has(n.exercise_name));
+    }
+    // §4.4: if the spine alone exceeds the setting, the day renders with the
+    // spine and the honest estimate — never a silently dropped anchor.
+    result.spine_exceeds_setting = total > target;
     result.total_seconds = total;
   } else {
     result.total_seconds = rendered.reduce((s, e) => s + e.entry_seconds, 0);
@@ -326,10 +354,10 @@ function renderDayInternal(member: MemberState, template: Template, dayKey: DayK
   return result;
 }
 
-function pushEntry(out: RenderedEntry[], placed: Set<string>, member: MemberState, entry: TemplateEntry, exercise: Exercise, todayISO: string, reason: string) {
+function pushEntry(out: RenderedEntry[], placed: Set<string>, member: MemberState, entry: TemplateEntry, exercise: Exercise, todayISO: string, reason: string, restPref: number) {
   if (placed.has(exercise.id)) return; // one row per exercise per day (§15.3 step 5)
   placed.add(exercise.id);
-  const rest = renderedRest(member, exercise, entry.rest_seconds);
+  const rest = renderedRest(member, exercise, entry.rest_seconds, restPref);
   out.push({
     entry_ref: entry.ref, exercise, dose: entry.dose, rest_seconds: rest,
     entry_seconds: entryTimeSeconds(exercise, entry.dose, rest),
@@ -419,7 +447,7 @@ function applyUnlockSwaps(member: MemberState, rendered: RenderedEntry[], todayI
     const unlockExercise = EXERCISE_BY_ID[choice.exercise_id];
     const spec = CATALOG[catalogOf(choice.side_plan_id)]?.flagship_unlock?.exercises.find((x) => x.exercise_id === choice.exercise_id);
     if (!spec) continue;
-    const rest = renderedRest(member, unlockExercise, seat.rest_seconds);
+    const rest = renderedRest(member, unlockExercise, seat.rest_seconds, programRestPreference(member, TEMPLATES["flagship-v1"].id));
     const unlockSeconds = entryTimeSeconds(unlockExercise, spec.dose_ref, rest);
     if (!doseFits(unlockSeconds, seat.entry_seconds)) { // render-time revalidation, fail closed
       result.daily_inactive.push({ exercise_id: choice.exercise_id, reason: "dose_fit_failed_today" });
@@ -495,7 +523,47 @@ export function lastPerformance(member: MemberState, exerciseId: string, todayIS
   return { sets: past[0].sets.filter((x) => x.exercise_id === exerciseId), daysAgo };
 }
 
+// ——— §6.1 / §9 gap 16: "Can't do this one today" ———
+
+/** One tap swaps to the exercise's easier variant, or its no-equipment
+ *  fallback where that is the one that passes — the target must pass the
+ *  §15.3 step-2 filter on its own merits, exactly like a render candidate.
+ *  If neither passes, no swap is offered (the card says so instead). */
+export function cantDoTodaySwap(
+  member: MemberState, exercise: Exercise, dayKey: DayKey, dateISO: string,
+): { ok: true; exercise: Exercise } | { ok: false } {
+  for (const id of [exercise.easier_variant_id, exercise.no_equipment_fallback_id]) {
+    if (!id || id === exercise.id) continue;
+    const target = EXERCISE_BY_ID[id];
+    if (!target) continue;
+    const elig = eligibility(member, target, dayKey, dateISO);
+    if (elig.ok && elig.resolved.id !== exercise.id) return { ok: true, exercise: elig.resolved };
+  }
+  return { ok: false };
+}
+
 // ——— §6.4 completion classification ———
+
+/** The finish screen's numbers, from the member's ACTUAL set states — never
+ *  from the prescription. A set neither done nor explicitly skipped when
+ *  Finish is tapped is converted to skipped by the Finish action itself
+ *  (§6.4), so `skipped` here counts explicit skips + untouched sets, and the
+ *  summary says so. */
+export function summarizeSession(
+  entries: { entry_ref: string; exercise_id: string; sets: Pick<SessionSetState, "done" | "skipped">[] }[],
+): {
+  prescribed: number; logged: number; skipped: number;
+  perEntry: { entry_ref: string; exercise_id: string; prescribed: number; done: number; skipped: number }[];
+} {
+  let prescribed = 0, logged = 0, skipped = 0;
+  const perEntry = entries.map((e) => {
+    const done = e.sets.filter((s) => s.done).length;
+    const skippedCount = e.sets.length - done;
+    prescribed += e.sets.length; logged += done; skipped += skippedCount;
+    return { entry_ref: e.entry_ref, exercise_id: e.exercise_id, prescribed: e.sets.length, done, skipped: skippedCount };
+  });
+  return { prescribed, logged, skipped, perEntry };
+}
 
 export function classifySession(prescribedSets: number, loggedSets: number, boundaryStop: boolean): "complete" | "partial" | "abandoned" {
   if (loggedSets === 0) return "abandoned";

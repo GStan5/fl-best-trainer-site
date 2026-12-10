@@ -31,7 +31,8 @@ export const TOP_MEMBER: MemberState = {
     { plan_ref: "flagship-v1", source: "purchase", owned_forever: true, status: "active", price_paid: 1200 },
     { plan_ref: "grip-v1", source: "purchase", owned_forever: true, status: "active", price_paid: 249 },
   ],
-  flagship_duration_setting: 60, rest_preference: 1.0,
+  flagship_duration_setting: 60,
+  programs: { "flagship-v1": { rest_preference: 1.0 }, "grip-v1": { rest_preference: 1.0 }, "balance-v1": { rest_preference: 1.0 } },
   unlock_choices: [
     { side_plan_id: "grip-v1", exercise_id: "dead-hang", target_day: "pull", enabled: true, mode: "replace",
       target_entry_ref: "pull-4", displaced_exercise_id: "band-lat-pulldown",
@@ -59,7 +60,8 @@ export const CORE_MEMBER: MemberState = {
   entitlements: [
     { plan_ref: "flagship-v1", source: "membership", owned_forever: false, status: "active", price_paid: null },
   ],
-  flagship_duration_setting: 60, rest_preference: 1.0,
+  flagship_duration_setting: 60,
+  programs: { "flagship-v1": { rest_preference: 1.0 }, "grip-v1": { rest_preference: 1.0 }, "balance-v1": { rest_preference: 1.0 } },
   unlock_choices: [], sessions: [], pain_events: [],
   week_index: 1,
   slot_state: {
@@ -78,7 +80,8 @@ export const TRIAL_MEMBER: MemberState = {
   entitlements: [
     { plan_ref: "flagship-v1", source: "trial", owned_forever: false, status: "active", price_paid: null },
   ],
-  flagship_duration_setting: 60, rest_preference: 1.0,
+  flagship_duration_setting: 60,
+  programs: { "flagship-v1": { rest_preference: 1.0 }, "grip-v1": { rest_preference: 1.0 }, "balance-v1": { rest_preference: 1.0 } },
   unlock_choices: [],
   sessions: [{ ...pushSession("2026-12-06", 15), trial: true }],
   pain_events: [],

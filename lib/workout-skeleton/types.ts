@@ -91,6 +91,7 @@ export interface Template {
   block_weeks: number;
   days: { day_key: DayKey; entries: TemplateEntry[] }[];
   test_definition: { variables: TestVariable[]; baseline_timing: string; retest_timing: string } | null;
+  boundary_wording: string | null; // the plan's boundary line, shown on the spot (§6.5)
 }
 
 export interface UnlockExerciseSpec {
@@ -179,6 +180,32 @@ export interface UnlockChoice {
   enabled_at: string;
 }
 
+/** One member_programs row's settings (§3.2): each program instance carries
+ *  its OWN rest_preference — a member's Flagship preference and side-plan
+ *  preference are independent (§4.3). */
+export interface ProgramSettings {
+  rest_preference: number; // bounded multiplier (§4.3); 1.0 unless active top tier
+}
+
+export interface PainEvent {
+  exercise_id: string;
+  date: string;
+  kind: "sharp/boundary" | "sore/tired";
+}
+
+/** The page-level session model (§6.3): one entry per prescribed set, written
+ *  on every Done. In production this is the session_logs/set_logs write; the
+ *  preview holds the same model in page state (the declared seam, §3.2). */
+export interface SessionSetState {
+  weight: string;
+  amount: string;
+  accepted: boolean; // the grayed amount was deliberately accepted (rule 2b)
+  done: boolean;
+  doneWeight: number | null;
+  doneAmount: number | null;
+  skipped: boolean; // explicitly skipped by the member (§6.4)
+}
+
 export interface MemberState {
   id: string;
   label: string;
@@ -187,10 +214,10 @@ export interface MemberState {
   subscription: Subscription | null;
   entitlements: Entitlement[];
   flagship_duration_setting: 30 | 60; // G78: exactly two values, default 60 (DECIDED)
-  rest_preference: number; // bounded multiplier (§4.3); 1.0 unless active top tier
+  programs: Record<string, ProgramSettings>; // member_programs rows, keyed by template id (§3.2)
   unlock_choices: UnlockChoice[];
   sessions: SessionLog[]; // history (set_logs grouped by session)
-  pain_events: { exercise_id: string; date: string; kind: "sharp/boundary" | "sore/tired" }[];
+  pain_events: PainEvent[];
   week_index: number; // which block week the preview renders (rotation is week-boundary, §15.4)
   // Rotation state — in production this is DERIVED from render_logs + set_logs
   // (§3.4/§15.4), never hand-kept; the mock carries the derived values directly.
@@ -219,6 +246,7 @@ export interface RenderResult {
   total_seconds: number;
   total_seconds_without_unlocks: number; // §5.3 before/after display
   blocked: string | null; // fail-closed spine block (§15.3 step 2) — plain reason, with remedy path
+  spine_exceeds_setting: boolean; // §4.4: spine alone is longer than the chosen length — say so honestly
   new_this_week: { exercise_name: string; reason: string }[];
   daily_inactive: { exercise_id: string; reason: string }[];
   screening_blocked: boolean;

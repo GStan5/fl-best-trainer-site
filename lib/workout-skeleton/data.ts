@@ -263,6 +263,7 @@ export const FLAGSHIP_TEMPLATE: Template = {
     baseline_timing: "Day 1, before the first session",
     retest_timing: "End of each 12-week window",
   },
+  boundary_wording: "Stop and get checked if you have sharp pain, numbness or tingling, or pain that does not settle.",
 };
 
 export const GRIP_TEMPLATE: Template = {
@@ -277,6 +278,7 @@ export const GRIP_TEMPLATE: Template = {
     baseline_timing: "Day 1, before the first session",
     retest_timing: "End of week 8",
   },
+  boundary_wording: "Stop and get checked if you have sharp pain, numbness, or tingling that does not settle.",
 };
 
 export const BALANCE_TEMPLATE: Template = {
@@ -292,6 +294,7 @@ export const BALANCE_TEMPLATE: Template = {
     baseline_timing: "Day 1, before the first session",
     retest_timing: "End of week 8",
   },
+  boundary_wording: "Flat firm indoor floor only, support within reach, eyes open. Stop and get checked if you feel dizzy or unsteady in a way that does not settle.",
 };
 
 export const TEMPLATES: Record<string, Template> = {

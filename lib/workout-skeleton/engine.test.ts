@@ -4,13 +4,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  classifySession, doseAmount, doseFits, entryTimeSeconds, lastPerformance,
-  premiumLayersVisible, renderDay, renderedRest, resolveSetDone, resolveUnlock,
-  retestVerdict, sessionSatisfied, unlockHostEligible,
+  cantDoTodaySwap, classifySession, doseAmount, doseFits, entryTimeSeconds, lastPerformance,
+  premiumLayersVisible, programRestPreference, renderDay, renderedRest, resolveSetDone, resolveUnlock,
+  retestVerdict, sessionSatisfied, summarizeSession, unlockHostEligible,
 } from "./engine";
 import { BALANCE_TEMPLATE, EXERCISE_BY_ID, FLAGSHIP_TEMPLATE, GRIP_TEMPLATE } from "./data";
 import { CORE_MEMBER, LAPSED_TOP_MEMBER, TODAY, TOP_MEMBER, TRIAL_MEMBER, UNSCREENED_MEMBER } from "./mock";
-import type { MemberState } from "./types";
+import type { MemberState, Template } from "./types";
 
 const clone = (m: MemberState, patch: Partial<MemberState>): MemberState => ({ ...m, ...patch });
 
@@ -146,12 +146,28 @@ test("premium layers: active Top sees them; Core does not; lapsed Top pauses", (
 
 test("rest preference: applies only for premium members, clamped to the safe range", () => {
   const facePull = EXERCISE_BY_ID["face-pull"];
-  const eager = clone(TOP_MEMBER, { rest_preference: 1.5 });
-  assert.equal(renderedRest(eager, facePull, 60), 90); // 60 × 1.5, inside [30,120]
-  const core = clone(CORE_MEMBER, { rest_preference: 1.5 });
-  assert.equal(renderedRest(core, facePull, 60), 60); // not premium → as written
-  const extreme = clone(TOP_MEMBER, { rest_preference: 1.5 });
-  assert.equal(renderedRest(extreme, facePull, 100), 120); // clamped at the safe-range max
+  assert.equal(renderedRest(TOP_MEMBER, facePull, 60, 1.5), 90); // 60 × 1.5, inside [30,120]
+  assert.equal(renderedRest(CORE_MEMBER, facePull, 60, 1.5), 60); // not premium → as written
+  assert.equal(renderedRest(TOP_MEMBER, facePull, 100, 1.5), 120); // clamped at the safe-range max
+});
+
+test("rest preference is stored PER PROGRAM (§3.2/§4.3): Flagship and Grip carry independent values", () => {
+  const m = clone(TOP_MEMBER, {
+    programs: {
+      "flagship-v1": { rest_preference: 1.5 },
+      "grip-v1": { rest_preference: 0.75 },
+      "balance-v1": { rest_preference: 1.0 },
+    },
+  });
+  assert.equal(programRestPreference(m, "flagship-v1"), 1.5);
+  assert.equal(programRestPreference(m, "grip-v1"), 0.75);
+  // The Flagship render reads the Flagship row: face pull rest 60 × 1.5 = 90.
+  const flagship = renderDay(m, FLAGSHIP_TEMPLATE, "push", TODAY);
+  assert.equal(flagship.entries.find((e) => e.exercise.id === "face-pull")!.rest_seconds, 90);
+  // The Grip render reads the Grip row — untouched by the Flagship value:
+  // supported hold rest 60 × 0.75 = 45.
+  const grip = renderDay(m, GRIP_TEMPLATE, "session", TODAY);
+  assert.equal(grip.entries.find((e) => e.exercise.id === "supported-single-hand-hold")!.rest_seconds, 45);
 });
 
 // ——— G78 duration toggle (§4.4) ———
@@ -227,6 +243,113 @@ test("grip and balance render on the same skeleton; side-plan sessions carry no 
   const balance = renderDay(TOP_MEMBER, BALANCE_TEMPLATE, "session", TODAY);
   assert.equal(balance.entries.length, 4);
   assert.equal(balance.new_this_week.length, 0);
+});
+
+// ——— Audit Finding 1: finish classification comes from ACTUAL set states ———
+
+test("finish: classification is computed from actuals — an untouched session is abandoned, never 'complete'", () => {
+  const untouched = summarizeSession([
+    { entry_ref: "a", exercise_id: "x", sets: [{ done: false, skipped: false }, { done: false, skipped: false }] },
+    { entry_ref: "b", exercise_id: "y", sets: [{ done: false, skipped: false }] },
+  ]);
+  assert.equal(untouched.prescribed, 3);
+  assert.equal(untouched.logged, 0);
+  assert.equal(untouched.skipped, 3); // untouched sets convert to skipped at Finish (§6.4)
+  assert.equal(classifySession(untouched.prescribed, untouched.logged, false), "abandoned");
+  const mixed = summarizeSession([
+    { entry_ref: "a", exercise_id: "x", sets: [{ done: true, skipped: false }, { done: true, skipped: false }, { done: false, skipped: true }] },
+    { entry_ref: "b", exercise_id: "y", sets: [{ done: false, skipped: false }, { done: false, skipped: false }] },
+  ]);
+  assert.equal(mixed.logged, 2);
+  assert.equal(mixed.skipped, 3); // 1 explicit skip + 2 untouched, all named in the summary
+  assert.equal(classifySession(mixed.prescribed, mixed.logged, false), "partial");
+  const full = summarizeSession([
+    { entry_ref: "a", exercise_id: "x", sets: [{ done: true, skipped: false }, { done: true, skipped: false }] },
+  ]);
+  assert.equal(classifySession(full.prescribed, full.logged, false), "complete");
+});
+
+// ——— Audit Finding 4: "Can't do this one today" (§6.1 / §9 gap 16) ———
+
+test("can't-do-today: swaps to the easier variant when it passes the filter; honest refusal otherwise", () => {
+  const chair = EXERCISE_BY_ID["chair-push-up"];
+  const swap = cantDoTodaySwap(CORE_MEMBER, chair, "push", TODAY);
+  assert.equal(swap.ok, true);
+  assert.equal(swap.ok && swap.exercise.id, "wall-push-up");
+  // Face pull names no easier variant and no fallback — no swap is offered.
+  assert.equal(cantDoTodaySwap(CORE_MEMBER, EXERCISE_BY_ID["face-pull"], "push", TODAY).ok, false);
+  // The variant must pass the filter on its own merits: a sharp-pain flag on
+  // the variant today suppresses it, and then no swap is offered either.
+  const flagged = clone(CORE_MEMBER, {
+    pain_events: [{ exercise_id: "wall-push-up", date: TODAY, kind: "sharp/boundary" as const }],
+  });
+  assert.equal(cantDoTodaySwap(flagged, chair, "push", TODAY).ok, false);
+});
+
+// ——— Audit Finding 6: the trim reconciles the page's own announcements ———
+
+test("trim: a rotated-in exercise is never announced 'new this week' after being trimmed out", () => {
+  const pullSets = (date: string) => ({
+    date, day_key: "pull" as const, completion_state: "complete" as const, boundary_stop: false, trial: false,
+    sets: [0, 1, 2].map(() => ({
+      exercise_id: "band-lat-pulldown", template_entry_ref: "pull-4", weight: 20, reps: 10,
+      skipped: false, source: "template" as const,
+    })),
+  });
+  const member = clone(TOP_MEMBER, {
+    unlock_choices: [],
+    flagship_duration_setting: 30,
+    sessions: [...TOP_MEMBER.sessions, pullSets("2026-11-20"), pullSets("2026-11-27"), pullSets("2026-12-04")],
+  });
+  const short = renderDay(member, FLAGSHIP_TEMPLATE, "pull", TODAY);
+  assert.ok(!short.entries.some((e) => e.exercise.id === "straight-arm-pulldown"), "rotated pick was trimmed at 30 min");
+  assert.ok(!short.new_this_week.some((n) => n.exercise_name === "Straight-Arm Band Pulldown"),
+    "…and is NOT announced as new this week");
+  assert.ok(short.omissions.some((o) => o.exercise_name === "Straight-Arm Band Pulldown"),
+    "…and the trim leaves its omission note");
+  const full = renderDay(clone(member, { flagship_duration_setting: 60 }), FLAGSHIP_TEMPLATE, "pull", TODAY);
+  assert.ok(full.entries.some((e) => e.exercise.id === "straight-arm-pulldown"));
+  assert.ok(full.new_this_week.some((n) => n.exercise_name === "Straight-Arm Band Pulldown"));
+});
+
+test("trim: a trimmed swap gets an omission note naming it as the member's swap", () => {
+  const short = clone(TOP_MEMBER, { flagship_duration_setting: 30 });
+  const r = renderDay(short, FLAGSHIP_TEMPLATE, "pull", TODAY);
+  assert.ok(!r.entries.some((e) => e.exercise.id === "dead-hang"), "the swap is the trim's first cut here");
+  const note = r.omissions.find((o) => o.entry_ref === "pull-4");
+  assert.ok(note, "an omission note exists for the seat");
+  assert.match(note!.reason, /swap from your Grip Strength/);
+  assert.ok(r.total_seconds <= 30 * 60);
+});
+
+test("trim: a spine longer than the setting renders whole, flagged honestly (§4.4)", () => {
+  const spineTemplate: Template = {
+    id: "flagship-v1", kind: "flagship", catalog_ref: null, version: 1, block_weeks: 4,
+    boundary_wording: null, test_definition: null,
+    days: [{ day_key: "push", entries: [
+      { ref: "x-1", entry_kind: "fixed", exercise_id: "dumbbell-floor-press", rotation_group: null,
+        movement_pattern: null, dose: { sets: 10, reps_min: 100, reps_max: 100 }, rest_seconds: 90 },
+    ]}],
+  };
+  const r = renderDay(clone(CORE_MEMBER, { flagship_duration_setting: 30 }), spineTemplate, "push", TODAY);
+  assert.equal(r.spine_exceeds_setting, true);
+  assert.equal(r.entries.length, 1); // the main lift is never dropped to fit the setting
+  assert.ok(r.total_seconds > 30 * 60);
+});
+
+// ——— Audit Finding 7: soreness is recorded but never suppresses; sharp pain does (§6.5) ———
+
+test("pain: a sore/tired note never suppresses an exercise; a sharp/boundary event suppresses it for the day", () => {
+  const sore = clone(CORE_MEMBER, {
+    pain_events: [{ exercise_id: "chair-push-up", date: TODAY, kind: "sore/tired" as const }],
+  });
+  assert.equal(renderDay(sore, FLAGSHIP_TEMPLATE, "push", TODAY)
+    .entries.find((e) => e.entry_ref === "push-4")!.exercise.id, "chair-push-up");
+  const sharp = clone(CORE_MEMBER, {
+    pain_events: [{ exercise_id: "chair-push-up", date: TODAY, kind: "sharp/boundary" as const }],
+  });
+  assert.notEqual(renderDay(sharp, FLAGSHIP_TEMPLATE, "push", TODAY)
+    .entries.find((e) => e.entry_ref === "push-4")!.exercise.id, "chair-push-up");
 });
 
 // ——— Retest verdict (§3.1) ———
