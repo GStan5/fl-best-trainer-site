@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  applyTime, buyPackage, buyProgramOnly, captureGuide, completeTrial,
+  applyTime, buyPackage, buyProgramOnly, captureGuide, completeStarter, completeTrial,
   createAccount, initialState, lockIsOutstanding, packagePriceFor,
   priceBoardLines, programOnlyPriceFor, programOnlyPriceReason,
   starterCompletionPrice, starterOfferLines, startTrial, takeStarter,
@@ -24,7 +24,7 @@ const withTrial = () => startTrial(withAccount(), T0 + DAY); // start on day 1, 
 test("createAccount: 7-day window opens at $763; lock claimed_unarmed; purchase-link email recorded as a seam", () => {
   const s = withAccount();
   assert.equal(s.stage, "window_open");
-  assert.equal(packagePriceFor(s), 763);
+  assert.equal(packagePriceFor(s, T0), 763);
   assert.equal(s.price_lock?.locked_package_price, 763);
   assert.equal(s.price_lock?.status, "claimed_unarmed");
   assert.equal(s.price_lock?.armed_at, null);
@@ -37,7 +37,7 @@ test("createAccount: 7-day window opens at $763; lock claimed_unarmed; purchase-
 });
 
 test("no account, no window: landing pays list", () => {
-  assert.equal(packagePriceFor(initialState()), 1200);
+  assert.equal(packagePriceFor(initialState(), T0), 1200);
   assert.throws(() => buyPackage(initialState(), T0), /not allowed/);
 });
 
@@ -57,7 +57,7 @@ test("window lapses untouched by time alone before day 7, closes at day 7; unarm
   const closed = applyTime(withAccount(), T0 + 7 * DAY);
   assert.equal(closed.stage, "window_closed");
   assert.equal(closed.price_lock?.status, "closed");
-  assert.equal(packagePriceFor(closed), 1200);
+  assert.equal(packagePriceFor(closed, T0 + 7 * DAY), 1200);
 });
 
 // ——— The lock arms on trial start, never on account creation alone ———
@@ -69,7 +69,7 @@ test("startTrial in-window arms the lock; trial runs 28 days", () => {
   assert.equal(s.price_lock?.armed_at, new Date(T0 + DAY).toISOString());
   assert.equal(new Date(s.trial_completes_at!).getTime() - (T0 + DAY), 28 * DAY);
   // Early buy during the trial is at the locked price (Keep Your Plan).
-  assert.equal(packagePriceFor(s), 763);
+  assert.equal(packagePriceFor(s, T0 + DAY), 763);
 });
 
 test("trial started after the window closed runs WITHOUT a lock and ends at the list choice screen", () => {
@@ -77,7 +77,7 @@ test("trial started after the window closed runs WITHOUT a lock and ends at the 
   const trial = startTrial(closed, T0 + 9 * DAY);
   assert.equal(trial.stage, "trial_active");
   assert.notEqual(trial.price_lock?.status, "armed");
-  assert.equal(packagePriceFor(trial), 1200);
+  assert.equal(packagePriceFor(trial, T0 + 9 * DAY), 1200);
   const done = completeTrial(trial, T0 + 9 * DAY + 28 * DAY);
   assert.equal(done.stage, "choice_list");
 });
@@ -90,7 +90,7 @@ test("completeTrial with armed lock: return_window opens for exactly 48h at the 
   assert.equal(s.stage, "return_window");
   assert.equal(s.price_lock?.status, "return_open");
   assert.equal(new Date(s.price_lock!.return_window_closes_at!).getTime() - doneAt, 48 * HOUR);
-  assert.equal(packagePriceFor(s), 763);
+  assert.equal(packagePriceFor(s, doneAt), 763);
   assert.equal(s.emails.at(-1)?.kind, "lock_return_open");
 });
 
@@ -110,10 +110,14 @@ test("48h lapse: lock closes permanently, stage drops to list choice screen, no 
   const lapsed = applyTime(open, doneAt + 48 * HOUR);
   assert.equal(lapsed.stage, "choice_list");
   assert.equal(lapsed.price_lock?.status, "closed");
-  assert.equal(packagePriceFor(lapsed), 1200);
-  // After lapse the package only sells at list through this flow.
+  // The lapse lands inside the published January promo week, and this
+  // person is promo-eligible (window lapsed unused, never bought): the
+  // ONE resolver composes promo into this flow too — $999, not list.
+  // (The old hero-flow rulebook had no promo state; subordination fixed
+  // that, which is why this expectation changed from $1,200.)
+  assert.equal(packagePriceFor(lapsed, doneAt + 48 * HOUR), 999);
   const bought = buyPackage(lapsed, doneAt + 49 * HOUR);
-  assert.deepEqual(bought.purchase, { kind: "package", price: 1200, via: "list" });
+  assert.deepEqual(bought.purchase, { kind: "package", price: 999, via: "promo" });
 });
 
 // ——— Starter: the road back, priced honestly ———
@@ -121,7 +125,7 @@ test("48h lapse: lock closes permanently, stage drops to list choice screen, no 
 test("takeStarter from the list choice screen; finishing Starter earns the completer price with no time box", () => {
   const doneAt = T0 + DAY + 28 * DAY;
   const lapsed = applyTime(completeTrial(withTrial(), doneAt), doneAt + 48 * HOUR);
-  const s = takeStarter(lapsed, "premium_first_month");
+  const s = takeStarter(lapsed, "premium_first_month", doneAt + 48 * HOUR);
   assert.equal(s.stage, "starter_active");
   assert.equal(s.starter_via, "premium_first_month");
   assert.equal(starterCompletionPrice("package"), 763);
@@ -156,17 +160,18 @@ test("price board shows the decided list prices and both membership tiers", () =
 // ——— Program-only in the window: $463, same first-week deal (DECIDED 2026-12-11) ———
 
 test("buyProgramOnly in the window sells at $463 via window and consumes the claim", () => {
-  const s = buyProgramOnly(withAccount());
+  const s = buyProgramOnly(withAccount(), T0);
   assert.deepEqual(s.purchase, { kind: "program_only", price: 463, via: "window" });
   assert.equal(s.price_lock?.status, "spent");
-  assert.equal(programOnlyPriceFor(withAccount()), 463);
+  assert.equal(programOnlyPriceFor(withAccount(), T0), 463);
   assert.equal(C.window_program_only_price, 463);
 });
 
 test("program-only reason in the window is the first-week reason", () => {
-  const reason = programOnlyPriceReason(withAccount());
+  const reason = programOnlyPriceReason(withAccount(), T0);
+  // The resolver's own sentence, quoted verbatim — one source of reasons.
   assert.match(reason, /first 7 days are \$463 for the program alone/);
-  assert.match(reason, /finishing Starter/);
+  assert.match(reason, /your week started/);
 });
 
 test("buyProgramOnly outside the window sells at list $900 via list (lock states are package-only)", () => {
@@ -174,24 +179,66 @@ test("buyProgramOnly outside the window sells at list $900 via list (lock states
   const doneAt = T0 + DAY + 28 * DAY;
   const returned = completeTrial(withTrial(), doneAt);
   assert.equal(returned.stage, "return_window");
-  assert.equal(programOnlyPriceFor(returned), 900);
-  const s = buyProgramOnly(returned);
+  assert.equal(programOnlyPriceFor(returned, doneAt), 900);
+  const s = buyProgramOnly(returned, doneAt);
   assert.deepEqual(s.purchase, { kind: "program_only", price: 900, via: "list" });
   // List choice screen after the return lapses: still list.
   const lapsed = applyTime(returned, doneAt + 48 * HOUR);
   assert.equal(lapsed.stage, "choice_list");
-  assert.deepEqual(buyProgramOnly(lapsed).purchase, { kind: "program_only", price: 900, via: "list" });
+  assert.deepEqual(buyProgramOnly(lapsed, doneAt + 48 * HOUR).purchase, { kind: "program_only", price: 900, via: "list" });
 });
 
 // ——— Guide capture is the last resort and never destroys account state ———
 
 test("captureGuide from landing captures; from an account it only flags", () => {
-  const g = captureGuide(initialState());
+  const g = captureGuide(initialState(), T0);
   assert.equal(g.stage, "guide_captured");
   assert.equal(g.guide_captured, true);
-  const a = captureGuide(withAccount());
+  const a = captureGuide(withAccount(), T0);
   assert.equal(a.stage, "window_open");
   assert.equal(a.guide_captured, true);
+});
+
+// ——— The guide is a DOOR (G96): it opens the window; the account claims it ———
+
+test("guide download opens the first-week window; creating the account claims the SAME window, never a fresh one", () => {
+  const g = captureGuide(initialState(), T0);
+  assert.equal(g.window_door, "guide_download");
+  assert.equal(g.price_lock?.source_window, "guide_download");
+  assert.equal(new Date(g.window_closes_at!).getTime() - T0, 7 * DAY);
+  // Two days later the visitor makes the account: the week is NOT restarted.
+  const a = createAccount(g, "acct-g", "guide@example.com", T0 + 2 * DAY);
+  assert.equal(a.stage, "window_open");
+  assert.equal(a.window_opens_at, g.window_opens_at);
+  assert.equal(a.window_closes_at, g.window_closes_at);
+  assert.equal(packagePriceFor(a, T0 + 2 * DAY), 763);
+});
+
+// ——— Time-trusting buys (overlook M11): the stage is never trusted over the clock ———
+
+test("buyPackage checks the clock itself: a stale window_open state bought after day 7 pays list", () => {
+  const stale = withAccount(); // stage still says window_open…
+  const s = buyPackage(stale, T0 + 8 * DAY); // …but the week is over
+  assert.deepEqual(s.purchase, { kind: "package", price: 1200, via: "list" });
+});
+
+test("buyProgramOnly checks the clock itself: after day 7 it pays list $900, not the window $463", () => {
+  const s = buyProgramOnly(withAccount(), T0 + 8 * DAY);
+  assert.deepEqual(s.purchase, { kind: "program_only", price: 900, via: "list" });
+});
+
+// ——— The Starter road back actually CHARGES the completer price (overlook M11) ———
+
+test("finishing Starter: the buy transitions charge the completer price the page promises", () => {
+  const doneAt = T0 + DAY + 28 * DAY;
+  const lapsed = applyTime(completeTrial(withTrial(), doneAt), doneAt + 48 * HOUR);
+  const started = takeStarter(lapsed, "standalone", doneAt + 49 * HOUR);
+  const finished = completeStarter(started, doneAt + 49 * HOUR + 42 * DAY);
+  assert.equal(finished.stage, "starter_completed");
+  const pkg = buyPackage(finished, doneAt + 200 * DAY); // no clock on the completer price
+  assert.deepEqual(pkg.purchase, { kind: "package", price: 763, via: "completer" });
+  const po = buyProgramOnly(finished, doneAt + 200 * DAY);
+  assert.deepEqual(po.purchase, { kind: "program_only", price: 463, via: "completer" });
 });
 
 // ——— Illegal transitions throw (fail closed) ———
@@ -199,6 +246,6 @@ test("captureGuide from landing captures; from an account it only flags", () => 
 test("illegal transitions throw", () => {
   assert.throws(() => startTrial(initialState(), T0), /not allowed/);
   assert.throws(() => completeTrial(withAccount(), T0), /not allowed/);
-  assert.throws(() => takeStarter(withAccount(), "standalone"), /not allowed/);
+  assert.throws(() => takeStarter(withAccount(), "standalone", T0), /not allowed/);
   assert.throws(() => createAccount(withAccount(), "x", "y@z.com", T0), /not allowed/);
 });

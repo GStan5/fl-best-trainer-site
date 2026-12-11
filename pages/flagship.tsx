@@ -21,8 +21,8 @@ import { useMemo, useState } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import {
-  applyTime, buyPackage, buyProgramOnly, captureGuide, completeTrial,
-  createAccount, packagePriceFor, priceBoardLines, programOnlyPriceFor,
+  applyTime, buyPackage, buyProgramOnly, captureGuide, completeStarter, completeTrial,
+  createAccount, packagePriceFor, packagePriceReason, priceBoardLines, programOnlyPriceFor,
   programOnlyPriceReason, starterOfferLines, startTrial, takeStarter,
 } from "../lib/hero-flow/flow";
 import { FLOW_CONFIG as C } from "../lib/hero-flow/config";
@@ -56,8 +56,8 @@ export default function FlagshipLanding() {
   const [now, setNow] = useState<number>(DEMO_NOW);
   const [emailInput, setEmailInput] = useState(DEMO_EMAIL);
 
-  const pkgPrice = useMemo(() => packagePriceFor(state), [state]);
-  const poPrice = useMemo(() => programOnlyPriceFor(state), [state]);
+  const pkgPrice = useMemo(() => packagePriceFor(state, now), [state, now]);
+  const poPrice = useMemo(() => programOnlyPriceFor(state, now), [state, now]);
   const advance = (to: number) => {
     setNow(to);
     setState((s) => applyTime(s, to));
@@ -74,7 +74,8 @@ export default function FlagshipLanding() {
     choice_list: "Choice screen — list prices",
     owned: "You own Flagship",
     starter_active: "Starter started — the road back to the completer price",
-    guide_captured: "Guide on its way (preview seam — nothing is sent)",
+    starter_completed: "Starter finished — the completer price is live, with no clock on it",
+    guide_captured: "Guide requested — its download opened your first-week window (preview seam — nothing is sent)",
   };
 
   return (
@@ -129,13 +130,21 @@ export default function FlagshipLanding() {
           nothing improved, the guarantee below speaks.
         </p>
 
-        {/* 5 — The pair */}
-        <h2 style={S.h2}>The plan, and the tools that keep it working.</h2>
+        {/* 5 — The pair: the default sell */}
+        <h2 style={S.h2}>The pair: the program, and the membership that runs it.</h2>
         <p style={S.p}>
-          Flagship is the plan you own. Membership is the tracker, the tests,
-          and the tools that show your progress over time. They are built to
-          work as one system — buy the plan once, and add membership when you
-          want your numbers tracked and tested every cycle.
+          Flagship and premium membership are sold as a pair, because that is
+          how they work: the program is yours forever, and membership is the
+          tracker, the tests, and the tools that keep the program fitted to
+          you and prove it is working. The pair is{" "}
+          <strong>${C.package_list_price} once for the package, plus ${C.membership_top_price} every
+          4 weeks</strong> for Never Miss a Block while you want it — that is
+          the whole journey price, stated up front.
+        </p>
+        <p style={S.p}>
+          The package is the program <em>plus</em> a free side plan of your
+          choice. Program only (${C.program_only_list_price}) is the training
+          program by itself — that is the ${C.package_list_price - C.program_only_list_price} difference.
         </p>
 
         {/* 6 — Plain prices + guarantee */}
@@ -145,25 +154,41 @@ export default function FlagshipLanding() {
             <div key={line} style={{ ...S.p, ...S.price }}>{line}</div>
           ))}
           <p style={S.p}>
-            <strong>The guarantee:</strong> finish the first block, take the
-            Day {C.trial_retest_day} retest, and if nothing improved, you get
-            the price back as membership credit. Not cash games, not fine
-            print — credit on your account, automatically.
+            <strong>The guarantee:</strong> record your baseline, finish the
+            first block (12 workouts, fully logged), take the Day{" "}
+            {C.trial_retest_day} retest — and if nothing improved, you get a{" "}
+            <strong>full cash refund of the amount you actually paid</strong>{" "}
+            for the version you hold, back to your original payment method.
+            One tap in your account, within 30 days of the retest result.
+            Claiming returns the purchase — Flagship ownership and its
+            unredeemed bundled grants end — and your logs and numbers stay
+            yours. Membership, if you have it, is untouched.
           </p>
         </div>
 
         {/* 7 — The claim step + flow states */}
         <h2 style={S.h2}>Start here.</h2>
 
-        {state.stage === "landing" && (
+        {(state.stage === "landing" || state.stage === "guide_captured") && (
           <div style={S.card}>
-            <p style={S.p}>
-              Create a free account and the Flagship package is{" "}
-              <strong>${C.window_package_price}</strong> — ${C.package_list_price - C.window_package_price}{" "}
-              off the list price — for {C.window_days} days. The price is
-              stated before the form, and the purchase link is emailed to you
-              and waiting in your account. No card to create the account.
-            </p>
+            {state.stage === "guide_captured" ? (
+              <p style={S.p}>
+                Your guide is on its way — and the download already opened
+                your first week: the Flagship package is{" "}
+                <strong>${C.window_package_price}</strong> until{" "}
+                {fmtDate(state.window_closes_at)}. Create your free account to
+                claim that same week — creating the account never restarts
+                it. No card to create the account.
+              </p>
+            ) : (
+              <p style={S.p}>
+                Your first {C.window_days} days are{" "}
+                <strong>${C.window_package_price}</strong> for the Flagship
+                package — the first-week price, stated before the form. The
+                purchase link is emailed to you and waiting in your account.
+                No card to create the account.
+              </p>
+            )}
             <label style={{ display: "block", fontSize: 14, margin: "10px 0 4px" }} htmlFor="acct-email">Email</label>
             <input
               id="acct-email"
@@ -173,11 +198,20 @@ export default function FlagshipLanding() {
               style={{ width: "100%", maxWidth: 380, padding: "10px 12px", fontSize: 16, borderRadius: 8, border: "1px solid #a8a29e" }}
             />
             <div>
-              <button style={S.btn} onClick={() => setState((s) => createAccount(s, DEMO_ACCOUNT_ID, emailInput || DEMO_EMAIL, now))}>
+              <button style={S.btn} onClick={() => setState((s) => startTrial(createAccount(s, DEMO_ACCOUNT_ID, emailInput || DEMO_EMAIL, now), now))}>
+                Start the free {C.trial_days / 7}-week trial — first
+              </button>
+              <button style={S.btnAlt} onClick={() => setState((s) => createAccount(s, DEMO_ACCOUNT_ID, emailInput || DEMO_EMAIL, now))}>
                 Create my account — hold my ${C.window_package_price} price
               </button>
             </div>
-            <p style={S.note}>Preview seam: no real account is created and no email is sent. The state panel below shows what the system records.</p>
+            <p style={S.note}>
+              The trial is the first door: starting it creates your account,
+              opens your first week, and locks the ${C.window_package_price}{" "}
+              price — finishing the trial holds it for {C.lock_return_hours}{" "}
+              hours more. Preview seam: no real account is created and no
+              email is sent. The state panel below shows what the system records.
+            </p>
           </div>
         )}
 
@@ -189,21 +223,28 @@ export default function FlagshipLanding() {
               purchase link was emailed to {state.account_email} and is right
               here in your account — either one works.
             </p>
-            <button style={S.btn} onClick={() => setState((s) => buyPackage(s, now))}>
-              Buy the package — ${pkgPrice}
-            </button>
-            <button style={S.btnAlt} onClick={() => setState((s) => buyProgramOnly(s))}>
-              Program only — ${poPrice}
-            </button>
-            <p style={S.p}>{programOnlyPriceReason(state)}</p>
             <p style={S.p}>
-              <strong>Not ready to buy?</strong> Start the free {C.trial_days / 7}-week
+              <strong>First door:</strong> start the free {C.trial_days / 7}-week
               trial and your ${C.window_package_price} stays locked. Finish the
               trial and you get {C.lock_return_hours} hours to use it.
             </p>
             <button style={S.btn} onClick={() => setState((s) => startTrial(s, now))}>
               Start the free trial — lock my ${C.window_package_price}
             </button>
+            <p style={S.p}>
+              <strong>Or buy now:</strong> the package is{" "}
+              <strong>${pkgPrice}</strong>. {packagePriceReason(state, now)}
+            </p>
+            <button style={S.btn} onClick={() => setState((s) => buyPackage(s, now))}>
+              Buy the package — ${pkgPrice}
+            </button>
+            <p style={S.note}>
+              Just the training program, without the package:{" "}
+              <button style={{ background: "none", border: "none", padding: 0, font: "inherit", color: "#1d4ed8", textDecoration: "underline", cursor: "pointer" }} onClick={() => setState((s) => buyProgramOnly(s, now))}>
+                program only — ${poPrice}
+              </button>
+              <br />{programOnlyPriceReason(state, now)}
+            </p>
           </div>
         )}
 
@@ -218,8 +259,9 @@ export default function FlagshipLanding() {
               Start the free {C.trial_days / 7}-week trial
             </button>
             <button style={S.btnAlt} onClick={() => setState((s) => buyPackage(s, now))}>
-              Buy the package — ${C.package_list_price}
+              Buy the package — ${pkgPrice}
             </button>
+            <p style={S.note}>{packagePriceReason(state, now)}</p>
           </div>
         )}
 
@@ -262,9 +304,13 @@ export default function FlagshipLanding() {
             <button style={S.btn} onClick={() => setState((s) => buyPackage(s, now))}>
               Use my locked price — ${pkgPrice}
             </button>
-            <button style={S.btnAlt} onClick={() => setState((s) => buyProgramOnly(s))}>
-              Program only — ${C.program_only_list_price}
-            </button>
+            <p style={S.note}>
+              Just the training program, without the package:{" "}
+              <button style={{ background: "none", border: "none", padding: 0, font: "inherit", color: "#1d4ed8", textDecoration: "underline", cursor: "pointer" }} onClick={() => setState((s) => buyProgramOnly(s, now))}>
+                program only — ${poPrice}
+              </button>
+              <br />{programOnlyPriceReason(state, now)}
+            </p>
           </div>
         )}
 
@@ -275,11 +321,16 @@ export default function FlagshipLanding() {
               and your Day {C.trial_retest_day} retest still stands. At list:
             </p>
             <button style={S.btn} onClick={() => setState((s) => buyPackage(s, now))}>
-              Package — ${C.package_list_price}
+              Package — ${pkgPrice}
             </button>
-            <button style={S.btnAlt} onClick={() => setState((s) => buyProgramOnly(s))}>
-              Program only — ${C.program_only_list_price}
-            </button>
+            <p style={S.note}>{packagePriceReason(state, now)}</p>
+            <p style={S.note}>
+              Just the training program, without the package:{" "}
+              <button style={{ background: "none", border: "none", padding: 0, font: "inherit", color: "#1d4ed8", textDecoration: "underline", cursor: "pointer" }} onClick={() => setState((s) => buyProgramOnly(s, now))}>
+                program only — ${poPrice}
+              </button>
+              <br />{programOnlyPriceReason(state, now)}
+            </p>
             <p style={S.p}>
               Membership: ${C.membership_core_price} or ${C.membership_top_price} every 4 weeks.
             </p>
@@ -294,6 +345,8 @@ export default function FlagshipLanding() {
               {state.purchase?.via === "window" && ", bought inside your 7-day window."}
               {state.purchase?.via === "trial_early" && ", bought during your trial at your locked price."}
               {state.purchase?.via === "lock_return" && ", bought at your locked price — the lock, honored."}
+              {state.purchase?.via === "completer" && ", at the completer price you earned by finishing Starter."}
+              {state.purchase?.via === "promo" && ", in a published promo week."}
               {state.purchase?.via === "list" && ", at list price."}{" "}
               It is yours forever.
             </p>
@@ -308,10 +361,10 @@ export default function FlagshipLanding() {
             {starterOfferLines().map((line) => (
               <p key={line} style={S.p}>{line}</p>
             ))}
-            <button style={S.btn} onClick={() => setState((s) => takeStarter(s, "premium_first_month"))}>
+            <button style={S.btn} onClick={() => setState((s) => takeStarter(s, "premium_first_month", now))}>
               Start with premium — ${C.premium_first_month_price} first month, Starter plan free
             </button>
-            <button style={S.btnAlt} onClick={() => setState((s) => takeStarter(s, "standalone"))}>
+            <button style={S.btnAlt} onClick={() => setState((s) => takeStarter(s, "standalone", now))}>
               Starter on its own — ${C.starter_standalone_price}
             </button>
           </div>
@@ -327,6 +380,28 @@ export default function FlagshipLanding() {
               Finish it and the completer price is yours: package ${C.completer_package_price},
               program only ${C.completer_program_only_price} — no 48-hour box.
             </p>
+            <button style={S.btn} onClick={() => setState((s) => completeStarter(s, now))}>
+              Finish Starter (preview driver)
+            </button>
+          </div>
+        )}
+
+        {state.stage === "starter_completed" && (
+          <div style={S.banner}>
+            <p style={S.p}>
+              <strong>You finished Starter.</strong> The completer price is
+              yours, with no clock on it. {packagePriceReason(state, now)}
+            </p>
+            <button style={S.btn} onClick={() => setState((s) => buyPackage(s, now))}>
+              Buy the package — ${pkgPrice}
+            </button>
+            <p style={S.note}>
+              Just the training program, without the package:{" "}
+              <button style={{ background: "none", border: "none", padding: 0, font: "inherit", color: "#1d4ed8", textDecoration: "underline", cursor: "pointer" }} onClick={() => setState((s) => buyProgramOnly(s, now))}>
+                program only — ${poPrice}
+              </button>
+              <br />{programOnlyPriceReason(state, now)}
+            </p>
           </div>
         )}
 
@@ -341,7 +416,7 @@ export default function FlagshipLanding() {
             {state.guide_captured ? (
               <p style={S.p}><strong>Guide requested.</strong> (Preview seam — nothing is sent.)</p>
             ) : (
-              <button style={S.btnAlt} onClick={() => setState((s) => captureGuide(s))}>
+              <button style={S.btnAlt} onClick={() => setState((s) => captureGuide(s, now))}>
                 Send me the free 7-day guide
               </button>
             )}

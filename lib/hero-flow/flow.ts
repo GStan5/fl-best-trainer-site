@@ -1,10 +1,18 @@
 // Hero-flow engine — pure state transitions for the merged hero flow.
 // Every function takes (state, now) and returns a NEW state; illegal
 // transitions throw, so a page can never render a state the flow forbids.
-// Time-driven changes (window close, 48h lapse) happen only via applyTime.
+//
+// SUBORDINATION (overlook fix, 2026-12-11): this engine is TIME-TRUSTING
+// (every buy re-derives time-driven transitions from `now` before acting)
+// and owns NO price rules. Prices and reason sentences come from the one
+// purchase-system resolver, reached through the adapter below — the
+// resolver is the single rulebook for window / lock / completer / promo /
+// list composition, so this flow cannot diverge from it again.
 
 import { FLOW_CONFIG as C } from "./config";
 import type { FlowState, MockEmail, PriceLock } from "./types";
+import { resolvePrice } from "../purchase-system/resolver";
+import type { Person, ResolvedPrice } from "../purchase-system/types";
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
@@ -17,11 +25,15 @@ export const initialState = (): FlowState => ({
   account_email: null,
   window_opens_at: null,
   window_closes_at: null,
+  window_door: null,
   price_lock: null,
   trial_started_at: null,
   trial_completes_at: null,
+  trial_completed_at: null,
   purchase: null,
   starter_via: null,
+  starter_started_at: null,
+  starter_completed_at: null,
   guide_captured: false,
   emails: [],
 });
@@ -39,15 +51,100 @@ function requireStage(state: FlowState, stages: FlowState["stage"][], what: stri
   }
 }
 
-// ——— Step 2 of the merged flow: create account → window opens, price claimed ———
+// ——— The adapter: FlowState → the resolver's Person ———
+// The flow's records ARE the spine records, in the page's smaller shapes;
+// this translation is the only bridge, and it is total: window, lock,
+// trial, starter, and any purchase all cross it, so resolvePrice sees
+// exactly what the purchase-system spine would see.
 
-export function createAccount(state: FlowState, accountId: string, emailAddr: string, now: number): FlowState {
-  requireStage(state, ["landing"], "createAccount");
+export function toResolverPerson(state: FlowState): Person {
+  return {
+    person_id: state.account_id ?? "hero-flow-visitor",
+    account_ids: state.account_id ? [state.account_id] : [],
+    emails: state.account_email ? [state.account_email] : [],
+    payment_identity_ids: [],
+    window: state.window_opens_at && state.window_closes_at
+      ? {
+          opened_at: state.window_opens_at,
+          closes_at: state.window_closes_at,
+          door: state.window_door ?? "account_creation",
+          consumed_at: state.purchase ? state.window_closes_at : null,
+        }
+      : null,
+    lock: state.price_lock
+      ? {
+          locked_package_price: state.price_lock.locked_package_price,
+          armed_at: state.price_lock.armed_at,
+          return_opens_at: state.price_lock.return_window_opens_at,
+          return_closes_at: state.price_lock.return_window_closes_at,
+          status: state.price_lock.status,
+        }
+      : null,
+    starter: state.starter_started_at
+      ? { started_at: state.starter_started_at, completed_at: state.starter_completed_at }
+      : null,
+    trial: state.trial_started_at
+      ? {
+          started_at: state.trial_started_at,
+          completes_at: state.trial_completes_at ?? state.trial_started_at,
+          completed_at: state.trial_completed_at,
+        }
+      : null,
+    purchases: state.purchase
+      ? [{
+          purchase_id: "hero-flow-purchase",
+          product: state.purchase.kind,
+          price_paid: state.purchase.price,
+          price_state: state.purchase.via,
+          purchased_at: state.window_opens_at ?? iso(0),
+          payment_identity_id: "hero-flow-preview",
+          refunded_at: null,
+          ownership_ended_at: null,
+        }]
+      : [],
+    credits: [],
+    referral: {
+      code: "ref-hero-flow", referred_buyers: 0,
+      pending_thank_you_keys: [], grants: [], owned_plan_ids: [],
+    },
+    referred_by_person_id: null,
+    referred_via_code: null,
+    created_at: state.window_opens_at ?? iso(0),
+  };
+}
+
+/** The one resolver's answer for this flow state — price AND reason. */
+export function resolvedFor(state: FlowState, product: "package" | "program_only", now: number): ResolvedPrice {
+  return resolvePrice(toResolverPerson(state), product, now);
+}
+
+export function packagePriceFor(state: FlowState, now: number): number {
+  return resolvedFor(state, "package", now).price;
+}
+
+export function packagePriceReason(state: FlowState, now: number): string {
+  return resolvedFor(state, "package", now).reason;
+}
+
+export function programOnlyPriceFor(state: FlowState, now: number): number {
+  return resolvedFor(state, "program_only", now).price;
+}
+
+// The one-sentence reason the program-only price carries — the resolver's
+// own sentence, quoted verbatim (single source; no local paraphrase).
+export function programOnlyPriceReason(state: FlowState, now: number): string {
+  return resolvedFor(state, "program_only", now).reason;
+}
+
+// ——— Doors: the window opens ONLY here (G96) ———
+
+function openWindow(state: FlowState, door: "guide_download" | "account_creation", now: number): FlowState {
+  if (state.window_opens_at) return state; // once per person, never re-opened
   const lock: PriceLock = {
-    account_id: accountId,
+    account_id: state.account_id ?? "hero-flow-visitor",
     locked_package_price: C.window_package_price,
     claimed_at: iso(now),
-    source_window: C.lock_source_window,
+    source_window: door === "guide_download" ? "guide_download" : C.lock_source_window,
     armed_at: null,
     return_window_opens_at: null,
     return_window_closes_at: null,
@@ -55,92 +152,68 @@ export function createAccount(state: FlowState, accountId: string, emailAddr: st
   };
   return {
     ...state,
+    window_opens_at: iso(now),
+    window_closes_at: iso(now + C.window_days * DAY),
+    window_door: door,
+    price_lock: lock,
+  };
+}
+
+// ——— Step 2 of the merged flow: create account → the window is claimed ———
+// If the guide door already opened the window, account creation claims
+// THAT window — it never restarts the week (G96: once per person).
+
+export function createAccount(state: FlowState, accountId: string, emailAddr: string, now: number): FlowState {
+  requireStage(state, ["landing", "guide_captured"], "createAccount");
+  const opened = openWindow(state, "account_creation", now);
+  const lock: PriceLock = { ...opened.price_lock!, account_id: accountId };
+  return {
+    ...opened,
     stage: "window_open",
     account_id: accountId,
     account_email: emailAddr,
-    window_opens_at: iso(now),
-    window_closes_at: iso(now + C.window_days * DAY),
     price_lock: lock,
     // The purchase link is emailed (Gavin's design) AND lives in-account.
     emails: [...state.emails, email("purchase_link", emailAddr, `Your Flagship purchase link — $${C.window_package_price} held for ${C.window_days} days`)],
   };
 }
 
-// ——— Pricing: what the package costs THIS account right now ———
+// ——— Buying: time-trusting, resolver-priced ———
 
-export function packagePriceFor(state: FlowState): number {
-  if (state.stage === "window_open") return C.window_package_price;
-  if (state.stage === "return_window") return state.price_lock?.locked_package_price ?? C.package_list_price;
-  if (state.stage === "trial_active" && state.price_lock?.status === "armed") {
-    return state.price_lock.locked_package_price;
-  }
-  return C.package_list_price;
-}
-
-export function priceVia(state: FlowState): "window" | "trial_early" | "lock_return" | "list" {
-  if (state.stage === "window_open") return "window";
-  if (state.stage === "return_window") return "lock_return";
-  if (state.stage === "trial_active" && state.price_lock?.status === "armed") return "trial_early";
-  return "list";
-}
-
-// ——— Buying ———
+const BUYABLE: FlowState["stage"][] = [
+  "window_open", "trial_active", "return_window", "choice_list", "window_closed", "starter_completed",
+];
 
 export function buyPackage(state: FlowState, now: number): FlowState {
-  requireStage(state, ["window_open", "trial_active", "return_window", "choice_list", "window_closed"], "buyPackage");
-  const via = priceVia(state);
+  const s = applyTime(state, now); // the clock is checked HERE, not trusted from the stage
+  requireStage(s, BUYABLE, "buyPackage");
+  const resolved = resolvedFor(s, "package", now);
   const lock: PriceLock | null =
-    state.price_lock && via !== "list"
-      ? { ...state.price_lock, status: "spent" }
-      : state.price_lock;
-  void now;
+    s.price_lock && (resolved.state === "window" || resolved.state === "lock_return" || resolved.state === "trial_early")
+      ? { ...s.price_lock, status: "spent" }
+      : s.price_lock;
   return {
-    ...state,
+    ...s,
     stage: "owned",
-    purchase: { kind: "package", price: packagePriceFor(state), via },
+    purchase: { kind: "package", price: resolved.price, via: resolved.state },
     price_lock: lock,
   };
 }
 
-// ——— Pricing: what program-only costs THIS account right now ———
-// DECIDED 2026-12-11 (Gavin): inside the first-week window, program-only
-// carries the same first-week deal as the package — $463. The lock states
-// (trial early-buy, 48h return) are package-price promises only, so
-// everywhere else program-only is list; its other road to $463 is the
-// Starter completer price, which never expires. Mirrors the
-// purchase-system resolver (state "window", program_only_window_price).
-
-export function programOnlyPriceFor(state: FlowState): number {
-  if (state.stage === "window_open") return C.window_program_only_price;
-  return C.program_only_list_price;
-}
-
-export function programOnlyVia(state: FlowState): "window" | "list" {
-  return state.stage === "window_open" ? "window" : "list";
-}
-
-// The one-sentence reason the program-only price carries (mirrors the
-// purchase-system resolver's window reason for program-only).
-export function programOnlyPriceReason(state: FlowState): string {
-  if (state.stage === "window_open") {
-    return `Your first 7 days are $${C.window_program_only_price} for the program alone — the same first-week deal as the package. After the week, $${C.window_program_only_price} is earned by finishing Starter, and the finisher's price never expires.`;
-  }
-  return `Program only is the list price — $${C.program_only_list_price}.`;
-}
-
-export function buyProgramOnly(state: FlowState): FlowState {
-  requireStage(state, ["window_open", "trial_active", "return_window", "choice_list", "window_closed"], "buyProgramOnly");
-  const via = programOnlyVia(state);
+export function buyProgramOnly(state: FlowState, now: number): FlowState {
+  const s = applyTime(state, now);
+  requireStage(s, BUYABLE, "buyProgramOnly");
+  const resolved = resolvedFor(s, "program_only", now);
   // A window-priced purchase consumes the window claim, whichever product
-  // it buys (mirrors purchase-system checkout + buyPackage above).
+  // it buys (mirrors purchase-system checkout).
   const lock: PriceLock | null =
-    state.price_lock && via !== "list"
-      ? { ...state.price_lock, status: "spent" }
-      : state.price_lock;
+    s.price_lock && resolved.state === "window"
+      ? { ...s.price_lock, status: "spent" }
+      : s.price_lock;
   return {
-    ...state,
+    ...s,
     stage: "owned",
-    purchase: { kind: "program_only", price: programOnlyPriceFor(state), via },
+    purchase: { kind: "program_only", price: resolved.price, via: resolved.state },
     price_lock: lock,
   };
 }
@@ -149,15 +222,16 @@ export function buyProgramOnly(state: FlowState): FlowState {
 // A trial started after the window closed still runs — it just holds no lock.
 
 export function startTrial(state: FlowState, now: number): FlowState {
-  requireStage(state, ["window_open", "window_closed"], "startTrial");
-  const inWindow = state.stage === "window_open";
-  const lock: PriceLock | null = state.price_lock
+  const s = applyTime(state, now);
+  requireStage(s, ["window_open", "window_closed"], "startTrial");
+  const inWindow = s.stage === "window_open";
+  const lock: PriceLock | null = s.price_lock
     ? inWindow
-      ? { ...state.price_lock, armed_at: iso(now), status: "armed" }
-      : { ...state.price_lock, status: "closed" } // claimed but never armed; window gone
+      ? { ...s.price_lock, armed_at: iso(now), status: "armed" }
+      : { ...s.price_lock, status: "closed" } // claimed but never armed; window gone
     : null;
   return {
-    ...state,
+    ...s,
     stage: "trial_active",
     trial_started_at: iso(now),
     trial_completes_at: iso(now + C.trial_days * DAY),
@@ -169,6 +243,7 @@ export function startTrial(state: FlowState, now: number): FlowState {
 
 export function completeTrial(state: FlowState, now: number): FlowState {
   requireStage(state, ["trial_active"], "completeTrial");
+  const base: FlowState = { ...state, trial_completed_at: iso(now) };
   if (state.price_lock?.status === "armed") {
     const lock: PriceLock = {
       ...state.price_lock,
@@ -177,7 +252,7 @@ export function completeTrial(state: FlowState, now: number): FlowState {
       return_window_closes_at: iso(now + C.lock_return_hours * HOUR),
     };
     return {
-      ...state,
+      ...base,
       stage: "return_window",
       price_lock: lock,
       emails: [
@@ -187,7 +262,7 @@ export function completeTrial(state: FlowState, now: number): FlowState {
     };
   }
   // No lock armed: straight to the list-price choice screen.
-  return { ...state, stage: "choice_list" };
+  return { ...base, stage: "choice_list" };
 }
 
 // ——— Time: window close + 48h lapse are the only clock-driven transitions ———
@@ -216,9 +291,18 @@ export function applyTime(state: FlowState, now: number): FlowState {
 
 // ——— Step 7: Starter downsell — the road back to the completer price ———
 
-export function takeStarter(state: FlowState, via: "premium_first_month" | "standalone"): FlowState {
+export function takeStarter(state: FlowState, via: "premium_first_month" | "standalone", now: number): FlowState {
   requireStage(state, ["choice_list", "window_closed", "return_window"], "takeStarter");
-  return { ...state, stage: "starter_active", starter_via: via };
+  return { ...state, stage: "starter_active", starter_via: via, starter_started_at: iso(now) };
+}
+
+/** Finishing Starter earns the completer price — no 48-hour box, no clock.
+ *  From here the buy transitions actually CHARGE the completer price the
+ *  page promises: the resolver sees starter.completed_at through the
+ *  adapter and resolves the completer candidate. */
+export function completeStarter(state: FlowState, now: number): FlowState {
+  requireStage(state, ["starter_active"], "completeStarter");
+  return { ...state, stage: "starter_completed", starter_completed_at: iso(now) };
 }
 
 // What finishing Starter earns (decided): the completer price, no 48h box.
@@ -226,10 +310,16 @@ export function starterCompletionPrice(kind: "package" | "program_only"): number
   return kind === "package" ? C.completer_package_price : C.completer_program_only_price;
 }
 
-// ——— Step 8: guide capture (last resort) ———
+// ——— Step 8: guide capture (last resort) — a DOOR (G96) ———
+// The guide download opens the first-week window exactly like account
+// creation does; whichever door comes first opens it, and creating the
+// account afterwards claims the SAME window (never a fresh one).
 
-export function captureGuide(state: FlowState): FlowState {
-  if (state.stage === "landing") return { ...state, stage: "guide_captured", guide_captured: true };
+export function captureGuide(state: FlowState, now: number): FlowState {
+  if (state.stage === "landing") {
+    const opened = openWindow(state, "guide_download", now);
+    return { ...opened, stage: "guide_captured", guide_captured: true };
+  }
   return { ...state, guide_captured: true };
 }
 
