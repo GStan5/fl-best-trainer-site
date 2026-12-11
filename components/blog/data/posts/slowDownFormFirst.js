@@ -16,6 +16,18 @@ The weight you're rushing through is usually too heavy to control, too. So your 
 
 Slow the lowering down. Take two to three seconds on the way down. If you can't control it, it's too heavy. Drop the weight and keep the form.
 
+When you are young you can get away with rushing. You can go through the movement without really thinking about it and chase the most weight you can possibly move, because a young body is less likely to get hurt doing it, and even when it does get hurt, the recovery is shorter and hurts less. That margin is gone later. The sloppy rep that cost you nothing at 25 can cost you weeks at 65, and the weeks cost more.
+
+Here is how that gets coached in my classes. I count the lowering out loud for new people. Down, two, three. Up under control. For the first few weeks the count comes from me. After that, people start hearing it in their own heads, and you can watch a whole room slow down together. The weight on the bar is almost always lighter than what the same person was swinging around before they got here. The work is harder anyway. That surprises people every time.
+
+## What do I do when someone cannot slow a rep down?
+
+I take weight off. Every time, no negotiation. A rep that cannot be lowered under control is a rep the muscle is not doing, and the joints are paying for it instead. Dropping ten pounds and owning every inch of the movement has never held one of my members back. Swinging a weight they could not control is how the people who arrive here with sore shoulders and backs got them.
+
+## Does slow mean easy in my classes?
+
+Ask anyone here after a set of chair stands lowered on a three count. Slow is where the shaking starts. The muscle stays loaded the whole way down instead of getting a free ride from gravity, and a light weight held to that standard burns more than a heavy one thrown around. My members figure this out in the first session. The ones who came in chasing heavier weights stop asking about the number on the dumbbell and start asking whether the last rep looked as clean as the first.
+
 Stop and get checked if you have sharp pain, swelling, locking, giving way, dizziness, chest pain, or unusual shortness of breath.
 
 ---
@@ -23,6 +35,7 @@ Stop and get checked if you have sharp pain, swelling, locking, giving way, dizz
 [Get the free 7-day guide →](/start)
 `,
   date: "November 12, 2026",
+  dateModified: "December 11, 2026",
   readTime: "1 min read",
   cluster: "setting_trust",
   image: "/images/cards/slow-down-form-first-after-50/hero.webp",
