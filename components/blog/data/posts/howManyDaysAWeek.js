@@ -18,15 +18,15 @@ Those exact days are not required. Any three days in the week work, as long as t
 
 Each workout runs 30 to 60 minutes. That's an hour and a half to three hours a week.
 
-Here is how that week runs in our classes. Pull day is deadlift, rows, face pulls, carries, and triceps. Push day is chest and shoulders, biceps, face pulls, and carries again. Leg day is squats, Romanian deadlifts, balance work, and carries. Abs run on all three days. Leg day is the day people feel the most, which is why it sits last before the two rest days. Nobody trains two hard days back to back here. The rest days are part of the program, and we plan them the same way we plan the workouts. And none of it is random. Every exercise is in the plan for a reason, picked for the person doing it, so the time they spend training goes to what gets them results instead of a generic plan that was never built for them.
+Here is how that week runs in my classes. Pull day is deadlift, rows, face pulls, carries, and triceps. Push day is chest and shoulders, biceps, face pulls, and carries again. Leg day is squats, Romanian deadlifts, balance work, and carries. Abs run on all three days. Leg day is the day people feel the most, which is why it sits last before the two rest days. Nobody trains two hard days back to back here. The rest days are part of the program, and I plan them the same way I plan the workouts. And none of it is random. Every exercise is in the plan for a reason, picked for the person doing it, so the time they spend training goes to what gets them results instead of a generic plan that was never built for them.
 
-## What happens in our classes when someone misses a day?
+## What happens in my classes when someone misses a day?
 
-Life gets in the way and a day gets missed. We just pick the split back up where it left off instead of doubling up or trying to cram two workouts into one. The week stretches a little and nothing breaks. What we have seen over and over is that the people who keep progressing are the ones who come back for the next session, not the ones who punish themselves for the one they missed.
+Life gets in the way and a day gets missed. I just pick the split back up where it left off instead of doubling up or trying to cram two workouts into one. The week stretches a little and nothing breaks. What I have seen over and over is that the people who keep progressing are the ones who come back for the next session, not the ones who punish themselves for the one they missed.
 
 ## Is three days a week more than the official guideline?
 
-Yes. The CDC puts the floor for adults 65 and older at muscle-strengthening activity on at least 2 days a week, covering all the major muscle groups. We train three because the pull, push, legs split gives every group a full week to recover, and recovery is where our members actually get stronger.
+Yes. The CDC puts the floor for adults 65 and older at muscle-strengthening activity on at least 2 days a week, covering all the major muscle groups. I train three because the pull, push, legs split gives every group a full week to recover, and recovery is where my members actually get stronger.
 
 Stop and get checked if you have sharp pain, swelling, locking, giving way, dizziness, chest pain, or unusual shortness of breath.
 
