@@ -12,6 +12,7 @@ const TOPICS = [
     blurb:
       "New to lifting, or coming back after years off. Start here.",
     ids: [
+      "will-lifting-weights-make-me-bulky",
       "arthritis-or-joint-pain-should-i-still-exercise",
       "hip-or-knee-replacement-can-i-lift-weights",
       "never-lifted-weights-where-to-start",

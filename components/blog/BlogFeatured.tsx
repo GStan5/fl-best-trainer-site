@@ -1,8 +1,7 @@
 import { motion } from "framer-motion";
 import { FaCalendarAlt, FaArrowRight } from "react-icons/fa";
 import { getCategoryIcon } from "./utils/categoryIcons";
-import BlogImage from "./BlogImage"; // Import the BlogImage component
-import { useMediaQuery } from "react-responsive"; // Import the useMediaQuery hook
+import BlogTitleCard from "./BlogTitleCard"; // Title card as real HTML text
 
 export default function BlogFeatured({ posts = [], handlePostSelect }) {
   // Add a guard clause at the top
@@ -15,9 +14,6 @@ export default function BlogFeatured({ posts = [], handlePostSelect }) {
   }
 
   const featuredPost = posts[0]; // Assuming the first post is the featured one
-
-  // Check if the screen size is mobile
-  const isMobile = useMediaQuery({ maxWidth: 767 });
 
   return (
     <motion.div
@@ -40,19 +36,12 @@ export default function BlogFeatured({ posts = [], handlePostSelect }) {
           <div className="absolute inset-0 bg-gradient-to-br from-royal/10 to-transparent opacity-30"></div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Image section with fallback icon */}
-            <div className="relative h-64 lg:h-auto overflow-hidden bg-gradient-to-br from-black/80 to-navy/80">
-              <BlogImage
-                post={featuredPost}
-                className="rounded-xl overflow-hidden"
-                height={isMobile ? "200px" : "400px"}
-                priority
-                sizes="(max-width: 1024px) 100vw, 50vw"
-              />
-
-              {/* No overlay badges on the thumbnail: the title card image
-                  itself carries the Daily Rep masthead, category chip and
-                  title, and overlays covered the card's title text. */}
+            {/* Title card section: the card as live HTML text, centered
+                in the slot at its native 16:9. No overlay badges: the
+                card itself carries the Daily Rep masthead, category
+                chip and title. */}
+            <div className="relative h-64 lg:h-auto overflow-hidden bg-gradient-to-br from-black/80 to-navy/80 flex items-center">
+              <BlogTitleCard post={featuredPost} />
             </div>
 
             {/* Content section */}

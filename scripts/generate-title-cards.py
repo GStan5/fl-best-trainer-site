@@ -16,27 +16,46 @@ public/images/cards/<post-id>/:
     og.png       1200x630  OG / share image
     og.jpg       1200x630  JPEG fallback for platforms that reject WebP/PNG
     og.webp      1200x630
-    hero.webp    1600x900  in-post hero (16:9 layout, master 2400x1350)
+    hero.webp    2400x1350 in-post hero (16:9 layout) — the full master
+                 itself, saved LOSSLESS, so no display surface (post page
+                 or lightbox, incl. retina) ever has to upscale it
     card.webp    800x450   blog index card
 
-Text is rendered at master resolution and only ever downscaled — never
-upscaled — so cards cannot look pixelated. Title is capped at 3 lines
-with a font floor: if a title cannot fit at the floor size the script
-fails loudly (shorten the title at draft stage, do not squeeze it here).
+RENDERING PIPELINE (replaced 2026-12-10 on Gavin's directive after
+three Pillow rounds still looked pixelated to him): text is NOT
+rasterized by Pillow anymore. Each card is an HTML/CSS template that
+reproduces the locked design, rendered by headless Chromium
+(scripts/render-title-card.mjs, CDP, no npm dependencies) — the same
+font engine that renders the site's own HTML titles, so card letters
+get exactly the edges Gavin sees on the page's real text. Chromium
+renders master/hero at deviceScaleFactor 2 and the OG at 1. Pillow is
+used only to re-encode or downscale already-rendered pixels (og.jpg /
+og.webp from the OG render, card.webp from the hero render) — it never
+draws a glyph. Font: Liberation Sans (system font, same family the
+Pillow pipeline used). Title is capped at 3 lines with a font floor:
+if a title cannot fit at the floor size the script fails loudly
+(shorten the title at draft stage, do not squeeze it here).
+
+Chromium binary resolution: $TITLE_CARD_CHROME, else the newest
+~/.cache/ms-playwright/chromium-*/chrome-linux64/chrome, else
+chromium / google-chrome on PATH.
 """
+import glob
+import json
+import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 POSTS_DIR = ROOT / "components" / "blog" / "data" / "posts"
 OUT_ROOT = ROOT / "public" / "images" / "cards"
-
-FONT_DIR = Path("/usr/share/fonts/truetype/liberation")
-BOLD = str(FONT_DIR / "LiberationSans-Bold.ttf")
-REGULAR = str(FONT_DIR / "LiberationSans-Regular.ttf")
+RENDER_JS = Path(__file__).resolve().parent / "render-title-card.mjs"
 
 # Plain-words card category per registry cluster (blog-system registry).
 CARD_CATEGORIES = {
@@ -47,13 +66,104 @@ CARD_CATEGORIES = {
     "setting_trust": "FORM FIRST",
 }
 
-BG_TOP = (13, 21, 38)       # dark navy slate
-BG_BOTTOM = (19, 30, 53)
-ACCENT = (47, 125, 246)     # blue accent bar / chip outline
-CHIP_FILL = (22, 40, 63)
-WHITE = (245, 247, 250)
-SLATE = (147, 165, 196)     # masthead sub + footer
-TITLE_FLOOR = 100           # px at 2400-wide master; never render smaller
+# Design geometry, in CSS px at the 1200-wide design scale (the layout
+# the Pillow pipeline used; positions calibrated against its output).
+# Variants differ only in canvas height, title room, and footer place.
+VARIANTS = {
+    # name: (canvas w, canvas h, dsf, title max height, rule top, footer top)
+    "master": (1200, 630, 2, 242, 534, 558),
+    "og": (1200, 630, 1, 242, 534, 558),
+    "hero": (1200, 675, 2, 287, 579, 603),
+}
+
+HTML_TEMPLATE = """<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+  * {{ margin:0; padding:0; box-sizing:border-box; }}
+  html,body {{ width:1200px; height:{height}px; overflow:hidden; }}
+  body {{
+    font-family:"Liberation Sans", Arial, sans-serif;
+    background: linear-gradient(180deg, rgb(13,21,38) 0%, rgb(19,30,53) 100%);
+    color: rgb(245,247,250);
+    position: relative;
+  }}
+  .accent {{ position:absolute; top:0; left:0; width:1200px; height:10px; background:rgb(47,125,246); }}
+  .masthead {{ position:absolute; left:62px; top:61px; font-size:46px; font-weight:700; line-height:1; white-space:nowrap; }}
+  .sub {{ position:absolute; left:62px; top:119px; font-size:40px; font-weight:700; line-height:1; white-space:pre; }}
+  .chip {{ position:absolute; left:62px; top:186px; height:62px; border:2px solid rgb(47,125,246); border-radius:31px; background:rgb(22,40,63); }}
+  .chip span {{ position:absolute; left:26px; top:15px; font-size:30px; font-weight:700; line-height:1; white-space:nowrap; }}
+  .title {{ position:absolute; left:62px; width:1076px; font-weight:700; }}
+  .rule {{ position:absolute; left:62px; top:{rule_top}px; width:1076px; height:2px; background:rgb(58,74,99); }}
+  .footer {{ position:absolute; left:62px; top:{footer_top}px; font-size:36px; font-weight:700; line-height:1; white-space:nowrap; }}
+</style></head>
+<body>
+  <div class="accent"></div>
+  <div class="masthead">THE DAILY REP</div>
+  <div class="sub">FL Best Trainer  ·  Strength training after 50</div>
+  <div class="chip" id="chip"><span id="chipText"></span></div>
+  <div class="title" id="title"></div>
+  <div class="rule"></div>
+  <div class="footer">flbesttrainer.com</div>
+<script type="application/json" id="card-data">{data_json}</script>
+<script>
+  var DATA = JSON.parse(document.getElementById('card-data').textContent);
+  var MAXW = 1076, TITLE_TOP = 288, MAXH = {maxh};
+  function fitAndRender() {{
+    var chip = document.getElementById('chip');
+    var ct = document.getElementById('chipText');
+    ct.textContent = DATA.chip;
+    chip.style.width = (ct.getBoundingClientRect().width + 52) + 'px';
+    var cv = document.createElement('canvas').getContext('2d');
+    function wrap(title, size) {{
+      cv.font = '700 ' + size + 'px "Liberation Sans"';
+      var words = title.split(' '), lines = [], cur = '';
+      for (var i = 0; i < words.length; i++) {{
+        var trial = cur ? cur + ' ' + words[i] : words[i];
+        if (cv.measureText(trial).width <= MAXW) {{ cur = trial; }}
+        else {{ if (cur) lines.push(cur); cur = words[i]; }}
+      }}
+      if (cur) lines.push(cur);
+      return lines;
+    }}
+    var size = 104, lines = null;
+    while (size >= 50) {{
+      var ls = wrap(DATA.title, size);
+      var lh = Math.floor(size * 1.22);
+      var ok = ls.length <= 3 && lh * ls.length <= MAXH;
+      if (ok) {{
+        cv.font = '700 ' + size + 'px "Liberation Sans"';
+        for (var j = 0; j < ls.length; j++) {{
+          if (cv.measureText(ls[j]).width > MAXW) {{ ok = false; break; }}
+        }}
+      }}
+      if (ok) {{ lines = ls; break; }}
+      size -= 2;
+    }}
+    if (!lines) {{
+      window.__cardError = 'title does not fit 3 lines at the font floor';
+      return;
+    }}
+    var el = document.getElementById('title');
+    var lh2 = Math.floor(size * 1.22);
+    el.style.fontSize = size + 'px';
+    el.style.lineHeight = lh2 + 'px';
+    el.style.top = (TITLE_TOP - (lh2 - 1.125 * size) / 2) + 'px';
+    el.innerHTML = lines.map(function (s) {{
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    }}).join('<br>');
+    window.__cardReady = true;
+  }}
+  Promise.all([
+    document.fonts.load('700 104px "Liberation Sans"'),
+    document.fonts.load('700 46px "Liberation Sans"'),
+    document.fonts.load('700 40px "Liberation Sans"'),
+    document.fonts.load('700 36px "Liberation Sans"'),
+    document.fonts.load('700 30px "Liberation Sans"')
+  ]).then(function () {{ return document.fonts.ready; }}).then(fitAndRender)
+    .catch(function (e) {{ window.__cardError = String(e); }});
+</script>
+</body></html>
+"""
 
 
 def load_posts():
@@ -74,90 +184,44 @@ def load_posts():
     return posts
 
 
-def wrap_title(draw, title, font, max_width):
-    words, lines, current = title.split(), [], ""
-    for word in words:
-        trial = f"{current} {word}".strip()
-        if draw.textlength(trial, font=font) <= max_width:
-            current = trial
-        else:
-            if current:
-                lines.append(current)
-            current = word
-    if current:
-        lines.append(current)
-    return lines
+def find_chrome():
+    env = os.environ.get("TITLE_CARD_CHROME")
+    if env and Path(env).exists():
+        return env
+    cached = sorted(glob.glob(
+        str(Path.home() / ".cache" / "ms-playwright" / "chromium-*"
+            / "chrome-linux64" / "chrome")))
+    if cached:
+        return cached[-1]
+    for name in ("chromium", "chromium-browser", "google-chrome",
+                 "google-chrome-stable"):
+        found = shutil.which(name)
+        if found:
+            return found
+    sys.exit("FAIL: no Chromium binary found (set $TITLE_CARD_CHROME)")
 
 
-def fit_title(draw, title, max_width, start_size, max_height):
-    size = start_size
-    while size >= TITLE_FLOOR:
-        font = ImageFont.truetype(BOLD, size)
-        lines = wrap_title(draw, title, font, max_width)
-        if (
-            len(lines) <= 3
-            and all(draw.textlength(line, font=font) <= max_width for line in lines)
-            and int(font.size * 1.22) * len(lines) <= max_height
-        ):
-            return font, lines
-        size -= 8
-    return None, None
-
-
-def render(post, width, height):
-    """Render one card at the given master size."""
-    s = width / 1200.0  # layout scale vs the 1200px design mock
-    grad = Image.linear_gradient("L").resize((1, height))
-    top = Image.new("RGB", (1, height), BG_TOP)
-    bottom = Image.new("RGB", (1, height), BG_BOTTOM)
-    img = Image.composite(bottom, top, grad).resize((width, height))
-    d = ImageDraw.Draw(img)
-
-    margin = int(62 * s)
-    accent_h = max(6, int(10 * s))
-    d.rectangle([0, 0, width, accent_h], fill=ACCENT)
-
-    y = int(58 * s)
-    masthead = ImageFont.truetype(BOLD, int(46 * s))
-    d.text((margin, y), "THE DAILY REP", font=masthead, fill=WHITE)
-    y += int(58 * s)
-    sub = ImageFont.truetype(REGULAR, int(30 * s))
-    d.text((margin, y), "FL Best Trainer  ·  Strength training after 50",
-           font=sub, fill=SLATE)
-
-    # Category chip
-    chip_text = CARD_CATEGORIES[post["cluster"]]
-    chip_font = ImageFont.truetype(BOLD, int(30 * s))
-    y += int(70 * s)
-    chip_pad_x, chip_h = int(26 * s), int(62 * s)
-    chip_w = int(d.textlength(chip_text, font=chip_font)) + chip_pad_x * 2
-    d.rounded_rectangle([margin, y, margin + chip_w, y + chip_h],
-                        radius=chip_h // 2, fill=CHIP_FILL, outline=ACCENT,
-                        width=max(2, int(2 * s)))
-    d.text((margin + chip_pad_x, y + int(13 * s)), chip_text,
-           font=chip_font, fill=WHITE)
-
-    # Title — 3 lines max, font floor enforced
-    title_top = y + chip_h + int(40 * s)
-    footer_h = int(100 * s)
-    title_font, lines = fit_title(d, post["title"], width - 2 * margin,
-                                  int(104 * s), height - footer_h - title_top)
-    if title_font is None:
-        sys.exit(f"FAIL: title for {post['id']} does not fit 3 lines at the "
-                 f"font floor — shorten the title at draft stage.")
-    line_h = int(title_font.size * 1.22)
-    ty = title_top
-    for line in lines:
-        d.text((margin, ty), line, font=title_font, fill=WHITE)
-        ty += line_h
-
-    # Footer
-    line_y = height - int(96 * s)
-    d.line([margin, line_y, width - margin, line_y], fill=(58, 74, 99),
-           width=max(2, int(2 * s)))
-    foot = ImageFont.truetype(BOLD, int(28 * s))
-    d.text((margin, line_y + int(22 * s)), "flbesttrainer.com",
-           font=foot, fill=SLATE)
+def render_variant(chrome, post, variant, tmpdir):
+    width, height, dsf, maxh, rule_top, footer_top = VARIANTS[variant]
+    data = {"title": post["title"], "chip": CARD_CATEGORIES[post["cluster"]]}
+    html = HTML_TEMPLATE.format(
+        height=height, rule_top=rule_top, footer_top=footer_top,
+        maxh=maxh, data_json=json.dumps(data))
+    html_path = Path(tmpdir) / f"{post['id']}-{variant}.html"
+    png_path = Path(tmpdir) / f"{post['id']}-{variant}.png"
+    html_path.write_text(html, encoding="utf-8")
+    proc = subprocess.run(
+        ["node", str(RENDER_JS), chrome, str(html_path), str(png_path),
+         str(width), str(height), str(dsf)],
+        capture_output=True, text=True, timeout=180)
+    if proc.returncode != 0:
+        sys.exit(f"FAIL: Chromium render of {post['id']} ({variant}): "
+                 f"{proc.stderr.strip()}")
+    img = Image.open(png_path)
+    expected = (width * dsf, height * dsf)
+    if img.size != expected:
+        sys.exit(f"FAIL: {post['id']} ({variant}) rendered {img.size}, "
+                 f"expected {expected}")
     return img
 
 
@@ -167,21 +231,26 @@ def save(img, path, **kw):
 
 
 def main():
+    chrome = find_chrome()
     posts = load_posts()
-    for post in posts:
-        out = OUT_ROOT / post["id"]
-        og_master = render(post, 2400, 1260)
-        save(og_master, out / "master.png")
-        og = og_master.resize((1200, 630), Image.LANCZOS)
-        save(og, out / "og.png")
-        save(og, out / "og.jpg", quality=90)
-        save(og, out / "og.webp", quality=90)
-        hero_master = render(post, 2400, 1350)
-        save(hero_master.resize((1600, 900), Image.LANCZOS),
-             out / "hero.webp", quality=90)
-        save(hero_master.resize((800, 450), Image.LANCZOS),
-             out / "card.webp", quality=90)
-        print(f"card: {post['id']}")
+    with tempfile.TemporaryDirectory() as tmpdir:
+        for post in posts:
+            out = OUT_ROOT / post["id"]
+            master = render_variant(chrome, post, "master", tmpdir)
+            save(master, out / "master.png")
+            og = render_variant(chrome, post, "og", tmpdir)
+            save(og, out / "og.png")
+            save(og, out / "og.jpg", quality=90)
+            save(og, out / "og.webp", quality=90)
+            hero = render_variant(chrome, post, "hero", tmpdir)
+            # Hero ships at full master size, lossless: the Next.js
+            # optimizer re-encodes from this file, so it must start
+            # from clean pixels — a lossy WebP source double-compresses
+            # and softens text.
+            save(hero, out / "hero.webp", lossless=True)
+            save(hero.resize((800, 450), Image.LANCZOS),
+                 out / "card.webp", quality=100)
+            print(f"card: {post['id']}")
     print(f"Generated title cards for {len(posts)} posts.")
 
 
