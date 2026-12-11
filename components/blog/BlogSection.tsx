@@ -1,7 +1,7 @@
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useRef, useEffect } from "react";
-import { FaArrowLeft } from "react-icons/fa";
+import { FaArrowLeft, FaChevronRight } from "react-icons/fa";
 
 // Import sub-components
 import BlogHeader from "./BlogHeader";
@@ -34,6 +34,26 @@ export default function BlogSection({ posts = [] }) {
     }
     return false; // Default: show sidebar expanded
   });
+
+  // Whether the blog navigation panel is shown at all. Default CLOSED on a
+  // first visit (no saved preference) — the panel must never open uninvited;
+  // the visitor opens it from the edge tab, and that choice is remembered.
+  const [sidebarOpen, setSidebarOpen] = useState(() => {
+    if (typeof window !== "undefined") {
+      const savedOpen = localStorage.getItem("blogSidebarOpen");
+      if (savedOpen !== null) {
+        return JSON.parse(savedOpen);
+      }
+    }
+    return false; // Default: no panel on first visit
+  });
+
+  // Remember the visitor's open/closed choice
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("blogSidebarOpen", JSON.stringify(sidebarOpen));
+    }
+  }, [sidebarOpen]);
 
   // Initialize sidebar width from localStorage or default
   const [sidebarWidth, setSidebarWidth] = useState(() => {
@@ -336,9 +356,11 @@ export default function BlogSection({ posts = [] }) {
 
       {/* Redesigned layout with fixed sidebar */}
       <div className="relative">
-        {/* Fixed sidebar - always visible on desktop when client-side has loaded */}
-        {isClientSide && !isMobile && (
+        {/* Fixed sidebar - only when the visitor has opened it (never
+            auto-opens on a first visit) */}
+        {isClientSide && !isMobile && sidebarOpen && (
           <BlogSidebar
+            onClose={() => setSidebarOpen(false)}
             selectedPost={selectedPost}
             categories={categories}
             filteredPosts={filteredPosts}
@@ -354,6 +376,19 @@ export default function BlogSection({ posts = [] }) {
             blogSectionRef={blogSectionRef}
             isMobile={isMobile}
           />
+        )}
+
+        {/* Edge tab to open the blog navigation panel when it is closed */}
+        {isClientSide && !isMobile && !sidebarOpen && (
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="fixed z-[200] left-0 top-1/2 -translate-y-1/2 h-32 w-10 flex items-center justify-center bg-gradient-to-r from-black/90 to-royal/30 hover:to-royal/40 border-t border-r border-b border-royal/40 hover:border-royal/60 rounded-r-md transition-all duration-300 text-royal-light"
+            style={{ boxShadow: "0 0 20px rgba(0,0,0,0.6)" }}
+            title="Open blog navigation"
+            aria-label="Open blog navigation"
+          >
+            <FaChevronRight size={20} />
+          </button>
         )}
 
         {/* Main content area - REMOVED adjust for sidebar */}

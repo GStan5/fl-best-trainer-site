@@ -7,7 +7,8 @@ import assert from "node:assert/strict";
 import {
   applyTime, buyPackage, buyProgramOnly, captureGuide, completeTrial,
   createAccount, initialState, lockIsOutstanding, packagePriceFor,
-  priceBoardLines, starterCompletionPrice, starterOfferLines, startTrial, takeStarter,
+  priceBoardLines, programOnlyPriceFor, programOnlyPriceReason,
+  starterCompletionPrice, starterOfferLines, startTrial, takeStarter,
 } from "./flow";
 import { FLOW_CONFIG as C } from "./config";
 
@@ -152,11 +153,34 @@ test("price board shows the decided list prices and both membership tiers", () =
   assert.match(board, /\$196 every 4 weeks/);
 });
 
-// ——— Program-only is not discounted by the window/lock (package-only promise) ———
+// ——— Program-only in the window: $463, same first-week deal (DECIDED 2026-12-11) ———
 
-test("buyProgramOnly in the window sells at list $900 via list", () => {
+test("buyProgramOnly in the window sells at $463 via window and consumes the claim", () => {
   const s = buyProgramOnly(withAccount());
+  assert.deepEqual(s.purchase, { kind: "program_only", price: 463, via: "window" });
+  assert.equal(s.price_lock?.status, "spent");
+  assert.equal(programOnlyPriceFor(withAccount()), 463);
+  assert.equal(C.window_program_only_price, 463);
+});
+
+test("program-only reason in the window is the first-week reason", () => {
+  const reason = programOnlyPriceReason(withAccount());
+  assert.match(reason, /first 7 days are \$463 for the program alone/);
+  assert.match(reason, /finishing Starter/);
+});
+
+test("buyProgramOnly outside the window sells at list $900 via list (lock states are package-only)", () => {
+  // 48h lock return: the lock promises the PACKAGE price; program-only is list.
+  const doneAt = T0 + DAY + 28 * DAY;
+  const returned = completeTrial(withTrial(), doneAt);
+  assert.equal(returned.stage, "return_window");
+  assert.equal(programOnlyPriceFor(returned), 900);
+  const s = buyProgramOnly(returned);
   assert.deepEqual(s.purchase, { kind: "program_only", price: 900, via: "list" });
+  // List choice screen after the return lapses: still list.
+  const lapsed = applyTime(returned, doneAt + 48 * HOUR);
+  assert.equal(lapsed.stage, "choice_list");
+  assert.deepEqual(buyProgramOnly(lapsed).purchase, { kind: "program_only", price: 900, via: "list" });
 });
 
 // ——— Guide capture is the last resort and never destroys account state ———

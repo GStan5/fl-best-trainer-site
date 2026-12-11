@@ -22,8 +22,8 @@ import Head from "next/head";
 import Link from "next/link";
 import {
   applyTime, buyPackage, buyProgramOnly, captureGuide, completeTrial,
-  createAccount, packagePriceFor, priceBoardLines, starterOfferLines,
-  startTrial, takeStarter,
+  createAccount, packagePriceFor, priceBoardLines, programOnlyPriceFor,
+  programOnlyPriceReason, starterOfferLines, startTrial, takeStarter,
 } from "../lib/hero-flow/flow";
 import { FLOW_CONFIG as C } from "../lib/hero-flow/config";
 import { DEMO_ACCOUNT_ID, DEMO_EMAIL, DEMO_NOW, demoInitialState } from "../lib/hero-flow/mock";
@@ -57,6 +57,7 @@ export default function FlagshipLanding() {
   const [emailInput, setEmailInput] = useState(DEMO_EMAIL);
 
   const pkgPrice = useMemo(() => packagePriceFor(state), [state]);
+  const poPrice = useMemo(() => programOnlyPriceFor(state), [state]);
   const advance = (to: number) => {
     setNow(to);
     setState((s) => applyTime(s, to));
@@ -192,8 +193,9 @@ export default function FlagshipLanding() {
               Buy the package — ${pkgPrice}
             </button>
             <button style={S.btnAlt} onClick={() => setState((s) => buyProgramOnly(s))}>
-              Program only — ${C.program_only_list_price}
+              Program only — ${poPrice}
             </button>
+            <p style={S.p}>{programOnlyPriceReason(state)}</p>
             <p style={S.p}>
               <strong>Not ready to buy?</strong> Start the free {C.trial_days / 7}-week
               trial and your ${C.window_package_price} stays locked. Finish the

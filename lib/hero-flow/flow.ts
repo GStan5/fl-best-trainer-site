@@ -102,14 +102,46 @@ export function buyPackage(state: FlowState, now: number): FlowState {
   };
 }
 
+// ——— Pricing: what program-only costs THIS account right now ———
+// DECIDED 2026-12-11 (Gavin): inside the first-week window, program-only
+// carries the same first-week deal as the package — $463. The lock states
+// (trial early-buy, 48h return) are package-price promises only, so
+// everywhere else program-only is list; its other road to $463 is the
+// Starter completer price, which never expires. Mirrors the
+// purchase-system resolver (state "window", program_only_window_price).
+
+export function programOnlyPriceFor(state: FlowState): number {
+  if (state.stage === "window_open") return C.window_program_only_price;
+  return C.program_only_list_price;
+}
+
+export function programOnlyVia(state: FlowState): "window" | "list" {
+  return state.stage === "window_open" ? "window" : "list";
+}
+
+// The one-sentence reason the program-only price carries (mirrors the
+// purchase-system resolver's window reason for program-only).
+export function programOnlyPriceReason(state: FlowState): string {
+  if (state.stage === "window_open") {
+    return `Your first 7 days are $${C.window_program_only_price} for the program alone — the same first-week deal as the package. After the week, $${C.window_program_only_price} is earned by finishing Starter, and the finisher's price never expires.`;
+  }
+  return `Program only is the list price — $${C.program_only_list_price}.`;
+}
+
 export function buyProgramOnly(state: FlowState): FlowState {
   requireStage(state, ["window_open", "trial_active", "return_window", "choice_list", "window_closed"], "buyProgramOnly");
-  // The window/lock discount is on the package; program-only sells at list
-  // in this flow (its $463 completer price is earned via Starter, decided).
+  const via = programOnlyVia(state);
+  // A window-priced purchase consumes the window claim, whichever product
+  // it buys (mirrors purchase-system checkout + buyPackage above).
+  const lock: PriceLock | null =
+    state.price_lock && via !== "list"
+      ? { ...state.price_lock, status: "spent" }
+      : state.price_lock;
   return {
     ...state,
     stage: "owned",
-    purchase: { kind: "program_only", price: C.program_only_list_price, via: "list" },
+    purchase: { kind: "program_only", price: programOnlyPriceFor(state), via },
+    price_lock: lock,
   };
 }
 

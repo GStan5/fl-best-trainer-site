@@ -9,6 +9,7 @@ export const FLOW_CONFIG = {
   package_list_price: 1200, // Flagship package, list
   program_only_list_price: 900, // Flagship program only, list
   window_package_price: 763, // eager-buyer window price for the package
+  window_program_only_price: 463, // DECIDED 2026-12-11 (Gavin): program-only carries the same first-week deal inside the window — mirrors lib/purchase-system (program_only_window_price). After the week, $463 is the completer price only, earned by finishing Starter.
   completer_package_price: 763, // earned by finishing Starter (decided)
   completer_program_only_price: 463, // earned by finishing Starter (decided)
   membership_core_price: 97, // per 4-week cycle
