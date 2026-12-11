@@ -18,12 +18,23 @@ Start with two or three days a week and keep it simple. Learn the movements firs
 
 Everybody starts somewhere. Starting light is how you keep going.
 
+Here is what the first sessions look like with us. A new person starts with chair stands, standing up and sitting down under control. Then wall push-ups, then a short farmer carry with a light weight in each hand. That is the whole first workout for a lot of people. It looks easy on paper. By the third round of chair stands, nobody is calling it easy.
+
+## How long do our beginners stay on the light weights?
+
+As long as it takes to own the movement. Some people add a little weight in the second week. Some take a month on the same dumbbells while the form gets solid. We have never had a beginner fall behind by going too light at the start. We have seen plenty quit other programs because the first month was too much, too fast.
+
+## Are most people over 65 already lifting?
+
+No, and the numbers are not close. In 2022, only 13.9 percent of adults 65 and older met the federal guidelines for both aerobic and muscle-strengthening activity. Almost everybody who walks into our classes is starting from the same place, including the people who look like they have been doing it for years.
+
 ---
 
 [Get the free 7-day guide →](/start)
 `,
   date: "December 3, 2026",
-  readTime: "1 min read",
+  dateModified: "December 11, 2026",
+  readTime: "2 min read",
   cluster: "starting_point",
   image: "/images/cards/never-lifted-weights-where-to-start/hero.webp",
   ogImage: "/images/cards/never-lifted-weights-where-to-start/og.png",
