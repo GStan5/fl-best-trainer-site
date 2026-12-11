@@ -7,6 +7,11 @@ import TrainingPricing from "@/components/training/TrainingPricing";
 import ContactSection from "@/components/training/ContactSection";
 import TestimonialCarousel from "@/components/home/TestimonialCarousel";
 import SEO from "@/components/shared/SEO";
+import {
+  BUSINESS_ID,
+  TRAINING_PRICING_FAQS,
+  buildFAQPageSchema,
+} from "@/components/shared/SchemaMarkup";
 
 export default function InHomeTraining() {
   const [isMounted, setIsMounted] = useState(false);
@@ -32,6 +37,7 @@ export default function InHomeTraining() {
     serviceType: "Personal Training",
     provider: {
       "@type": "LocalBusiness",
+      "@id": BUSINESS_ID,
       name: "FL Best Trainer",
       address: {
         "@type": "PostalAddress",
@@ -110,7 +116,7 @@ export default function InHomeTraining() {
         keywords="in-home personal training, mobile personal trainer, Bradenton personal trainer, Anna Maria Island fitness, Longboat Key workouts, in-home workouts, Southwest Florida trainer"
         url="/training"
         ogImage="/images/training-og.jpg"
-        schema={schema}
+        schema={[schema, buildFAQPageSchema(TRAINING_PRICING_FAQS)]}
       />
 
       {isMounted && (
