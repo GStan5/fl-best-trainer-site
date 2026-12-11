@@ -56,6 +56,28 @@ test("rotation: week 4 push slot rotates after 3 exposures; week 1 does not rota
   assert.equal(w1.new_this_week.length, 0);
 });
 
+test("rotation is SUSPENDED in a retest week (§15.4): the seated occupant stays, nothing is announced new", () => {
+  const retestWeek = clone(TOP_MEMBER, { retest_week: true });
+  const r = renderDay(retestWeek, FLAGSHIP_TEMPLATE, "push", TODAY);
+  assert.equal(r.entries.find((e) => e.entry_ref === "push-4")!.exercise.id, "chair-push-up"); // seated occupant, not the rotated pick
+  assert.equal(r.new_this_week.length, 0);
+});
+
+test("pain snapshot (§15.3 step 2): a sharp event recorded mid-session does not change the render it started with", () => {
+  // The page renders from a snapshot of pain events taken when the
+  // session started; an event recorded DURING the session folds in only
+  // at the next render (the next day). Regression for the safety-path
+  // defect: feeding the new event straight into the live render flipped
+  // the day and hid the member's logged sets behind the blocked screen.
+  const event = { exercise_id: "dumbbell-floor-press", date: TODAY, kind: "sharp/boundary" as const };
+  const snapshotRender = renderDay(TOP_MEMBER, FLAGSHIP_TEMPLATE, "push", TODAY); // snapshot: no event yet
+  assert.equal(snapshotRender.blocked, null);
+  assert.ok(snapshotRender.entries.some((e) => e.exercise.id === "dumbbell-floor-press"), "the day's work stays visible");
+  const nextRender = renderDay(clone(TOP_MEMBER, { pain_events: [event] }), FLAGSHIP_TEMPLATE, "push", TODAY);
+  assert.ok(nextRender.blocked !== null || !nextRender.entries.some((e) => e.exercise.id === "dumbbell-floor-press"),
+    "at the NEXT render the event takes effect — the exercise is suppressed or the day is blocked");
+});
+
 test("rotation never touches anchors or the main lift", () => {
   const w4 = renderDay(TOP_MEMBER, FLAGSHIP_TEMPLATE, "push", TODAY);
   assert.equal(w4.entries.find((e) => e.entry_ref === "push-1")!.exercise.id, "dumbbell-floor-press");

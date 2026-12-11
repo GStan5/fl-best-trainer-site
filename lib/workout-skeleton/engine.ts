@@ -392,7 +392,9 @@ function slotOccupant(
   const occupant = EXERCISE_BY_ID[state.occupant_id];
   // Unlock-occupied slots never rotate (§15.4) — the choice is the member's.
   const unlockOccupied = member.unlock_choices.some((c) => c.enabled && c.target_entry_ref === entry.ref && c.resolution_status === "resolved_replace");
-  const canRotate = template.kind === "flagship" && !unlockOccupied &&
+  // §15.4: rotation is suspended in retest weeks — the retest must
+  // measure the same seated work, never a freshly rotated slot.
+  const canRotate = template.kind === "flagship" && !unlockOccupied && member.retest_week !== true &&
     member.week_index > state.seated_week && exposures(member, occupant.id) >= CONFIG.rotation_min_exposures;
   if (canRotate) {
     const inCooldown = (id: string) => {

@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   bestSet, cantDoTodaySwap, classifySession, lastPerformance, premiumLayersVisible,
-  programRestPreference, renderDay, resolveSetDone, resolveUnlock, summarizeSession,
+  programRestPreference, renderDay, resolveSetDone, resolveUnlock, sessionSatisfied, summarizeSession,
 } from "../../lib/workout-skeleton/engine";
 import { CONFIG } from "../../lib/workout-skeleton/config";
 import { CATALOG, FLAGSHIP_TEMPLATE, GRIP_TEMPLATE, BALANCE_TEMPLATE, EXERCISE_BY_ID, TEMPLATES } from "../../lib/workout-skeleton/data";
@@ -320,6 +320,7 @@ function ExerciseCard(p: CardProps) {
 interface ReportData {
   state: "complete" | "partial" | "abandoned";
   boundaryStop: boolean;
+  satisfied: boolean; // the engine's own §6.4 verdict (sessionSatisfied) — the report never contradicts it
   skipped: number;
   lines: { name: string; did: string }[];
   comparisons: string[];
@@ -595,7 +596,7 @@ export default function WorkoutPreviewPage() {
     const next = isFlagshipDay
       ? `Next session: your ${{ push: "pull", pull: "legs", legs: "push" }[day as "push" | "pull" | "legs"]} day — whenever you choose it. A missed day moves the plan; it never fails it.`
       : `Next session: your next ${template.id === "grip-v1" ? "Grip Strength" : "Balance"} session, on a day you choose — a missed day moves the plan; it never fails it.`;
-    setReport({ state, boundaryStop, skipped: summary.skipped, lines, comparisons, next });
+    setReport({ state, boundaryStop, satisfied: sessionSatisfied(state, boundaryStop), skipped: summary.skipped, lines, comparisons, next });
   };
 
   const firstGrayKey = render.entries.find((e) => grayForEntry(e))?.entry_ref ?? null;
@@ -620,6 +621,15 @@ export default function WorkoutPreviewPage() {
             {d === "grip" ? "Grip plan" : d === "balance" ? "Balance plan" : `${d} day`}
           </button>
         ))}
+        {isFlagshipDay && (
+          <span style={{ fontSize: 15 }}>
+            Retest week:{" "}
+            <button onClick={() => setMember((m) => ({ ...m, retest_week: !m.retest_week }))}
+              style={{ padding: "8px 14px", minHeight: 44, borderRadius: 999, border: "1px solid #a8a29e", background: member.retest_week ? "#1c1917" : "#fff", color: member.retest_week ? "#fff" : "#1c1917", cursor: "pointer" }}>
+              {member.retest_week ? "On — rotation paused" : "Off"}
+            </button>
+          </span>
+        )}
         {isFlagshipDay && (
           <span style={{ marginLeft: "auto", fontSize: 15 }}>
             Length:{" "}
@@ -666,7 +676,8 @@ export default function WorkoutPreviewPage() {
           <strong style={{ fontSize: 20 }}>Your workout report</strong>
           <p style={{ fontSize: 16 }}>
             {report.state === "complete" && "Complete — every set logged. This one counts."}
-            {report.state === "partial" && `Partial — ${report.skipped} set${report.skipped === 1 ? "" : "s"} skipped. It's in your history, honestly marked partial — a partial day doesn't count as a finished workout.`}
+            {report.state === "partial" && !report.satisfied && `Partial — ${report.skipped} set${report.skipped === 1 ? "" : "s"} skipped. It's in your history, honestly marked partial — a partial day doesn't count as a finished workout.`}
+            {report.state === "partial" && report.satisfied && `You stopped early for symptoms, with work already logged — so this session counts as a finished workout. It's in your history, honestly marked as stopped for symptoms.`}
             {report.state === "abandoned" && "Nothing was logged this time. The plan just moves to your next day — nothing is lost."}
           </p>
           {report.boundaryStop && <p style={{ fontSize: 16 }}>You stopped for symptoms. A safety stop is never a shortfall, and it never counts against you.</p>}

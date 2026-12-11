@@ -219,6 +219,7 @@ export interface MemberState {
   sessions: SessionLog[]; // history (set_logs grouped by session)
   pain_events: PainEvent[];
   week_index: number; // which block week the preview renders (rotation is week-boundary, §15.4)
+  retest_week?: boolean; // §15.4: rotation is SUSPENDED in retest weeks — the seated exercises stay put so the retest measures the same work
   // Rotation state — in production this is DERIVED from render_logs + set_logs
   // (§3.4/§15.4), never hand-kept; the mock carries the derived values directly.
   slot_state: Record<string, { occupant_id: string; seated_week: number }>;

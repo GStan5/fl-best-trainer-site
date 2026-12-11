@@ -10,7 +10,7 @@ import {
   claimGuarantee, createGuaranteeBook, evaluateGuarantee, guaranteeReview,
   satisfiedSessions, type TrainingEvidence,
 } from "./guarantee";
-import { grantSidePlanUnlock, redeemGrant } from "./referral";
+import { attributeAccountCreation, grantSidePlanUnlock, onFlagshipPurchase, redeemGrant } from "./referral";
 import { iso } from "./spine";
 
 const T0 = new Date("2026-12-10T15:00:00Z").getTime();
@@ -39,8 +39,8 @@ const evidence = (over: Partial<TrainingEvidence> = {}): TrainingEvidence => ({
   retest: null,
   ...over,
 });
-const flatRetest = (at: number) => ({
-  submittedAt: iso(at), variables: VARS, baseline: [6, 20, 30], retest: [6, 20, 30],
+const flatRetest = (at: number, isFirstRetest = true) => ({
+  submittedAt: iso(at), isFirstRetest, variables: VARS, baseline: [6, 20, 30], retest: [6, 20, 30],
 });
 
 // ——— The hoop ———
@@ -73,7 +73,7 @@ test("no baseline or fewer than 12 satisfied sessions → in_block; hoop met wit
 test("any one variable improving = progress — no claim, and claiming throws", () => {
   const { r, p, purchase } = buyer("window");
   const book = createGuaranteeBook();
-  const ev = evidence({ retest: { submittedAt: iso(T0 + 42 * DAY), variables: VARS, baseline: [6, 20, 30], retest: [6, 21, 30] } });
+  const ev = evidence({ retest: { submittedAt: iso(T0 + 42 * DAY), isFirstRetest: true, variables: VARS, baseline: [6, 20, 30], retest: [6, 21, 30] } });
   assert.equal(evaluateGuarantee(book, p, purchase.purchase_id, ev, T0 + 43 * DAY).status, "progress_made");
   assert.throws(() => claimGuarantee(r, book, p.person_id, purchase.purchase_id, ev, T0 + 43 * DAY), /not available/);
 });
@@ -102,13 +102,24 @@ test("a list buyer is refunded $1,200 — never more than paid", () => {
 
 // ——— The 30-day claim window runs from the retest RESULT ———
 
-test("claim inside 30 days of the result works even long after purchase; day 31 the guarantee has closed", () => {
+test("a late FIRST retest still opens the claim clock from its RESULT; day 31 after the result the guarantee has closed", () => {
   const { r, p, purchase } = buyer("list");
   const book = createGuaranteeBook();
-  const ev = evidence({ retest: flatRetest(T0 + 200 * DAY) }); // a very late retest
+  // The first retest, taken very late: eligibility keys to the FIRST
+  // retest whenever it is taken — the 30 days run from its result, not
+  // from Day 42 and not from the purchase.
+  const ev = evidence({ retest: flatRetest(T0 + 200 * DAY) });
   assert.equal(evaluateGuarantee(book, p, purchase.purchase_id, ev, T0 + 229 * DAY).status, "eligible");
   assert.equal(evaluateGuarantee(book, p, purchase.purchase_id, ev, T0 + 231 * DAY).status, "claim_window_lapsed");
   assert.throws(() => claimGuarantee(r, book, p.person_id, purchase.purchase_id, ev, T0 + 231 * DAY), /not available/);
+});
+
+test("a LATER retest never creates a claim — first retest only (§8), however flat the numbers", () => {
+  const { r, p, purchase } = buyer("window");
+  const book = createGuaranteeBook();
+  const ev = evidence({ retest: flatRetest(T0 + 200 * DAY, false) }); // not the first retest
+  assert.equal(evaluateGuarantee(book, p, purchase.purchase_id, ev, T0 + 201 * DAY).status, "not_first_retest");
+  assert.throws(() => claimGuarantee(r, book, p.person_id, purchase.purchase_id, ev, T0 + 201 * DAY), /not available/);
 });
 
 // ——— Claim effects on bundled grants ———
@@ -126,6 +137,50 @@ test("claiming ends unredeemed bundled grants and revokes a redeemed free side p
   assert.equal(redeemed.status, "revoked");
   assert.ok(!p.referral.owned_plan_ids.includes("balance"));
   assert.match(claim.effects.join(" "), /stays payable/);
+});
+
+// ——— Phase 2 × Phase 3: a guarantee claim is a full refund (G97 step-back) ———
+
+function referredBuyer() {
+  const r = createRegistry();
+  const member = createAccount(r, "acct-member", "member@example.com", T0);
+  const friend = createAccount(r, "acct-friend", "friend@example.com", T0);
+  attributeAccountCreation(r, friend, member.referral.code, T0);
+  const out = checkout(r, friend.person_id, "package", "card-friend", T0 + DAY);
+  const counted = onFlagshipPurchase(r, friend, out.purchase, "grip", T0 + DAY);
+  assert.ok(counted.counted);
+  return { r, member, friend, purchase: out.purchase, grant: counted.grant! };
+}
+
+test("a settled guarantee claim steps the referral back: counter, unused unlock, and both vested $10s (G97)", () => {
+  const { r, member, friend, purchase, grant } = referredBuyer();
+  assert.equal(member.referral.referred_buyers, 1);
+  assert.equal(grant.status, "granted");
+  const book = createGuaranteeBook();
+  const ev = evidence({ retest: flatRetest(T0 + 42 * DAY) });
+  const claim = claimGuarantee(r, book, friend.person_id, purchase.purchase_id, ev, T0 + 43 * DAY);
+  assert.equal(claim.status, "settled");
+  assert.ok(purchase.refunded_at); // the claim marks the purchase refunded
+  assert.equal(member.referral.referred_buyers, 0); // counter steps back
+  assert.equal(grant.status, "revoked"); // unused unlock revoked
+  assert.ok(!member.referral.owned_plan_ids.includes("grip"));
+  for (const side of [member, friend]) {
+    const ref = side.credits.filter((c) => c.type === "referral");
+    assert.ok(ref.length > 0 && ref.every((c) => c.status === "revoked"), "both vested thank-yous revoked");
+  }
+  assert.match(claim.effects.join(" "), /steps back/);
+});
+
+test("…but a DELIVERED referral reward is never clawed back by a guarantee claim", () => {
+  const { r, member, friend, purchase, grant } = referredBuyer();
+  redeemGrant(r, member.person_id, grant.grant_id, T0 + 5 * DAY); // delivered before the claim
+  const book = createGuaranteeBook();
+  const ev = evidence({ retest: flatRetest(T0 + 42 * DAY) });
+  const claim = claimGuarantee(r, book, friend.person_id, purchase.purchase_id, ev, T0 + 43 * DAY);
+  assert.equal(claim.status, "settled"); // the claim itself still pays in full
+  assert.equal(member.referral.referred_buyers, 1); // counter does not step back
+  assert.equal(grant.status, "redeemed"); // delivered reward stands
+  assert.ok(member.credits.some((c) => c.type === "referral" && c.status === "vested"));
 });
 
 // ——— Monthly review split ———

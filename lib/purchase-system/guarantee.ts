@@ -12,6 +12,7 @@
 
 import { PURCHASE_CONFIG as C } from "./config";
 import { getPerson, iso, ms } from "./spine";
+import { onPurchaseRefunded } from "./referral";
 import type { GuaranteeClaim, GuaranteeStatus, Person, Registry } from "./types";
 import {
   classifySession, retestVerdict, sessionSatisfied,
@@ -32,6 +33,10 @@ export interface TrainingEvidence {
   blockSessions: SessionEvidence[]; // the first 4-week block, in order
   retest: {
     submittedAt: string; // ISO — the claim clock runs from the RESULT
+    // FIRST retest only (§8): the guarantee keys to the first retest
+    // WHENEVER it is taken — a late first retest still opens the claim
+    // clock from its result — but a later retest never creates a claim.
+    isFirstRetest: boolean;
     variables: Pick<TestVariable, "direction" | "floor">[];
     baseline: number[];
     retest: number[];
@@ -80,6 +85,12 @@ export function evaluateGuarantee(
     status = "in_block";
   } else if (!ev.retest) {
     status = "awaiting_retest";
+  } else if (!ev.retest.isFirstRetest) {
+    // First retest ONLY (§8): this purchase's first retest already
+    // happened (or this evidence describes a later one). Later retests
+    // belong to the membership guarantee — they never open this claim,
+    // however flat the numbers are.
+    status = "not_first_retest";
   } else {
     const verdict = retestVerdict(
       ev.retest.variables.map((v) => ({ direction: v.direction, floor: v.floor })),
@@ -136,6 +147,17 @@ export function claimGuarantee(
 
   buy.ownership_ended_at = iso(now);
   effects.push("Flagship ownership ended — the purchase is returned.");
+
+  // A settled guarantee claim IS a full cash refund of this purchase, so
+  // the referral machinery steps back exactly as it does for any full
+  // refund (G97): if this purchase counted for a referrer and the reward
+  // is unused, the counter steps back and the unused unlock + vested
+  // thank-yous are revoked. A delivered reward is never clawed back.
+  buy.refunded_at = iso(now);
+  const stepBack = onPurchaseRefunded(r, person, buy, now);
+  if (stepBack.steppedBack) {
+    effects.push("This purchase had counted for the member who referred you — their unused referral reward steps back with the refund.");
+  }
 
   // Bundled grants ride on the purchase (grants whose source is THIS
   // purchase: the package's free-side-plan choice). Unredeemed ones end;

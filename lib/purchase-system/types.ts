@@ -138,6 +138,7 @@ export type GuaranteeStatus =
   | "no_purchase"
   | "in_block" // hoop not yet met (baseline and/or 12 satisfied sessions)
   | "awaiting_retest" // hoop met, Day-42 retest not yet submitted
+  | "not_first_retest" // a retest was submitted, but it is not the FIRST one — later retests never create a claim (§8)
   | "eligible" // nothing improved; inside the 30-day claim window
   | "progress_made" // any variable improved — no claim, ever, on this purchase
   | "claim_window_lapsed" // 30 days passed unclaimed; the guarantee closed
