@@ -138,7 +138,9 @@ export default function BlogPostView({
             {/* Author byline — visible author + credentials + published date */}
             <p className="text-sm text-white/70 mb-4">
               By Gavin Stanifer, NASM-CPT · Published {selectedPost.date}
-              {selectedPost.dateModified
+              {selectedPost.dateModified &&
+              selectedPost.dateModified !== selectedPost.date &&
+              selectedPost.dateModified !== selectedPost.dateISO
                 ? ` · Updated ${selectedPost.dateModified}`
                 : ""}
             </p>

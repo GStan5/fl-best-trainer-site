@@ -8,6 +8,10 @@ import Hero from "@/components/home/Hero";
 import InstagramFeed from "@/components/home/InstagramFeed";
 import TrainingPricing from "@/components/training/TrainingPricing";
 import ContactSection from "@/components/training/ContactSection";
+import {
+  FAQPageSchema,
+  TRAINING_PRICING_FAQS,
+} from "@/components/shared/SchemaMarkup";
 import { useRouter } from "next/router";
 
 export default function Home() {
@@ -93,6 +97,10 @@ export default function Home() {
 
         {/* Canonical URL */}
         <link rel="canonical" href="https://www.flbesttrainer.com" />
+
+        {/* FAQPage schema for the FAQ block inside TrainingPricing,
+            which renders on this page (see SchemaMarkup). */}
+        <FAQPageSchema faqs={TRAINING_PRICING_FAQS} />
       </Head>
 
       <Layout>

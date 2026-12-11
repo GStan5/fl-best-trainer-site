@@ -10,12 +10,14 @@ import ServicesHighlight from "../components/about/ServicesHighlight";
 import Stats from "../components/about/Stats";
 import ContactSection from "@/components/training/ContactSection";
 import SEO from "@/components/shared/SEO";
+import { PERSON_ID, BUSINESS_ID } from "@/components/shared/SchemaMarkup";
 
 export default function About() {
   // Person schema for better representation in search results
   const schema = {
     "@context": "https://schema.org",
     "@type": "Person",
+    "@id": PERSON_ID,
     name: "Gavin Stanifer",
     jobTitle: "NASM Certified Personal Trainer",
     description:
@@ -28,6 +30,7 @@ export default function About() {
     ],
     worksFor: {
       "@type": "Organization",
+      "@id": BUSINESS_ID,
       name: "FL Best Trainer",
       url: "https://www.flbesttrainer.com",
     },

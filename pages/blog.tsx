@@ -5,6 +5,7 @@ import ContactSection from "@/components/training/ContactSection";
 import Layout from "@/components/shared/Layout";
 import SEO from "@/components/shared/SEO";
 import { getAllPosts } from "../utils/markdown";
+import { PERSON_ID, BUSINESS_ID } from "@/components/shared/SchemaMarkup";
 
 const BlogSection = dynamic(() => import("../components/blog/BlogSection"), {
   loading: () => (
@@ -22,6 +23,7 @@ export default function Blog({ posts }) {
       "Expert fitness advice, workout tips, and training strategies from Southwest Florida's premier personal trainer.",
     publisher: {
       "@type": "Organization",
+      "@id": BUSINESS_ID,
       name: "FL Best Trainer",
       logo: {
         "@type": "ImageObject",
@@ -30,6 +32,7 @@ export default function Blog({ posts }) {
     },
     author: {
       "@type": "Person",
+      "@id": PERSON_ID,
       name: "Gavin Stanifer",
       jobTitle: "NASM Certified Personal Trainer",
       url: "https://www.flbesttrainer.com/about",
@@ -41,6 +44,7 @@ export default function Blog({ posts }) {
       datePublished: post.date || new Date().toISOString(),
       author: {
         "@type": "Person",
+        "@id": PERSON_ID,
         name: "Gavin Stanifer",
       },
       url: `https://www.flbesttrainer.com/blog/${post.id}`,

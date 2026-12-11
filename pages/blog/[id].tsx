@@ -4,6 +4,19 @@ import { useRouter } from "next/router";
 import Layout from "@/components/shared/Layout";
 import BlogPostView from "@/components/blog/BlogPostView";
 import { getAllPosts, getPostById } from "../../utils/markdown";
+import { PERSON_ID, BUSINESS_ID } from "@/components/shared/SchemaMarkup";
+
+// A post's own modified date, when its data provides one. Posts may carry
+// it as `dateModified`, `updated`, or `modified`; none do today.
+function rawModifiedDate(post) {
+  return post.dateModified || post.updated || post.modified || undefined;
+}
+
+function toISO(value) {
+  if (!value) return undefined;
+  const parsed = new Date(value);
+  return isNaN(parsed.getTime()) ? undefined : parsed.toISOString();
+}
 
 const SITE = "https://www.flbesttrainer.com";
 
@@ -27,6 +40,8 @@ export default function BlogPostPage({ post }) {
     ? undefined
     : parsedDate.toISOString();
   const imageUrl = absoluteImage(post.ogImage || post.image);
+  const modifiedISO = toISO(rawModifiedDate(post));
+  const dateModifiedISO = modifiedISO || dateISO;
 
   const schema = {
     "@context": "https://schema.org",
@@ -36,6 +51,7 @@ export default function BlogPostPage({ post }) {
     ...(imageUrl ? { image: imageUrl } : {}),
     author: {
       "@type": "Person",
+      "@id": PERSON_ID,
       name: "Gavin Stanifer",
       url: `${SITE}/about`,
       jobTitle: "NASM Certified Personal Trainer",
@@ -48,6 +64,7 @@ export default function BlogPostPage({ post }) {
     },
     publisher: {
       "@type": "Organization",
+      "@id": BUSINESS_ID,
       name: "FL Best Trainer",
       logo: {
         "@type": "ImageObject",
@@ -55,8 +72,10 @@ export default function BlogPostPage({ post }) {
       },
     },
     ...(dateISO ? { datePublished: dateISO } : {}),
-    // Posts carry no modified date, so dateModified equals datePublished.
-    ...(dateISO ? { dateModified: dateISO } : {}),
+    // Real dateModified: the post's own modified/updated date when its
+    // data provides one, falling back to datePublished when none exists
+    // (no post carries one today, so served output is unchanged).
+    ...(dateModifiedISO ? { dateModified: dateModifiedISO } : {}),
     mainEntityOfPage: {
       "@type": "WebPage",
       "@id": postUrl,
@@ -116,9 +135,22 @@ export async function getStaticProps({ params }) {
     ? undefined
     : parsedDate.toISOString();
 
+  // BlogPostView shows an "Updated" line off post.dateModified, so only
+  // pass one through when the post carries a real modified date that is
+  // distinct from its published date; otherwise drop any such field.
+  const modifiedRaw = rawModifiedDate(post);
+  const modifiedISO = toISO(modifiedRaw);
+  const out = { ...post };
+  delete out.dateModified;
+  delete out.updated;
+  delete out.modified;
+  if (modifiedRaw && modifiedISO && modifiedISO !== dateISO) {
+    out.dateModified = modifiedRaw;
+  }
+
   return {
     props: {
-      post: dateISO ? { ...post, dateISO } : post,
+      post: dateISO ? { ...out, dateISO } : out,
     },
   };
 }
