@@ -123,21 +123,42 @@ test("Starter completer: $763 package / $463 program-only, no clock on it", () =
   assert.equal(resolvePrice(p, "program_only", muchLater).price, 463);
 });
 
-// ——— The $463-in-window switch (OPEN sub-item, default OFF) ———
+// ——— The $463-in-window switch (DECIDED 2026-12-11: ON) ———
+// In the first week both versions carry the same first-week deal: package
+// $763, program-only $463. After the week, $463 is earned only by finishing
+// Starter — and the finisher's never expires, while the window's does.
 
-test("program-only in the window is $900 at list while the switch is OFF (decided default)", () => {
+test("program-only in the window is $463 by default — the first-week price, with its reason", () => {
   const p = viaAccount();
   const res = resolvePrice(p, "program_only", T0 + DAY);
+  assert.equal(res.price, 463);
+  assert.equal(res.state, "window");
+  assert.match(res.reason, /first 7 days are \$463 for the program alone/i);
+});
+
+test("program-only after the window lapses is $900 at list (the window's $463 expires)", () => {
+  const p = viaAccount();
+  const res = resolvePrice(p, "program_only", T0 + 10 * DAY);
   assert.equal(res.price, 900);
   assert.equal(res.state, "list");
 });
 
-test("with the switch ON (hypothetical adoption), program-only in the window is $463", () => {
+test("a program-only window purchase consumes the window; the next resolution is list", () => {
+  const r = createRegistry();
+  const p = viaAccount(r);
+  const out = checkout(r, p.person_id, "program_only", "card-1", T0 + DAY);
+  assert.equal(out.purchase.price_paid, 463);
+  assert.equal(out.purchase.price_state, "window");
+  assert.ok(p.window?.consumed_at);
+  assert.equal(resolvePrice(p, "program_only", T0 + 2 * DAY).price, 900);
+});
+
+test("the switch still governs: with it OFF, program-only in the window holds list $900", () => {
   const p = viaAccount();
-  const onCfg = { ...C, program_only_window_price_enabled: true } as unknown as typeof C;
-  const res = resolvePrice(p, "program_only", T0 + DAY, onCfg);
-  assert.equal(res.price, 463);
-  assert.equal(res.state, "window");
+  const offCfg = { ...C, program_only_window_price_enabled: false } as unknown as typeof C;
+  const res = resolvePrice(p, "program_only", T0 + DAY, offCfg);
+  assert.equal(res.price, 900);
+  assert.equal(res.state, "list");
 });
 
 // ——— Checkout consumption + one-per-person at payment ———

@@ -172,7 +172,7 @@ export default function PurchasePreview() {
                 Program only: ${resolvePrice(visitor, "program_only", now).price}{" "}
                 <span style={S.note}>({resolvePrice(visitor, "program_only", now).state}) — {resolvePrice(visitor, "program_only", now).reason}</span>
               </p>
-              <p style={S.note}>Program-only in the window stays $900: the $463 is the Starter-completer price. (An open sub-item — one config switch, currently OFF.)</p>
+              <p style={S.note}>Program-only in the window is $463 — the same first-week deal as the package (decided 2026-12-11). After the week, $463 is earned only by finishing Starter, and the finisher's never expires. Program-only stays unadvertised; the package + premium pair is the hero offer.</p>
               {lapsedStatement(visitor, now) && <div style={S.warn}>{lapsedStatement(visitor, now)}</div>}
             </>
           ) : <p style={S.note}>No person record yet — the resolver has nobody to price. Take a door.</p>}

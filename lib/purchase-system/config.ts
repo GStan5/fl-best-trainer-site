@@ -1,8 +1,7 @@
 // Purchase-system config — every price, duration, and switch the resolver,
 // guarantee, referral, and promo machinery uses. No number lives in engine
 // code or page copy; change it here, as data. Prices are the DECIDED figures
-// from the ledger (see purchase-system-plan-2026-12-10.md); nothing here is
-// new except where a switch is explicitly marked OPEN.
+// from the ledger (see purchase-system-plan-2026-12-10.md).
 
 export const PURCHASE_CONFIG = {
   // ——— Prices (decided) ———
@@ -13,13 +12,16 @@ export const PURCHASE_CONFIG = {
   completer_program_only_price: 463, // earned by finishing Starter (decided)
   promo_package_price: 999, // quarterly promo, package only in v1 (adopted)
 
-  // ——— OPEN SUB-ITEM (plan item 10 — NOT decided) ———
-  // Does the first-week window also discount program-only to the completer
-  // price ($463)? The decided $463 is the Starter-completer price; extending
-  // it into the window needs Gavin's own tap. Default OFF: program-only
-  // stays at list $900 inside the window. Flip this one switch (and nothing
-  // else) if he adopts the extension.
-  program_only_window_price_enabled: false,
+  // ——— Program-only in the window (plan item 10 sub-item — DECIDED
+  // 2026-12-11, Gavin, agreeing with the joint Grim/Alex/Stan
+  // recommendation) ———
+  // The first-week window discounts program-only to $463, the same
+  // first-week deal the package carries ($763): in the first week both
+  // versions carry the same deal. After the week, the only way back to
+  // $463 is earning it by finishing Starter — and the finisher's $463
+  // never expires, while the window's does. Program-only stays an
+  // unadvertised product; the Flagship + premium pair is the hero offer.
+  program_only_window_price_enabled: true,
   program_only_window_price: 463, // value used only when the switch is ON
 
   // ——— Window / lock geometry (decided) ———

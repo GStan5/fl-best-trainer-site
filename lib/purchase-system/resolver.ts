@@ -77,14 +77,17 @@ function candidates(p: Person, product: ProductKind, now: number, cfg: typeof C 
         reason: `Your first 7 days are $${C.window_package_price} — your week started ${fmt(p.window.opened_at)} and runs through ${fmt(p.window.closes_at)}.`,
       });
     } else if (cfg.program_only_window_price_enabled) {
+      // DECIDED 2026-12-11: program-only carries the same first-week deal
+      // as the package — $463 inside the window. After the week, $463 is
+      // the completer price only, earned by finishing Starter.
       out.push({
         state: "window",
         price: cfg.program_only_window_price,
-        reason: `Your first 7 days are $${cfg.program_only_window_price} for the program alone — your week started ${fmt(p.window.opened_at)}.`,
+        reason: `Your first 7 days are $${cfg.program_only_window_price} for the program alone — your week started ${fmt(p.window.opened_at)} and runs through ${fmt(p.window.closes_at)}.`,
       });
     }
-    // Switch OFF (the decided default): program-only holds NO window price;
-    // its $463 is the completer price only. The window simply doesn't apply.
+    // Switch OFF: program-only holds NO window price; its $463 is the
+    // completer price only. The window simply doesn't apply.
   }
 
   // The quarterly promo — package only in v1, eligibility per §A5, and only
