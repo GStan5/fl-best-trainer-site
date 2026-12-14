@@ -26,7 +26,10 @@ const TOPICS = [
   {
     title: "Form and the exercises",
     blurb: "How to move right, and the exercises Gavin leans on most.",
-    ids: ["farmer-carries-every-class"],
+    ids: [
+      "if-nobody-is-watching-me-online-how-do-i-know-my-form-is-right",
+      "farmer-carries-every-class",
+    ],
   },
 ];
 
