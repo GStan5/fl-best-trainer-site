@@ -12,6 +12,7 @@ const TOPICS = [
     blurb:
       "New to lifting, or coming back after years off. Start here.",
     ids: [
+      "my-knees-hurt-on-stairs-or-squats-should-i-stop-lifting",
       "is-this-soreness-or-is-it-pain",
       "will-lifting-weights-make-me-bulky",
       "arthritis-or-joint-pain-should-i-still-exercise",
