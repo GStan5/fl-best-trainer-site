@@ -1,3 +1,4 @@
+import { setsAndRepsBeginner } from "./posts/setsAndRepsBeginner";
 import { kneesHurtOnStairs } from "./posts/kneesHurtOnStairs";
 import { sorenessOrPain } from "./posts/sorenessOrPain";
 import { nobodyWatchingOnline } from "./posts/nobodyWatchingOnline";
@@ -15,6 +16,7 @@ import { tooLateToStart } from "./posts/tooLateToStart";
 // The Daily Rep only. Older pre-system posts were removed 2026-12-02
 // (Gavin approved); their URLs redirect to /blog/start-here in next.config.js.
 export const blogPosts = [
+  setsAndRepsBeginner,
   kneesHurtOnStairs,
   sorenessOrPain,
   nobodyWatchingOnline,
