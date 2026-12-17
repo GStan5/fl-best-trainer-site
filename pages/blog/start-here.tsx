@@ -12,6 +12,7 @@ const TOPICS = [
     blurb:
       "New to lifting, or coming back after years off. Start here.",
     ids: [
+      "do-i-need-to-get-in-shape-before-i-start",
       "how-many-sets-and-reps-should-a-beginner-do",
       "my-knees-hurt-on-stairs-or-squats-should-i-stop-lifting",
       "is-this-soreness-or-is-it-pain",
