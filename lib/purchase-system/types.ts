@@ -1,7 +1,9 @@
-// Purchase-system record shapes — preview/mock only: state lives in memory
-// behind these shapes, which mirror the real tables the launch build will
-// persist (identity spine, window, price_lock, purchases, credit ledger,
-// referral counters, guarantee claims, promo windows). No database.
+// Purchase-system record shapes — these shapes mirror the real tables
+// (identity spine, window, price_lock, purchases, credit ledger,
+// referral counters, guarantee claims, promo windows). S2 (store.ts)
+// persists them durably behind the PurchaseStore interface —
+// preview-local today; the production tables are written in
+// database/add-purchase-system-tables.sql, gated, not yet run.
 //
 // S1 (2026-12-18) completed the record model to the Stan spec
 // (stan-spec-purchase-persistence-and-checkout-DRAFT.md §5): the purchase
@@ -113,9 +115,22 @@ export interface LockRecord {
   status: LockStatus;
 }
 
+// Which road the buyer took into Starter (decided record 2026-11-28;
+// the vocabulary mirrors hero-flow's FlowState.starter_via, which
+// carries the same fact on its side of the adapter): "standalone" —
+// the buyer bought Starter itself for $149; "premium_first_month" —
+// Starter came free with the first premium month ($37). The completer
+// price branches on it (config carries both pairs); both paths total
+// $800 / $500 all-in.
+export type StarterVia = "standalone" | "premium_first_month";
+
 export interface StarterRecord {
   started_at: string;
   completed_at: string | null; // completer price is live from this moment, no clock on it
+  // Null only on records written before the path was modelled (S2).
+  // The resolver treats null as the standalone path: on that road the
+  // $149 was paid, so the $149 counts.
+  via: StarterVia | null;
 }
 
 export interface TrialRecord {

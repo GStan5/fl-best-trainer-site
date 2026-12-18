@@ -17,6 +17,16 @@ export const PURCHASE_CONFIG = {
   // the window and trial-lock price (and the membership path's pair).
   completer_package_price: 651, // earned by finishing Starter — standalone path (decided)
   completer_program_only_price: 351, // earned by finishing Starter — standalone path (decided)
+  // The SECOND completer pair (S2, decided record 2026-11-28): the
+  // membership path into Starter. Starter free with the first premium
+  // month ($37 below) → completer is $763 package / $463 program-only,
+  // and the finisher's $463 never expires. Same totals as the
+  // standalone path: $37 + $763 = $800, $37 + $463 = $500. The
+  // resolver branches on StarterRecord.via; neither pair is a
+  // discount on the other — they are the two roads' prices.
+  completer_membership_package_price: 763, // membership path (decided)
+  completer_membership_program_only_price: 463, // membership path (decided)
+  premium_first_month_price: 37, // first premium month; Starter is free with it (decided record)
   promo_package_price: 999, // quarterly promo, package only in v1 (adopted)
   starter_price: 149, // Starter, standalone (decided record; spec §4)
 

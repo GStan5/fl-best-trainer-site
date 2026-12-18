@@ -40,6 +40,23 @@ export function doorForPriceState(state: PriceState): Door {
   }
 }
 
+/**
+ * The completer price THIS person earned — it branches on the road
+ * they took into Starter (decided record 2026-11-28, both pairs in
+ * config as data). Standalone Starter cost $149 and the $149 counts →
+ * $651/$351. Starter free with the first premium month ($37) →
+ * $763/$463, the finisher's price that never expires. Every path
+ * totals $800 / $500. A Starter record with no via (written before
+ * the path was modelled) prices as the standalone path.
+ */
+export function completerPriceFor(p: Person, product: FlagshipProduct): number {
+  const membership = p.starter?.via === "premium_first_month";
+  if (product === "package") {
+    return membership ? C.completer_membership_package_price : C.completer_package_price;
+  }
+  return membership ? C.completer_membership_program_only_price : C.completer_program_only_price;
+}
+
 interface Candidate {
   state: PriceState;
   price: number;
@@ -51,11 +68,13 @@ function candidates(p: Person, product: FlagshipProduct, now: number, cfg: typeo
   const fmt = (isoStr: string) =>
     new Date(isoStr).toLocaleDateString("en-US", { month: "long", day: "numeric" });
 
-  // Starter completer — earned, no clock on it.
+  // Starter completer — earned, no clock on it. The price is the
+  // pair for the road this person took into Starter (see
+  // completerPriceFor): $651/$351 standalone, $763/$463 membership.
   if (p.starter?.completed_at) {
     out.push({
       state: "completer",
-      price: product === "package" ? C.completer_package_price : C.completer_program_only_price,
+      price: completerPriceFor(p, product),
       reason: "You finished Starter, and this is the price finishing earns — yours any time, with no clock on it.",
     });
   }
@@ -97,7 +116,8 @@ function candidates(p: Person, product: FlagshipProduct, now: number, cfg: typeo
     } else if (cfg.program_only_window_price_enabled) {
       // DECIDED 2026-12-11: program-only carries the same first-week deal
       // as the package — $463 inside the window. After the week, $463 is
-      // the completer price only, earned by finishing Starter.
+      // the membership-path completer price only, earned by finishing
+      // Starter on that road (the standalone road earns $351 instead).
       out.push({
         state: "window",
         price: cfg.program_only_window_price,
@@ -175,7 +195,7 @@ export function assessWindowUseAtPayment(
     if (samePerson) {
       return {
         verdict: "void",
-        reason: `The first-week price is once per person, and this payment method already used it — so this purchase is at the price below. Finish Starter and the $${C.completer_package_price} completer price is yours again, with no clock on it.`,
+        reason: `The first-week price is once per person, and this payment method already used it — so this purchase is at the price below. Finish Starter and the $${completerPriceFor(buyer, "package")} completer price is yours again, with no clock on it.`,
       };
     }
     return {
@@ -405,5 +425,5 @@ export function lapsedStatement(p: Person, now: number): string | null {
   if (!p.window || now < ms(p.window.closes_at) || p.window.consumed_at) return null;
   const fmt = (isoStr: string) =>
     new Date(isoStr).toLocaleDateString("en-US", { month: "long", day: "numeric" });
-  return `The first-week price is once per person. Yours ran ${fmt(p.window.opened_at)} through ${fmt(p.window.closes_at)}. Starter is the road back to $${C.completer_package_price} — finish it and the completer price is yours again, with no clock on it.`;
+  return `The first-week price is once per person. Yours ran ${fmt(p.window.opened_at)} through ${fmt(p.window.closes_at)}. Starter is the road back to $${completerPriceFor(p, "package")} — finish it and the completer price is yours again, with no clock on it.`;
 }

@@ -126,6 +126,18 @@ test("a completer purchase records door=completer at the corrected $651, resting
   assert.equal(out.purchase.window_reference, `starter completed ${p.starter!.completed_at}`);
 });
 
+test("a membership-path completer purchase records door=completer at $763, on the premium_first_month road", () => {
+  const r = createRegistry();
+  const p = viaAccount(r);
+  startStarter(r, p, T0 + 30 * DAY, "premium_first_month");
+  completeStarter(r, p, T0 + 72 * DAY);
+  const out = checkout(r, p.person_id, "package", "card-1", T0 + 300 * DAY);
+  assert.equal(out.purchase.door, "completer");
+  assert.equal(out.purchase.amount_paid, 763);
+  assert.equal(out.purchase.credit_basis, 763);
+  assert.equal(out.purchase.window_reference, `starter completed ${p.starter!.completed_at}`);
+});
+
 // ——— Events: refund and the recorded window refusal (criterion 20) ———
 
 test("a full refund appends a refunded event and moves the fulfilment state", () => {

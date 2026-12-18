@@ -4,7 +4,7 @@
 // PERSON, so a second account for the same human finds the same record.
 
 import { INSTANCE_CONFIG, PURCHASE_CONFIG as C } from "./config";
-import type { Person, Registry, WindowDoor } from "./types";
+import type { Person, Registry, StarterVia, WindowDoor } from "./types";
 
 const DAY = 24 * 3600_000;
 const HOUR = 3600_000;
@@ -169,14 +169,23 @@ export function completeTrial(r: Registry, person: Person, now: number): Person 
 
 // ——— Starter: the earned road back ———
 
-export function startStarter(r: Registry, person: Person, now: number): Person {
-  if (!person.starter) person.starter = { started_at: iso(now), completed_at: null };
+/**
+ * Start Starter, recording WHICH road the buyer took in (decided
+ * record 2026-11-28): "standalone" (bought Starter for $149) or
+ * "premium_first_month" (Starter free with the first premium month).
+ * The road is written once, when the record is created — the first
+ * road taken stands, like every other first-touch fact on the spine.
+ */
+export function startStarter(
+  r: Registry, person: Person, now: number, via: StarterVia = "standalone",
+): Person {
+  if (!person.starter) person.starter = { started_at: iso(now), completed_at: null, via };
   return person;
 }
 
 /** Finishing Starter earns the completer price — no clock on it, ever. */
 export function completeStarter(r: Registry, person: Person, now: number): Person {
-  if (!person.starter) person.starter = { started_at: iso(now), completed_at: null };
+  if (!person.starter) person.starter = { started_at: iso(now), completed_at: null, via: null };
   person.starter = { ...person.starter, completed_at: iso(now) };
   return person;
 }

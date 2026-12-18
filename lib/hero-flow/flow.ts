@@ -82,7 +82,13 @@ export function toResolverPerson(state: FlowState): Person {
         }
       : null,
     starter: state.starter_started_at
-      ? { started_at: state.starter_started_at, completed_at: state.starter_completed_at }
+      ? {
+          started_at: state.starter_started_at,
+          completed_at: state.starter_completed_at,
+          // The road into Starter crosses the adapter too (S2): the
+          // resolver's completer price branches on it.
+          via: state.starter_via,
+        }
       : null,
     trial: state.trial_started_at
       ? {

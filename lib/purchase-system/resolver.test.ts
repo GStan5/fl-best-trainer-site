@@ -128,6 +128,30 @@ test("Starter completer: $651 package / $351 program-only, no clock on it", () =
   assert.equal(resolvePrice(p, "program_only", muchLater).price, 351);
 });
 
+test("Starter completer, membership path: $763 package / $463 program-only, no clock on it", () => {
+  // The SECOND decided pair (S2; decided record 2026-11-28): Starter
+  // free with the first premium month ($37) → completer $763/$463,
+  // and the finisher's $463 never expires — same no-clock promise,
+  // different pair. startStarter records the road on the record.
+  const r = createRegistry();
+  const p = viaAccount(r);
+  startStarter(r, p, T0 + 30 * DAY, "premium_first_month");
+  completeStarter(r, p, T0 + 72 * DAY);
+  assert.equal(p.starter?.via, "premium_first_month");
+  const muchLater = T0 + 300 * DAY;
+  const pkg = resolvePrice(p, "package", muchLater);
+  assert.equal(pkg.price, 763);
+  assert.equal(pkg.state, "completer");
+  assert.equal(resolvePrice(p, "program_only", muchLater).price, 463);
+});
+
+test("both Starter roads total the same: $149 + $651 = $37 + $763 = $800 (and $500 program-only)", () => {
+  assert.equal(C.starter_price + C.completer_package_price, 800);
+  assert.equal(C.starter_price + C.completer_program_only_price, 500);
+  assert.equal(C.premium_first_month_price + C.completer_membership_package_price, 800);
+  assert.equal(C.premium_first_month_price + C.completer_membership_program_only_price, 500);
+});
+
 // ——— The $463-in-window switch (DECIDED 2026-12-11: ON) ———
 // In the first week both versions carry the same first-week deal: package
 // $763, program-only $463. After the week, $463 is earned only by finishing
