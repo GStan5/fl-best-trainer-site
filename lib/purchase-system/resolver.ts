@@ -22,8 +22,8 @@ import type {
   PurchaseEvent, PurchaseRecord, Registry, ResolvedPrice,
 } from "./types";
 
-const listFor = (product: FlagshipProduct) =>
-  product === "package" ? C.package_list_price : C.program_only_list_price;
+const listFor = (product: FlagshipProduct, cfg: typeof C = C) =>
+  product === "package" ? cfg.package_list_price : cfg.program_only_list_price;
 
 /**
  * The S1 door mapping (see the Door type in types.ts for the decision):
@@ -50,12 +50,12 @@ export function doorForPriceState(state: PriceState): Door {
  * totals $800 / $500. A Starter record with no via (written before
  * the path was modelled) prices as the standalone path.
  */
-export function completerPriceFor(p: Person, product: FlagshipProduct): number {
+export function completerPriceFor(p: Person, product: FlagshipProduct, cfg: typeof C = C): number {
   const membership = p.starter?.via === "premium_first_month";
   if (product === "package") {
-    return membership ? C.completer_membership_package_price : C.completer_package_price;
+    return membership ? cfg.completer_membership_package_price : cfg.completer_package_price;
   }
-  return membership ? C.completer_membership_program_only_price : C.completer_program_only_price;
+  return membership ? cfg.completer_membership_program_only_price : cfg.completer_program_only_price;
 }
 
 interface Candidate {
@@ -75,7 +75,7 @@ function candidates(p: Person, product: FlagshipProduct, now: number, cfg: typeo
   if (p.starter?.completed_at) {
     out.push({
       state: "completer",
-      price: completerPriceFor(p, product),
+      price: completerPriceFor(p, product, cfg),
       reason: "You finished Starter, and this is the price finishing earns — yours any time, with no clock on it.",
     });
   }
@@ -111,8 +111,8 @@ function candidates(p: Person, product: FlagshipProduct, now: number, cfg: typeo
     if (product === "package") {
       out.push({
         state: "window",
-        price: C.window_package_price,
-        reason: `Your first 7 days are $${C.window_package_price} — your week started ${fmt(p.window.opened_at)} and runs through ${fmt(p.window.closes_at)}.`,
+        price: cfg.window_package_price,
+        reason: `Your first 7 days are $${cfg.window_package_price} — your week started ${fmt(p.window.opened_at)} and runs through ${fmt(p.window.closes_at)}.`,
       });
     } else if (cfg.program_only_window_price_enabled) {
       // DECIDED 2026-12-11: program-only carries the same first-week deal
@@ -135,8 +135,8 @@ function candidates(p: Person, product: FlagshipProduct, now: number, cfg: typeo
   if (product === "package" && w && promoEligibility(p, now).eligible) {
     out.push({
       state: "promo",
-      price: C.promo_package_price,
-      reason: `Flagship is $${C.promo_package_price} this week — one of four published weeks a year for people who haven't bought yet.`,
+      price: cfg.promo_package_price,
+      reason: `Flagship is $${cfg.promo_package_price} this week — one of four published weeks a year for people who haven't bought yet.`,
     });
   }
 
@@ -150,7 +150,7 @@ function candidates(p: Person, product: FlagshipProduct, now: number, cfg: typeo
  * the person holds (it is never shown to someone holding better).
  */
 export function resolvePrice(p: Person, product: FlagshipProduct, now: number, cfg: typeof C = C): ResolvedPrice {
-  const list = listFor(product);
+  const list = listFor(product, cfg);
   const cands = candidates(p, product, now, cfg);
   const best = cands.reduce<Candidate | null>(
     (acc, c) => (acc === null || c.price < acc.price ? c : acc), null);
@@ -513,31 +513,31 @@ export interface BuyDoor {
  * plus any live promo (carried in the resolved price when eligible).
  * The discount is one real step away, never handed over for arriving.
  */
-export function directBuySurface(p: Person, product: FlagshipProduct, now: number): {
+export function directBuySurface(p: Person, product: FlagshipProduct, now: number, cfg: typeof C = C): {
   resolved: ResolvedPrice;
   doors: BuyDoor[];
 } {
-  const resolved = resolvePrice(p, product, now);
+  const resolved = resolvePrice(p, product, now, cfg);
   const doors: BuyDoor[] = [
     {
       id: "trial",
       title: "Start the free 4-week trial",
-      line: "Train with the real program first — starting inside your first week locks the $763 price, and finishing opens it for 48 hours.",
+      line: `Train with the real program first — starting inside your first week locks the $${cfg.window_package_price} price, and finishing opens it for 48 hours.`,
     },
     {
       id: "guide",
       title: "Download the free 7-day guide",
-      line: "The guide starts your first week: $763 for 7 days from the download.",
+      line: `The guide starts your first week: $${cfg.window_package_price} for 7 days from the download.`,
     },
     {
       id: "account",
       title: "Make your free account",
-      line: "An account made before you buy starts the same first week — $763 for 7 days.",
+      line: `An account made before you buy starts the same first week — $${cfg.window_package_price} for 7 days.`,
     },
     {
       id: "starter",
       title: "Finish Starter",
-      line: `Finishing Starter earns the $${C.completer_package_price} completer price any time, with no clock on it.`,
+      line: `Finishing Starter earns the $${cfg.completer_package_price} completer price any time, with no clock on it.`,
     },
   ];
   return { resolved, doors };

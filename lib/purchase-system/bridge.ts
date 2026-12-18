@@ -276,12 +276,13 @@ export function chooseFreeSidePlan(
  */
 export function openCreditWindowAtFirstRetest(
   person: Person, purchase: PurchaseRecord, retestSubmittedAt: string,
+  cfg: typeof C = C,
 ): boolean {
   if (purchase.credit_state !== "pending_retest" || purchase.credit_basis === null) return false;
   const opens = ms(retestSubmittedAt);
-  const computed = opens + C.credit_window_days * DAY_MS;
+  const computed = opens + cfg.credit_window_days * DAY_MS;
   const floor = premiumMonthsEnd(person, purchase)
-    ?? iso(ms(purchase.purchased_at) + C.bridge_premium_months * CYCLE_MS);
+    ?? iso(ms(purchase.purchased_at) + cfg.bridge_premium_months * cfg.membership_cycle_days * DAY_MS);
   purchase.credit_window_opens_at = retestSubmittedAt;
   purchase.credit_window_closes_at = iso(Math.max(computed, ms(floor)));
   purchase.credit_state = "open";

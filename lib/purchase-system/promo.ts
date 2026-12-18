@@ -8,12 +8,12 @@ import { PROMO_CALENDAR, PURCHASE_CONFIG as C, type PromoWindowConfig } from "./
 import { getPerson, iso, ms, nextId } from "./spine";
 import type { Person, Registry } from "./types";
 
-export function activePromoWindow(now: number): PromoWindowConfig | null {
-  return PROMO_CALENDAR.find((w) => now >= ms(w.opens_at) && now < ms(w.closes_at)) ?? null;
+export function activePromoWindow(now: number, calendar: PromoWindowConfig[] = PROMO_CALENDAR): PromoWindowConfig | null {
+  return calendar.find((w) => now >= ms(w.opens_at) && now < ms(w.closes_at)) ?? null;
 }
 
-export function nextPromoWindow(now: number): PromoWindowConfig | null {
-  return PROMO_CALENDAR.find((w) => ms(w.opens_at) > now) ?? null;
+export function nextPromoWindow(now: number, calendar: PromoWindowConfig[] = PROMO_CALENDAR): PromoWindowConfig | null {
+  return calendar.find((w) => ms(w.opens_at) > now) ?? null;
 }
 
 export function ownsFlagship(p: Person): boolean {

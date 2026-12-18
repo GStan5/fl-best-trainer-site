@@ -1,0 +1,394 @@
+// S9 — the Profile config rows (spec §4, §7 criterion 22).
+//
+// Every business value the purchase system reads lives HERE, as a
+// config ROW: key, value, the decided source the value comes from,
+// and a status. The status is the honesty mechanism:
+//
+//   - "decided"       — the value is in the decided record; the
+//                       row's `source` names where (a dated decision,
+//                       an adopted setup, a spec decision D1–D6).
+//   - "working_value" — the value is a preview working value, NOT a
+//                       decided record (builder-settleable seams
+//                       under spec §9, and the §5.13 authority
+//                       amounts the owner still owes). A working
+//                       value is labelled here, in the config, so
+//                       no surface can ever present it as decided.
+//
+// config.ts ASSEMBLES its exports from these rows through
+// loadProfileConfig() — the rows are the single source; the typed
+// config objects the engine imports are a view over them. Changing
+// a row changes behaviour with no code change (criterion 22, proven
+// per class in config.test.ts: price, window length, credit).
+//
+// The loader is strict on purpose: a duplicate key, a missing key,
+// an unknown key, a row with no source, or a value of the wrong
+// shape throws at load. A config that cannot name where every value
+// came from does not load at all.
+//
+// In the preview the rows live in this module because the preview
+// has no Profile store to read them from (the production database
+// is never a target — build plan §4; the schema that would carry
+// these rows at go-live is the parked schema gate's). The row
+// SHAPE is the production shape: key, value, source, status —
+// moving the rows into the Profile's store is a data move, not a
+// code change, when that gate opens.
+
+export type ConfigRowStatus = "decided" | "working_value";
+
+export interface ProfileConfigRow {
+  key: string;
+  value: unknown;
+  /** Where the value comes from — a dated decision, an adopted
+   *  setup, a spec section. Required: a row with no source throws. */
+  source: string;
+  status: ConfigRowStatus;
+}
+
+// ——— The scalar purchase config, as a typed view over the rows ———
+
+export interface PurchaseConfigValues {
+  package_list_price: number;
+  program_only_list_price: number;
+  window_package_price: number;
+  completer_package_price: number;
+  completer_program_only_price: number;
+  completer_membership_package_price: number;
+  completer_membership_program_only_price: number;
+  premium_first_month_price: number;
+  promo_package_price: number;
+  starter_price: number;
+  program_only_window_price_enabled: boolean;
+  program_only_window_price: number;
+  window_days: number;
+  lock_return_hours: number;
+  trial_days: number;
+  guarantee_block_sessions: number;
+  guarantee_claim_days: number;
+  referral_thank_you_credit: number;
+  side_plan_list_value: number;
+  first_block_credit: number;
+  price_protection_days: number;
+  bridge_premium_months: number;
+  credit_window_days: number;
+  payments_provider: string;
+  checkout_attempt_expires_minutes: number;
+  webhook_tolerance_seconds: number;
+  payment_confirming_recheck_minutes: number;
+  membership_cycle_days: number;
+  tenure_worked_weeks_required: number;
+  tenure_free_weeks_earned: number;
+}
+
+// ——— Structured rows, typed ———
+
+export interface TierRow {
+  id: string;
+  customer_name: string;
+  cycle_price: number;
+  premium: boolean;
+  founding_cap: number | null;
+}
+
+export interface PromoWindowRow {
+  id: string;
+  opens_at: string; // ISO
+  closes_at: string; // ISO
+}
+
+export interface CreditTypeRow {
+  label: string;
+  expires_days: number | null; // null = never expires
+}
+
+export interface AuthorityRow {
+  tier: string;
+  max_amount: number | null; // null = no cap (the owner tier)
+}
+
+export interface LoadedProfileConfig {
+  purchase: PurchaseConfigValues;
+  promo_calendar: PromoWindowRow[];
+  membership_tiers: TierRow[];
+  credit_type_config: Record<string, CreditTypeRow>;
+  manual_credit_authority: AuthorityRow[];
+  checkout_paths: { success_path: string; cancel_path: string };
+  instance_config: { business_id: string; currency: string };
+}
+
+// ——— The rows ———
+// One row per value. Prices and geometry first (all decided), then
+// the structured sets. Working values are labelled where they sit.
+
+export const PROFILE_CONFIG_ROWS: ProfileConfigRow[] = [
+  // ——— Prices (decided record; spec §4) ———
+  { key: "package_list_price", value: 1200, status: "decided",
+    source: "Decided record 2026-12-10/11 (spec §4) — Flagship package, list" },
+  { key: "program_only_list_price", value: 900, status: "decided",
+    source: "Decided record 2026-12-10/11 (spec §4) — Flagship program only, list (quiet, unadvertised)" },
+  { key: "window_package_price", value: 763, status: "decided",
+    source: "Decided record 2026-12-10 (spec §4) — first-week window price, package" },
+  { key: "completer_package_price", value: 651, status: "decided",
+    source: "Decided record; Gavin tap 2026-11-28 (spec §4) — standalone Starter path completer, package; the $149 counts, every path totals $800" },
+  { key: "completer_program_only_price", value: 351, status: "decided",
+    source: "Decided record; Gavin tap 2026-11-28 (spec §4) — standalone Starter path completer, program only; every path totals $500" },
+  { key: "completer_membership_package_price", value: 763, status: "decided",
+    source: "Decided record 2026-11-28 — membership path into Starter (Starter free with the first premium month), package" },
+  { key: "completer_membership_program_only_price", value: 463, status: "decided",
+    source: "Decided record 2026-11-28 — membership path completer, program only; the finisher's $463 never expires" },
+  { key: "premium_first_month_price", value: 37, status: "decided",
+    source: "Decided record — first premium month; Starter is free with it (the $37 is the month, never Starter's price)" },
+  { key: "promo_package_price", value: 999, status: "decided",
+    source: "Adopted 2026-12-10 — quarterly winback promo, package only" },
+  { key: "starter_price", value: 149, status: "decided",
+    source: "Decided record (spec §4) — Starter, standalone" },
+  { key: "program_only_window_price_enabled", value: true, status: "decided",
+    source: "DECIDED 2026-12-11 (Gavin) — program-only carries the same first-week deal as the package" },
+  { key: "program_only_window_price", value: 463, status: "decided",
+    source: "DECIDED 2026-12-11 (Gavin) — program-only first-week window price, used only while the switch above is on" },
+
+  // ——— Window / lock / trial geometry (decided) ———
+  { key: "window_days", value: 7, status: "decided",
+    source: "Decided record — the first-week window, opened only at a pre-purchase door" },
+  { key: "lock_return_hours", value: 48, status: "decided",
+    source: "Adopted 2026-12-10 — the armed lock's post-trial return window" },
+  { key: "trial_days", value: 28, status: "decided",
+    source: "Adopted — the free 4-week trial (whole first Flagship block)" },
+
+  // ——— Guarantee (adopted 2026-12-10) ———
+  { key: "guarantee_block_sessions", value: 12, status: "decided",
+    source: "Adopted 2026-12-10 — the guarantee hoop: 12 fully logged workouts in the first block" },
+  { key: "guarantee_claim_days", value: 30, status: "decided",
+    source: "Adopted 2026-12-10 — one-tap claim window from the retest result" },
+
+  // ——— Referral + side-plan value (adopted 2026-12-10) ———
+  { key: "referral_thank_you_credit", value: 10, status: "decided",
+    source: "Adopted 2026-12-10 — $10 to EACH side, vesting only on the referred friend's first Flagship purchase" },
+  { key: "side_plan_list_value", value: 249, status: "decided",
+    source: "Decided record — side plan list price; also the accounting value of a granted side plan" },
+
+  // ——— First-block credit + price protection ———
+  { key: "first_block_credit", value: 147, status: "decided",
+    source: "Decided record (spec §4) — the first block's $147, credited once, never double-counted" },
+  { key: "price_protection_days", value: 30, status: "decided",
+    source: "Adopted 2026-12-10 — a list-price package buyer within 30 days before a promo window receives (list − promo) as membership credit" },
+
+  // ——— Bridge (Flagship offer setup, ADOPTED 2026-12-18) ———
+  { key: "bridge_premium_months", value: 3, status: "decided",
+    source: "ADOPTED 2026-12-18 — 3 months of premium (top tier) free on every Flagship door" },
+  { key: "credit_window_days", value: 90, status: "decided",
+    source: "DECIDED 2026-12-18 (Gavin tap) — spec §10 D2: the bridge credit window's length from the first retest; never closes while the free premium months run" },
+
+  // ——— Payments (spec §6; D1 DECIDED 2026-12-18: Stripe) ———
+  { key: "payments_provider", value: "stripe", status: "decided",
+    source: "DECIDED 2026-12-18 (Gavin tap) — spec §10 D1: Stripe, already in the business's stack; replacing the provider is a config-and-Adapter change" },
+  { key: "checkout_attempt_expires_minutes", value: 30, status: "working_value",
+    source: "WORKING VALUE — builder-settleable seam (spec §9): mirrors the provider session's own lifetime; an unpaid attempt is abandoned after this" },
+  { key: "webhook_tolerance_seconds", value: 300, status: "working_value",
+    source: "WORKING VALUE — Stripe's documented signature-timestamp tolerance, read as data so the Adapter never hardcodes it (spec §6.2.3)" },
+
+  // ——— Failure states (spec §6.4) ———
+  { key: "payment_confirming_recheck_minutes", value: 15, status: "working_value",
+    source: "WORKING VALUE — builder-settleable (spec §9): a payment_confirming attempt is re-checked against the provider once it has stood unconfirmed this long" },
+
+  // ——— Membership cycle surface (decided record) ———
+  { key: "membership_cycle_days", value: 28, status: "decided",
+    source: "Decided record — membership bills every 4 weeks, 13 cycles/year" },
+  { key: "tenure_worked_weeks_required", value: 12, status: "decided",
+    source: "Decided record — Train 12, Get 4 Free: worked weeks counted from training records, never from payments" },
+  { key: "tenure_free_weeks_earned", value: 4, status: "decided",
+    source: "Decided record — Train 12, Get 4 Free: free weeks insert as added time and shift later charge dates" },
+
+  // ——— Structured sets ———
+  {
+    key: "membership_tiers",
+    value: [
+      { id: "core", customer_name: "Keep Showing Up", cycle_price: 97, premium: false, founding_cap: null },
+      { id: "top", customer_name: "Keep Building", cycle_price: 196, premium: true, founding_cap: null },
+      { id: "founding", customer_name: "Founding (top tier)", cycle_price: 92, premium: true, founding_cap: 20 },
+    ],
+    status: "decided",
+    source: "Decided record — Core $97 / Top $196 / Founding $92 per 4-week cycle; founding capped at 20, top tier only. OPEN: the decided record lists the customer names 'Keep Showing Up / Keep Building / Never Miss a Block' without mapping the third name to a tier unambiguously, so the founding row carries a descriptive label, not a guessed customer name — an owner ruling is owed before any customer surface prints tier names",
+  },
+  {
+    key: "promo_calendar",
+    value: [
+      { id: "promo-2027-01", opens_at: "2027-01-04T00:00:00Z", closes_at: "2027-01-11T00:00:00Z" },
+      { id: "promo-2027-05", opens_at: "2027-05-03T00:00:00Z", closes_at: "2027-05-10T00:00:00Z" },
+      { id: "promo-2027-09", opens_at: "2027-09-06T00:00:00Z", closes_at: "2027-09-13T00:00:00Z" },
+      { id: "promo-2027-11", opens_at: "2027-11-01T00:00:00Z", closes_at: "2027-11-08T00:00:00Z" },
+    ],
+    status: "working_value",
+    source: "WORKING VALUE — the pattern is ADOPTED 2026-12-10 (quarterly Jan/May/Sep/Nov, 7 days, published a year ahead; a published window's dates never move); the specific 2027 dates are the current publication. The calendar publishes to customers at launch (the day-after price protection depends on it)",
+  },
+  {
+    key: "credit_type_config",
+    value: {
+      bridge: { label: "Bridge credit — toward your first annual premium", expires_days: null },
+      membership_guarantee: { label: "Membership guarantee credit", expires_days: null },
+      completion: { label: "Completion credit", expires_days: null },
+      price_protection: { label: "Price-protection credit", expires_days: null },
+      referral: { label: "Referral credit", expires_days: null },
+      first_block: { label: "First-block credit", expires_days: null },
+      manual: { label: "Credit added by our team", expires_days: null },
+    },
+    status: "decided",
+    source: "Standing rule (spec §5.3): credit never expires unless a specific adopted rule says otherwise for a specific type — every expires_days is null today, and any expiry is a config value printed on the statement. Labels are the account statement's copy (S4). The bridge type's null is deliberate: its usable life is the credit WINDOW on the purchase record (credit_window_days), not a per-type expiry",
+  },
+  {
+    key: "manual_credit_authority",
+    value: [
+      { tier: "desk", max_amount: 50 },
+      { tier: "manager", max_amount: 250 },
+      { tier: "owner", max_amount: null },
+    ],
+    status: "working_value",
+    source: "WORKING VALUE — §5.13 is explicit that the authority AMOUNTS are Profile values the business owner sets: desk $50 / manager $250 / owner uncapped are this preview's working values, NOT a decided record. The enforcement reads them from here, so the owner's real numbers are a config change — owed before launch",
+  },
+  {
+    key: "checkout_paths",
+    value: { success_path: "/purchase-preview/return", cancel_path: "/purchase-preview/cancelled" },
+    status: "working_value",
+    source: "WORKING VALUE — the preview surfaces' return paths (S5, spec §6.2.2): the buyer pays on the business's own site and returns to it; a surface redesign changes the paths here, never in the Adapter",
+  },
+  {
+    key: "instance_config",
+    value: { business_id: "fl-best-trainer", currency: "USD" },
+    status: "decided",
+    source: "Spec §5.1.1 — Profile 1's instance identity, carried on every record. Instance data, not a tunable: it changes only when a new instance is stood up, never as a pricing decision",
+  },
+];
+
+// ——— The loader ———
+
+const SCALAR_SHAPES: Record<string, "number" | "boolean" | "string"> = {
+  package_list_price: "number",
+  program_only_list_price: "number",
+  window_package_price: "number",
+  completer_package_price: "number",
+  completer_program_only_price: "number",
+  completer_membership_package_price: "number",
+  completer_membership_program_only_price: "number",
+  premium_first_month_price: "number",
+  promo_package_price: "number",
+  starter_price: "number",
+  program_only_window_price_enabled: "boolean",
+  program_only_window_price: "number",
+  window_days: "number",
+  lock_return_hours: "number",
+  trial_days: "number",
+  guarantee_block_sessions: "number",
+  guarantee_claim_days: "number",
+  referral_thank_you_credit: "number",
+  side_plan_list_value: "number",
+  first_block_credit: "number",
+  price_protection_days: "number",
+  bridge_premium_months: "number",
+  credit_window_days: "number",
+  payments_provider: "string",
+  checkout_attempt_expires_minutes: "number",
+  webhook_tolerance_seconds: "number",
+  payment_confirming_recheck_minutes: "number",
+  membership_cycle_days: "number",
+  tenure_worked_weeks_required: "number",
+  tenure_free_weeks_earned: "number",
+};
+
+const STRUCTURED_KEYS = [
+  "membership_tiers", "promo_calendar", "credit_type_config",
+  "manual_credit_authority", "checkout_paths", "instance_config",
+] as const;
+
+const ALL_KEYS = new Set([...Object.keys(SCALAR_SHAPES), ...STRUCTURED_KEYS]);
+
+/**
+ * Assemble the typed config from config rows. Strict: every known
+ * key exactly once, no unknown keys, every row sourced, every
+ * scalar the right shape, every structured row carrying its
+ * required fields. Any violation throws — a config that cannot
+ * prove where its values came from does not load.
+ */
+export function loadProfileConfig(rows: ProfileConfigRow[]): LoadedProfileConfig {
+  const byKey = new Map<string, ProfileConfigRow>();
+  for (const row of rows) {
+    if (!ALL_KEYS.has(row.key)) {
+      throw new Error(`profile config: unknown row key "${row.key}" — a value no code reads is not a config row`);
+    }
+    if (byKey.has(row.key)) {
+      throw new Error(`profile config: duplicate row for key "${row.key}" — one key, one row, one value`);
+    }
+    if (!row.source || !row.source.trim()) {
+      throw new Error(`profile config: row "${row.key}" has no source — every value names where it was decided`);
+    }
+    if (row.status !== "decided" && row.status !== "working_value") {
+      throw new Error(`profile config: row "${row.key}" has status "${String(row.status)}" — a value is either decided or a labelled working value`);
+    }
+    byKey.set(row.key, row);
+  }
+  for (const key of ALL_KEYS) {
+    if (!byKey.has(key)) {
+      throw new Error(`profile config: missing row for key "${key}" — every value the system reads is a row`);
+    }
+  }
+
+  const purchase = {} as Record<string, unknown>;
+  for (const [key, shape] of Object.entries(SCALAR_SHAPES)) {
+    const value = byKey.get(key)!.value;
+    if (typeof value !== shape || (shape === "number" && !Number.isFinite(value as number))) {
+      throw new Error(`profile config: row "${key}" must be a ${shape}, got ${typeof value}`);
+    }
+    purchase[key] = value;
+  }
+
+  const tiers = byKey.get("membership_tiers")!.value as TierRow[];
+  if (!Array.isArray(tiers) || tiers.length === 0
+    || tiers.some((t) => !t.id || typeof t.cycle_price !== "number" || typeof t.premium !== "boolean")) {
+    throw new Error("profile config: membership_tiers must be a non-empty array of tier rows (id, cycle_price, premium)");
+  }
+  const calendar = byKey.get("promo_calendar")!.value as PromoWindowRow[];
+  if (!Array.isArray(calendar)
+    || calendar.some((w) => !w.id || !w.opens_at || !w.closes_at)) {
+    throw new Error("profile config: promo_calendar must be an array of window rows (id, opens_at, closes_at)");
+  }
+  const creditTypes = byKey.get("credit_type_config")!.value as Record<string, CreditTypeRow>;
+  if (!creditTypes || typeof creditTypes !== "object"
+    || Object.values(creditTypes).some((t) => typeof t.label !== "string" || (t.expires_days !== null && typeof t.expires_days !== "number"))) {
+    throw new Error("profile config: credit_type_config must map each credit type to { label, expires_days }");
+  }
+  const authority = byKey.get("manual_credit_authority")!.value as AuthorityRow[];
+  if (!Array.isArray(authority) || authority.length === 0
+    || authority.some((t) => !t.tier || (t.max_amount !== null && typeof t.max_amount !== "number"))
+    || !authority.some((t) => t.max_amount === null)) {
+    throw new Error("profile config: manual_credit_authority must be tier rows with exactly the uncapped (owner) tier present");
+  }
+  const paths = byKey.get("checkout_paths")!.value as LoadedProfileConfig["checkout_paths"];
+  if (!paths || typeof paths.success_path !== "string" || typeof paths.cancel_path !== "string") {
+    throw new Error("profile config: checkout_paths must carry success_path and cancel_path");
+  }
+  const instance = byKey.get("instance_config")!.value as LoadedProfileConfig["instance_config"];
+  if (!instance || !instance.business_id || !instance.currency) {
+    throw new Error("profile config: instance_config must carry business_id and currency");
+  }
+
+  return {
+    purchase: purchase as unknown as PurchaseConfigValues,
+    promo_calendar: calendar,
+    membership_tiers: tiers,
+    credit_type_config: creditTypes,
+    manual_credit_authority: authority,
+    checkout_paths: paths,
+    instance_config: instance,
+  };
+}
+
+/** One row by key (for reports and the proof pack's accounting). */
+export function profileConfigRow(key: string): ProfileConfigRow {
+  const row = PROFILE_CONFIG_ROWS.find((x) => x.key === key);
+  if (!row) throw new Error(`profile config: no row for key "${key}"`);
+  return row;
+}
+
+/** The keys whose values are working values, not decided record —
+ *  the list the proof pack and any owner surface must never blur. */
+export function workingValueKeys(rows: ProfileConfigRow[] = PROFILE_CONFIG_ROWS): string[] {
+  return rows.filter((x) => x.status === "working_value").map((x) => x.key);
+}
