@@ -4,6 +4,7 @@ import Layout from "../components/shared/Layout";
 import SEO from "@/components/shared/SEO";
 import { recordFirstValue } from "../lib/pwa/installPrompt";
 import GuideProofBlock from "../components/guide/GuideProofBlock";
+import { firstTouchPayload } from "../utils/firstTouch";
 import { FaCheckCircle, FaDownload, FaEnvelope } from "react-icons/fa";
 
 // Independent for Life — free 7-day guide opt-in (Phase 1).
@@ -61,6 +62,16 @@ export default function StartPage() {
           utm_source: attribution.utm_source || undefined,
           utm_medium: attribution.utm_medium || undefined,
           utm_campaign: attribution.utm_campaign || undefined,
+          // First touch (spec §2): the stored first source, in its
+          // own fields — the signup-URL fields above keep carrying
+          // this visit's values. With nothing stored, the helper
+          // falls back to the signup URL's values (same-trip signup).
+          ...firstTouchPayload({
+            postId: attribution.postId || undefined,
+            utm_source: attribution.utm_source || undefined,
+            utm_medium: attribution.utm_medium || undefined,
+            utm_campaign: attribution.utm_campaign || undefined,
+          }),
         }),
       });
       const data = await res.json().catch(() => ({}));

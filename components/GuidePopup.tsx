@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { FaTimes, FaDownload, FaEnvelope } from "react-icons/fa";
+import { firstTouchPayload } from "../utils/firstTouch";
 
 // Independent for Life — polite free-guide popup (Phase 4, Gavin's spec
 // 2026-10-08). Behavior, exactly as specified:
@@ -81,7 +82,14 @@ export default function GuidePopup() {
       const res = await fetch("/api/guide-signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ firstName, email }),
+        body: JSON.stringify({
+          firstName,
+          email,
+          // First touch (spec §2): the popup form carries no
+          // signup-URL attribution of its own, so this submits the
+          // stored first touch when one exists and nothing otherwise.
+          ...firstTouchPayload({}),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {

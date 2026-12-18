@@ -4,6 +4,7 @@ import { Inter, Montserrat } from "next/font/google";
 import { useRouter } from "next/router";
 import { useEffect } from "react";
 import { pageview, setGATrackingId } from "../utils/gtag";
+import { captureFirstTouch } from "../utils/firstTouch";
 import { SessionProvider } from "next-auth/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
@@ -19,15 +20,7 @@ const montserrat = Montserrat({
   variable: "--font-montserrat",
 });
 
-interface AppPropsWithGA extends AppProps {
-  gaTrackingId?: string;
-}
-
-export default function App({
-  Component,
-  pageProps,
-  gaTrackingId,
-}: AppPropsWithGA) {
+export default function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
 
   const { session, ...restPageProps } = pageProps || {};
@@ -44,6 +37,19 @@ export default function App({
       setGATrackingId(measurementId);
     }
   }, [measurementId]);
+
+  useEffect(() => {
+    // First-touch source persistence (website-additions spec §2):
+    // capture the source of the first sourced landing so it can be
+    // sent with a later guide signup. Write-once and consent-gated
+    // inside utils/firstTouch; runs on landing and on route changes
+    // (a sourced arrival can be an in-app navigation too).
+    captureFirstTouch();
+    router.events.on("routeChangeComplete", captureFirstTouch);
+    return () => {
+      router.events.off("routeChangeComplete", captureFirstTouch);
+    };
+  }, [router.events]);
 
   useEffect(() => {
     // Track page views
@@ -70,10 +76,3 @@ export default function App({
     </SessionProvider>
   );
 }
-
-// Get the GA tracking ID on the server-side
-App.getInitialProps = async () => {
-  return {
-    gaTrackingId: process.env.GA_TRACKING_ID,
-  };
-};

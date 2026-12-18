@@ -63,6 +63,26 @@ function normalizeUtm(raw: unknown): string | null {
   return v === "" ? null : v;
 }
 
+// First touch (website-additions spec §2): the source of the
+// visitor's FIRST arrival, captured client-side (utils/firstTouch.ts)
+// and sent as first_touch_* fields, separate from the signup-URL
+// attribution above. Validated with the same normalizers — a bogus
+// first-touch post id becomes null here, never stored junk.
+function normalizeFirstTouchAt(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const t = Date.parse(raw);
+  if (!Number.isFinite(t)) return null;
+  return new Date(t).toISOString();
+}
+
+type FirstTouchAttribution = {
+  postId: string | null;
+  utmSource: string | null;
+  utmMedium: string | null;
+  utmCampaign: string | null;
+  capturedAt: string | null;
+};
+
 async function saveLead(
   firstName: string,
   email: string,
@@ -72,8 +92,34 @@ async function saveLead(
     utmSource?: string | null;
     utmMedium?: string | null;
     utmCampaign?: string | null;
-  }
+  },
+  firstTouch?: FirstTouchAttribution
 ): Promise<void> {
+  // SCHEMA NOTE (spec §2 build, 2026-12-18): the validated first-touch
+  // set arrives here in full, but the leads table has no first-touch
+  // columns yet, and this build makes NO database changes. Persisting
+  // it needs one additive migration, in this file's existing
+  // ADD COLUMN IF NOT EXISTS shape:
+  //   first_touch_post_id text, first_touch_utm_source text,
+  //   first_touch_utm_medium text, first_touch_utm_campaign text,
+  //   first_touch_at timestamptz
+  // When those columns land (Gavin-gated, DB safety rules), the
+  // INSERT below gains them in one line — saveLead already receives
+  // the complete normalized set. Until then the set is logged (no
+  // email, source identifiers only) so the seam stays observable,
+  // and the signup-URL attribution on the record is untouched.
+  if (
+    firstTouch &&
+    (firstTouch.postId ||
+      firstTouch.utmSource ||
+      firstTouch.utmMedium ||
+      firstTouch.utmCampaign)
+  ) {
+    console.log(
+      "[guide-signup] first touch received (validated; persistence pending first-touch columns):",
+      JSON.stringify(firstTouch)
+    );
+  }
   if (!process.env.DATABASE_URL) {
     console.log(
       "[guide-signup] DATABASE_URL not set — skipping lead save for",
@@ -265,6 +311,17 @@ export default async function handler(
     utmMedium: normalizeUtm(req.body?.utm_medium),
     utmCampaign: normalizeUtm(req.body?.utm_campaign),
   };
+  // First touch (spec §2): the visitor's first-ever source, sent by
+  // the form from the client-side store (utils/firstTouch.ts). Kept
+  // strictly separate from the signup-URL attribution above — both
+  // facts are real and neither overwrites the other.
+  const firstTouch: FirstTouchAttribution = {
+    postId: normalizePostId(req.body?.first_touch_post_id),
+    utmSource: normalizeUtm(req.body?.first_touch_utm_source),
+    utmMedium: normalizeUtm(req.body?.first_touch_utm_medium),
+    utmCampaign: normalizeUtm(req.body?.first_touch_utm_campaign),
+    capturedAt: normalizeFirstTouchAt(req.body?.first_touch_at),
+  };
 
   if (!firstName || !email || !isValidEmail(email)) {
     return res
@@ -272,7 +329,7 @@ export default async function handler(
       .json({ error: "Please provide your first name and a valid email." });
   }
 
-  await saveLead(firstName, email, source, attribution);
+  await saveLead(firstName, email, source, attribution, firstTouch);
   await saveSubscriber(firstName, email, source);
   await sendGuideEmail(firstName, email, source);
 
