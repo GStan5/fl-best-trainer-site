@@ -108,6 +108,11 @@ export interface Person {
   // and never overwritten (Stan slice rule).
   referred_by_person_id: string | null;
   referred_via_code: string | null;
+  // Grand Slam buyers hold the founder price with unlimited spots,
+  // never stated publicly, and never count toward the founding 20
+  // (decided record; membership-flows spec §8.1 / Flow F4). Set by
+  // the Grand Slam purchase path; the membership flows only read it.
+  grand_slam_founder: boolean;
   created_at: string; // ISO
 }
 
@@ -398,6 +403,70 @@ export interface TenureRecord {
   // bridge-covered cycles neither earn nor reset these counters.
   worked_weeks: number; // worked weeks banked toward the next payout (< required, or gates unmet)
   free_weeks_banked: number; // earned free weeks not yet consumed by a cycle
+  // The flows' survival facts (membership-flows spec §7.3): the
+  // streak of consecutive complete weeks RESETS when the membership
+  // ends; the progress above does not. The "Free Month Earner" label
+  // is earned the first time free weeks bank and survives forever.
+  streak_weeks: number;
+  free_month_earner: boolean;
+}
+
+// ——— Membership product flows (membership-flows spec, F1–F5) ———
+// S3 built the cycle surface above; the flows build (2026-12-18)
+// adds the product layer the spec names: enrolment roads, pending
+// tier changes, cancellation, the founding spot records, and the
+// guarantee-window evaluation. The flow state rides ON the
+// membership record (pending change / pending cancel / ending) and
+// in the registry (founding spots), so the survival table (§7.3) is
+// a read of records, never a reconstruction.
+
+/** A tier change recorded now, effective at the next boundary
+ *  (the next cycle start, or the annual renewal — spec §6.2/§6.3).
+ *  Reversible free until the boundary; last instruction wins. */
+export interface PendingTierChange {
+  from_tier: MembershipTierId;
+  to_tier: MembershipTierId;
+  requested_at: string; // ISO
+  effective_at: string; // ISO — the boundary moment it takes effect
+}
+
+export type MembershipEventType =
+  | "enrolled" // F1 settlement created or converted the membership
+  | "membership_returned" // F3 return: a former member enrolled again
+  | "tier_change_requested"
+  | "tier_change_undone"
+  | "tier_change_applied"
+  | "tier_change_voided" // the boundary arrived and the change could not apply (e.g. founding cap full)
+  | "cancel_requested"
+  | "cancel_undone"
+  | "membership_ended" // cancel or lapse took effect; the cause is on the record
+  | "founding_spot_held"
+  | "founding_spot_released" // DP-2 flag ON: the spot returned to the pool
+  | "founding_spot_retired"; // DP-2 flag OFF (the default): the spot left the pool for good
+
+export interface MembershipEvent {
+  event_id: string;
+  type: MembershipEventType;
+  at: string; // ISO
+  reason: string; // one sentence
+}
+
+/** A founding spot is a RECORD, not a count (spec §8.2): created
+ *  only by a settlement that creates a founding membership — never
+ *  by a page view, a checkout start, or an operator action. Grand
+ *  Slam founder-price holders never create one. Whether an ended
+ *  member's spot returns to the pool is DP-2 (spec §11), carried by
+ *  the founding_spot_release_on_end config flag: `released` spots
+ *  return to the pool; `retired` spots never do. */
+export interface FoundingSpotRecord {
+  spot_id: string;
+  person_id: string;
+  // The settlement the spot rests on: the enrolment purchase, or
+  // the tier-change event that applied into founding at a boundary.
+  source_ref: string;
+  state: "held" | "released" | "retired";
+  created_at: string; // ISO
+  ended_at: string | null; // ISO — when the founding membership ended or left the tier
 }
 
 export interface MembershipRecord {
@@ -416,6 +485,84 @@ export interface MembershipRecord {
   // converts to paid billing under the purchase terms — §5.4).
   resume_state: MembershipState | null;
   created_at: string; // ISO
+  // ——— The flows layer (F1–F4) ———
+  billing_form: "cycle" | "annual"; // how the member pays; a tier change never converts one into the other (§6.3)
+  paid_through_at: string | null; // annual members: the renewal moment; credit extends it (§5.3 / F5)
+  enrolment_purchase_id: string | null; // the F1 purchase that created, converted, or returned this membership
+  pending_tier_change: PendingTierChange | null;
+  pending_cancel: { requested_at: string; effective_at: string } | null; // cancel recorded, effective at the boundary (§7.1)
+  ended: { cause: "cancelled" | "lapsed"; at: string } | null; // the ONLY record difference between cancel and lapse (§7.7 F3-2)
+  founding_spot_id: string | null; // the held founding spot, while this membership holds one
+  events: MembershipEvent[]; // append-only
+}
+
+// ——— Flow F5: the membership-guarantee window ———
+// The evaluation the S4 issuance path waits on (spec §9): a retest
+// every 3 cycles; did-the-work (12 complete weeks, the tenure
+// completeness definition) AND nothing improved → one cycle back as
+// credit at the member's own tier value. The window record carries
+// the verdict's legs, so a not-payable outcome names WHICH leg
+// failed, and the honest-flag rule (a flat retest with progressing
+// logs still pays) is a flag on the window, never a block.
+export type MembershipGuaranteeWindowState =
+  | "open" // window running, no retest yet
+  | "evaluating" // a retest was recorded but is incomplete — the window waits, never guesses
+  | "claimable" // did the work AND nothing improved
+  | "not_payable" // either leg failed; the failing leg is recorded
+  | "claimed" // the member's one tap issued the credit
+  | "closed_unclaimed" // the claim window lapsed, or the membership ended with the window still open (DP-5)
+  | "no_retest"; // the window closed with no retest recorded — no credit, no flag
+
+export interface MembershipGuaranteeVariable {
+  name: string; // the ability's name, in the member's own words (printed back to them)
+  direction: "higher" | "lower"; // which way is better
+  baseline: number;
+  retest: number | null; // null = this variable was not in the recorded retest (partial)
+}
+
+/** The training system's feed for one window (spec §9.3): values
+ *  and counts only — never the training system's internal shapes.
+ *  `complete_weeks` is counted under the tenure completeness
+ *  definition; `log_progress` is the signal the monthly close's
+ *  cross-check flag reads when it disagrees with a flat retest. */
+export interface MembershipWindowFeed {
+  baseline_ref: string;
+  retest_ref: string | null;
+  retest_at: string | null; // ISO — the claim clock runs from the result
+  variables: MembershipGuaranteeVariable[];
+  complete_weeks: number;
+  log_progress: boolean;
+}
+
+export interface MembershipGuaranteeWindow {
+  window_id: string;
+  person_id: string;
+  membership_id: string;
+  window_index: number; // 0-based, per membership
+  opened_at: string; // ISO
+  closes_at: string; // ISO — opened + cycles_per_window cycles
+  state: MembershipGuaranteeWindowState;
+  baseline_ref: string | null;
+  retest_ref: string | null;
+  variables: MembershipGuaranteeVariable[];
+  complete_weeks: number | null;
+  failing_leg: "work" | "progress" | null; // set on not_payable, and only there
+  improved_variable: string | null; // the member's own variable that improved (printed back to them)
+  // The payout, fixed at evaluation time from the tier held AT THE
+  // RETEST (DP-3): cycle members at the tier's cycle price, annual
+  // members at the tier's annual per-cycle value (spec §4).
+  payout_amount: number | null;
+  payout_tier: MembershipTierId | null;
+  claim_opens_at: string | null; // = the retest result time
+  claim_closes_at: string | null; // opens + membership_guarantee_claim_days (DP-6)
+  claimed_at: string | null;
+  credit_id: string | null;
+  log_progress: boolean | null; // the feed's signal, as recorded
+  cross_check_flag: boolean; // flat retest + progressing logs: pays in full, flagged for the close (§9.1)
+}
+
+export interface MembershipGuaranteeBook {
+  windows: Record<string, MembershipGuaranteeWindow>; // by window_id
 }
 
 // ——— Credit ledger (G71 machinery; referral credit is the adopted new type) ———
@@ -569,6 +716,7 @@ export interface Registry {
   email_to_person: Record<string, string>;
   payment_to_person: Record<string, string>; // payment identity -> FIRST person who paid with it
   referral_touches: ReferralTouch[];
+  founding_spots: FoundingSpotRecord[]; // Flow F4: spots are records, created only by settlement
   seq: number; // id counter (mock persistence seam)
 }
 

@@ -18,8 +18,10 @@
 //
 // It is deliberately NOT a membership product: no enrolment sale, no
 // tier-change flow, no cancellation flow, no founding-cap enforcement.
-// Those are other build units; this surface is what the bridge, the
-// credit window's floor, and criterion 12's tenure rule stand on.
+// Those product flows are membership-flows.ts (spec: stan-spec-
+// membership-flows-DRAFT.md, F1–F5), built ON this surface; this file
+// stays what the bridge, the credit window's floor, and criterion
+// 12's tenure rule stand on.
 
 import { membershipTier, PREMIUM_TIER_ID, PURCHASE_CONFIG as C } from "./config";
 import { iso, ms, nextId } from "./spine";
@@ -50,9 +52,17 @@ export function startMembership(
     reanchor_at: null,
     cycles: [],
     bridge_coverage: [],
-    tenure: { worked_weeks: 0, free_weeks_banked: 0 },
+    tenure: { worked_weeks: 0, free_weeks_banked: 0, streak_weeks: 0, free_month_earner: false },
     resume_state: null,
     created_at: iso(now),
+    billing_form: "cycle",
+    paid_through_at: null,
+    enrolment_purchase_id: null,
+    pending_tier_change: null,
+    pending_cancel: null,
+    ended: null,
+    founding_spot_id: null,
+    events: [],
   };
   person.membership = m;
   materializeCycles(m, now);
@@ -174,9 +184,17 @@ export function createBridgeMembership(
     reanchor_at: null,
     cycles: [],
     bridge_coverage: [],
-    tenure: { worked_weeks: 0, free_weeks_banked: 0 },
+    tenure: { worked_weeks: 0, free_weeks_banked: 0, streak_weeks: 0, free_month_earner: false },
     resume_state: "lapsed",
     created_at: purchase.purchased_at,
+    billing_form: "cycle",
+    paid_through_at: null,
+    enrolment_purchase_id: null,
+    pending_tier_change: null,
+    pending_cancel: null,
+    ended: null,
+    founding_spot_id: null,
+    events: [],
   };
   person.membership = m;
   queueBridgeCoverage(m, purchase, count);
@@ -325,6 +343,7 @@ export function recordWorkedWeeks(r: Registry, person: Person, weeks: number, no
   if (!m) throw new Error("tenure counts on a membership — this person has none");
   if (weeks <= 0) throw new Error("worked weeks must be positive");
   m.tenure.worked_weeks += weeks;
+  m.tenure.streak_weeks += weeks; // complete weeks from the training record extend the streak (flows spec §7.3)
   bankTenure(person);
   applyBankedTenure(m, now);
   return tenureView(person);
@@ -346,7 +365,26 @@ function bankTenure(person: Person): void {
   while (m.tenure.worked_weeks >= C.tenure_worked_weeks_required && gatesHold(person)) {
     m.tenure.worked_weeks -= C.tenure_worked_weeks_required;
     m.tenure.free_weeks_banked += C.tenure_free_weeks_earned;
+    m.tenure.free_month_earner = true; // the label is earned with the first banked payout, and survives (flows spec §7.3)
   }
+}
+
+/**
+ * Run the tenure banking pass WITHOUT recording new weeks — the
+ * landing half of DP-4 (membership-flows spec §6.2/§11): weeks a
+ * member worked while the payout gates were shut (e.g. on the core
+ * tier) sit in worked_weeks as earned-but-unlanded; when the member
+ * is next on the top tier with Flagship owned — a tier change
+ * applying at its boundary is the named moment — the banking pass
+ * converts them and the banked weeks land. Nothing is dropped and
+ * nothing lands early: this only runs the same gates recordWorkedWeeks
+ * runs, at a moment the gates newly hold.
+ */
+export function settleTenureBanking(person: Person, now: number): void {
+  const m = person.membership;
+  if (!m) return;
+  bankTenure(person);
+  applyBankedTenure(m, now);
 }
 
 /**

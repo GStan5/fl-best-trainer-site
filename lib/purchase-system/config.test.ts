@@ -91,7 +91,14 @@ test("working values are labelled, and they are exactly the values with no decid
   assert.deepEqual(workingValueKeys().sort(), [
     "checkout_attempt_expires_minutes",
     "checkout_paths",
+    // The membership-flows build's three: the founding window's
+    // launch timestamp (not yet declared), and the §11 DP-2 / DP-6
+    // DEFAULT-PENDING-GAVIN values — labelled pending in their rows,
+    // never presented as decided.
+    "founding_spot_release_on_end",
+    "founding_window_opens_at",
     "manual_credit_authority",
+    "membership_guarantee_claim_days",
     "payment_confirming_recheck_minutes",
     "promo_calendar",
     "webhook_tolerance_seconds",

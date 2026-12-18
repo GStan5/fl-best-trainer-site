@@ -41,8 +41,10 @@ export interface MembershipTier {
   id: "core" | "top" | "founding";
   customer_name: string;
   cycle_price: number;
+  annual_price: number;
+  annual_cycle_value: number; // one cycle's worth of the annual — the annual member's guarantee payout (flows spec §4)
   premium: boolean; // top-tier class: bridge premium time + tenure payout gate
-  founding_cap: number | null; // founding is capped (20); cap enforcement is a sales surface, not this slice
+  founding_cap: number | null; // founding is capped (20); the cap is enforced by membership-flows.ts (F4)
 }
 
 export const MEMBERSHIP_TIERS: MembershipTier[] =

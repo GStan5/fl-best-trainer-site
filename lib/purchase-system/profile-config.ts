@@ -55,6 +55,13 @@ export interface PurchaseConfigValues {
   completer_membership_package_price: number;
   completer_membership_program_only_price: number;
   premium_first_month_price: number;
+  premium_first_month_side_plan_price: number;
+  founding_offer_window_days: number;
+  founding_window_opens_at: string;
+  founding_spot_release_on_end: boolean;
+  membership_guarantee_claim_days: number;
+  membership_guarantee_cycles_per_window: number;
+  membership_guarantee_complete_weeks: number;
   promo_package_price: number;
   starter_price: number;
   program_only_window_price_enabled: boolean;
@@ -85,6 +92,11 @@ export interface TierRow {
   id: string;
   customer_name: string;
   cycle_price: number;
+  annual_price: number;
+  // One cycle's worth of the annual price — the membership
+  // guarantee's payout amount for an annual member of this tier
+  // (membership-flows spec §4, decided 2026-11-30).
+  annual_cycle_value: number;
   premium: boolean;
   founding_cap: number | null;
 }
@@ -140,6 +152,20 @@ export const PROFILE_CONFIG_ROWS: ProfileConfigRow[] = [
     source: "Decided record 2026-11-28 — membership path completer, program only; the finisher's $463 never expires" },
   { key: "premium_first_month_price", value: 37, status: "decided",
     source: "Decided record — first premium month; Starter is free with it (the $37 is the month, never Starter's price)" },
+  { key: "premium_first_month_side_plan_price", value: 49, status: "decided",
+    source: "Decided record (membership-flows spec §4) — premium-first-month road with a side plan: first premium month $49, the side plan free with it; the $49 is never refunded" },
+  { key: "founding_offer_window_days", value: 30, status: "decided",
+    source: "Decided record (membership-flows spec §4) — the founding offer ends when the 20 spots fill or 30 days after launch, whichever comes first" },
+  { key: "founding_window_opens_at", value: "", status: "working_value",
+    source: "WORKING VALUE — the business is not launched (membership-flows spec §3); the founding window opens at launch, a date the owner declares. Empty means the window has not opened; go-live wiring sets the launch timestamp here — a data move, never a code change" },
+  { key: "founding_spot_release_on_end", value: false, status: "working_value",
+    source: "DEFAULT-PENDING-GAVIN (membership-flows spec §11, DP-2) — recommended default implemented: a departed founder's spot does NOT return to the pool (the 20 are the founding cohort; a returned founder enrols at the regular top price unless spots remain unfilled). False = spots retire; true = spots release back to the pool. Both behaviours are built and tested (criterion F4-4)" },
+  { key: "membership_guarantee_claim_days", value: 30, status: "working_value",
+    source: "DEFAULT-PENDING-GAVIN (membership-flows spec §11, DP-6) — recommended default implemented: the membership-guarantee claim window is 30 days from the retest result, matching the flagship guarantee's decided 30 days. No length is recorded for the membership claim itself; the owner's number is a config change" },
+  { key: "membership_guarantee_cycles_per_window", value: 3, status: "decided",
+    source: "Adopted 2026-11-30 (membership-flows spec §9.1) — the membership guarantee retests every 3 cycles on the three-ability test" },
+  { key: "membership_guarantee_complete_weeks", value: 12, status: "decided",
+    source: "Adopted 2026-11-30 (membership-flows spec §9.1) — did-the-work means 12 complete weeks in the 3-cycle window, under the training system's own completeness definition (the one tenure counting uses)" },
   { key: "promo_package_price", value: 999, status: "decided",
     source: "Adopted 2026-12-10 — quarterly winback promo, package only" },
   { key: "starter_price", value: 149, status: "decided",
@@ -205,9 +231,9 @@ export const PROFILE_CONFIG_ROWS: ProfileConfigRow[] = [
   {
     key: "membership_tiers",
     value: [
-      { id: "core", customer_name: "Keep Showing Up", cycle_price: 97, premium: false, founding_cap: null },
-      { id: "top", customer_name: "Keep Building", cycle_price: 196, premium: true, founding_cap: null },
-      { id: "founding", customer_name: "Founding (top tier)", cycle_price: 92, premium: true, founding_cap: 20 },
+      { id: "core", customer_name: "Keep Showing Up", cycle_price: 97, annual_price: 1072, annual_cycle_value: 82.46, premium: false, founding_cap: null },
+      { id: "top", customer_name: "Keep Building", cycle_price: 196, annual_price: 2166, annual_cycle_value: 166.62, premium: true, founding_cap: null },
+      { id: "founding", customer_name: "Founding (top tier)", cycle_price: 92, annual_price: 1017, annual_cycle_value: 78.23, premium: true, founding_cap: 20 },
     ],
     status: "decided",
     source: "Decided record — Core $97 / Top $196 / Founding $92 per 4-week cycle; founding capped at 20, top tier only. OPEN: the decided record lists the customer names 'Keep Showing Up / Keep Building / Never Miss a Block' without mapping the third name to a tier unambiguously, so the founding row carries a descriptive label, not a guessed customer name — an owner ruling is owed before any customer surface prints tier names",
@@ -274,6 +300,13 @@ const SCALAR_SHAPES: Record<string, "number" | "boolean" | "string"> = {
   completer_membership_package_price: "number",
   completer_membership_program_only_price: "number",
   premium_first_month_price: "number",
+  premium_first_month_side_plan_price: "number",
+  founding_offer_window_days: "number",
+  founding_window_opens_at: "string",
+  founding_spot_release_on_end: "boolean",
+  membership_guarantee_claim_days: "number",
+  membership_guarantee_cycles_per_window: "number",
+  membership_guarantee_complete_weeks: "number",
   promo_package_price: "number",
   starter_price: "number",
   program_only_window_price_enabled: "boolean",
@@ -346,8 +379,9 @@ export function loadProfileConfig(rows: ProfileConfigRow[]): LoadedProfileConfig
 
   const tiers = byKey.get("membership_tiers")!.value as TierRow[];
   if (!Array.isArray(tiers) || tiers.length === 0
-    || tiers.some((t) => !t.id || typeof t.cycle_price !== "number" || typeof t.premium !== "boolean")) {
-    throw new Error("profile config: membership_tiers must be a non-empty array of tier rows (id, cycle_price, premium)");
+    || tiers.some((t) => !t.id || typeof t.cycle_price !== "number" || typeof t.premium !== "boolean"
+      || typeof t.annual_price !== "number" || typeof t.annual_cycle_value !== "number")) {
+    throw new Error("profile config: membership_tiers must be a non-empty array of tier rows (id, cycle_price, annual_price, annual_cycle_value, premium)");
   }
   const calendar = byKey.get("promo_calendar")!.value as PromoWindowRow[];
   if (!Array.isArray(calendar)

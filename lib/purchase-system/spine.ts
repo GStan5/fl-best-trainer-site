@@ -19,6 +19,7 @@ export function createRegistry(): Registry {
     email_to_person: {},
     payment_to_person: {},
     referral_touches: [],
+    founding_spots: [],
     seq: 0,
   };
 }
@@ -49,6 +50,7 @@ function newPerson(r: Registry, email: string | null, now: number): Person {
     },
     referred_by_person_id: null,
     referred_via_code: null,
+    grand_slam_founder: false,
     created_at: iso(now),
   };
   r.persons[id] = p;

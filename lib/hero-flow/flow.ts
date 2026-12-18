@@ -142,6 +142,7 @@ export function toResolverPerson(state: FlowState): Person {
     },
     referred_by_person_id: null,
     referred_via_code: null,
+    grand_slam_founder: false,
     created_at: state.window_opens_at ?? iso(0),
   };
 }

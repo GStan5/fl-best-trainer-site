@@ -49,6 +49,7 @@ export function createDirectBuyer(now: number): Person {
     },
     referred_by_person_id: null,
     referred_via_code: null,
+    grand_slam_founder: false,
     created_at: new Date(now).toISOString(),
   };
 }
