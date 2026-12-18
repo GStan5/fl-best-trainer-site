@@ -300,6 +300,39 @@ export function openCreditWindowAtFirstRetest(
 }
 
 /**
+ * Close every open bridge credit window whose closing time has
+ * passed (S6 — S4's open item 5: the transition the statement's
+ * "Window closed" rendering always assumed). The window's credit
+ * expires UNUSED: the record's state moves to `expired`, the event
+ * is appended to the record, and the ledger entry mirrors it — the
+ * statement then prints the expiry from the ledger like every other
+ * bridge fact. Redeemed and still-open windows are untouched. This
+ * is the transition only; the SCHEDULE that calls it is the failure
+ * sweep (failures.ts) today and S8's close machinery tomorrow.
+ * Returns the records that expired.
+ */
+export function expireCreditWindows(r: Registry, now: number): PurchaseRecord[] {
+  const expired: PurchaseRecord[] = [];
+  for (const person of Object.values(r.persons)) {
+    for (const purchase of person.purchases) {
+      if (purchase.credit_state !== "open" || !purchase.credit_window_closes_at) continue;
+      if (ms(purchase.credit_window_closes_at) > now) continue;
+      purchase.credit_state = "expired";
+      purchase.events.push({
+        event_id: nextId(r, "event"),
+        type: "credit_window_expired",
+        at: iso(now),
+        reason: `The window for using this purchase's $${purchase.credit_basis} credit toward your first annual premium closed on ${purchase.credit_window_closes_at.slice(0, 10)} — the credit wasn't used.`,
+        ticket_ref: null,
+      });
+      mirrorBridgeLedgerEntry(person, purchase);
+      expired.push(purchase);
+    }
+  }
+  return expired;
+}
+
+/**
  * Spend the bridge credit toward the buyer's first annual premium.
  * The redemption is recorded against the annual purchase it paid
  * toward (§5.2); S4's ledger entry mirrors it below, so the

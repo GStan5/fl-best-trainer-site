@@ -17,6 +17,9 @@
 // S4 completes the credit ledger's entry model (see CreditEntry):
 // every type the decided record names, a source on every entry, and
 // the per-type expiry the statement prints.
+// S6 adds the record-level failure states (see PurchaseFailureState)
+// and the bridge window's expiry transition; the attempt/case-level
+// failure machinery lives in checkout-flow.ts and failures.ts.
 
 // The Profile's product catalogue (spec §5.2): a config-defined set
 // (PRODUCT_CATALOGUE in config.ts), not a code list. The record carries
@@ -189,6 +192,12 @@ export interface EntitlementRow {
 export type PurchaseEventType =
   | "purchased"
   | "bridge_granted" // S3's grant step ran against this record
+  | "grant_pending" // S6: settled, but the grant step failed — retrying (spec §6.4)
+  | "grant_completed" // S6: a retried grant finished; the purchase is fully set up
+  | "amount_mismatch" // S6: the settled amount differed from the order total (§6.4)
+  | "amount_mismatch_resolved" // S6: the mismatch's recorded remedy (§6.4)
+  | "duplicate_charge_detected" // S6: a second charge for this purchase was refunded in full (§6.4)
+  | "credit_window_expired" // S6: the bridge credit window closed unused (S4 open item 5)
   | "credit_window_opened" // the buyer's first retest opened the bridge credit window
   | "credit_redeemed" // the bridge credit was spent toward an annual premium
   | "window_price_voided" // a window price refused at payment (criterion 20)
@@ -229,6 +238,16 @@ export type FulfilmentState =
 // The bridge credit's state on a flagship record (spec §5.2). Null on
 // products that carry no credit basis.
 export type CreditState = "pending_retest" | "open" | "redeemed" | "expired";
+
+// The failure state a purchase record can stand in (spec §6.4, S6).
+// Null in the normal course. `grant_pending`: the payment settled and
+// the record stands, but the entitlement grant has not completed —
+// the system's loudest alarm, retried until it completes.
+// `amount_mismatch`: the provider settled a different amount than
+// the resolver's; the record exists to carry the case, and NOTHING
+// was granted from it. Both clear only by recorded events (the grant
+// retry, the mismatch's recorded remedy) — never by an edit.
+export type PurchaseFailureState = "grant_pending" | "amount_mismatch";
 
 // The guarantee state ON the purchase record (spec §5.2). The detailed
 // claim lives in the GuaranteeBook (guarantee.ts) and is formally
@@ -278,6 +297,13 @@ export interface PurchaseRecord {
   credit_state: CreditState | null;
   guarantee_state: PurchaseGuaranteeState;
   guarantee_claim_id: string | null;
+  // S6 (§6.4): the failure state this record stands in, or null. A
+  // lifecycle field — it moves, and its movements ride as events on
+  // the record (grant_pending / grant_completed / amount_mismatch /
+  // amount_mismatch_resolved). An amount_mismatch record carries NO
+  // entitlements, no credit basis, and guarantee_state
+  // "not_applicable": nothing was granted, so nothing armed.
+  failure_state: PurchaseFailureState | null;
   fulfilment_state: FulfilmentState;
   events: PurchaseEvent[]; // append-only
   refunded_at: string | null; // full refund only; a guarantee CREDIT is not a refund

@@ -89,6 +89,21 @@ export interface NormalizedProviderEvent {
   payment_identity_id: string | null;
 }
 
+/** The provider's own record of a session, normalized — what the
+ *  S6 status re-check reads when the settlement webhook is delayed
+ *  or lost (spec §6.4). `payment_status: "pending"` is the async
+ *  case: the buyer finished at the provider, money is in flight,
+ *  and there is no transaction to settle against yet. */
+export interface ProviderSessionStatus {
+  provider_session_id: string;
+  status: "open" | "complete" | "expired";
+  payment_status: "paid" | "unpaid" | "pending";
+  provider_transaction_id: string | null;
+  amount_minor: number | null;
+  currency: string | null;
+  payment_identity_id: string | null;
+}
+
 export interface PaymentsAdapter {
   readonly provider: string;
   readonly configured: boolean;
@@ -98,6 +113,9 @@ export interface PaymentsAdapter {
   /** Parse a VERIFIED body into the normalized shape; null when the
    *  body is not a well-formed event envelope at all. */
   parseWebhookEvent(rawBody: string): NormalizedProviderEvent | null;
+  /** Ask the provider what became of a session (S6's re-check).
+   *  Read-only: asking settles nothing by itself. */
+  retrieveCheckoutSession(provider_session_id: string): Promise<ProviderSessionStatus>;
 }
 
 // ——— Stripe (D1) ———
@@ -120,7 +138,8 @@ const defaultStripeTransport: StripeTransport = async (req) => {
       "Content-Type": "application/x-www-form-urlencoded",
       "Idempotency-Key": req.idempotency_key,
     },
-    body: new URLSearchParams(req.form).toString(),
+    // A GET (the S6 session re-check) carries no body.
+    body: req.method === "GET" ? undefined : new URLSearchParams(req.form).toString(),
   });
   const body: unknown = await res.json().catch(() => null);
   return { status: res.status, body };
@@ -208,6 +227,52 @@ export class StripePaymentsAdapter implements PaymentsAdapter {
    * comparison, and the whole check is wrapped so an internal error
    * can only ever refuse.
    */
+  /**
+   * The provider status re-check (S6, spec §6.4): read the
+   * session's own record back from Stripe. Paid is paid; a complete
+   * session whose payment has not landed is "pending" (the async
+   * case — money in flight, no transaction yet); anything else
+   * unpaid is unpaid. Throws when unconfigured, like session
+   * creation — a re-check that cannot ask must fail loudly to its
+   * caller, never guess.
+   */
+  async retrieveCheckoutSession(provider_session_id: string): Promise<ProviderSessionStatus> {
+    if (!this.secretKey) {
+      throw new PaymentsNotConfigured(
+        "Stripe is not wired: no secret key was supplied (STRIPE_SECRET_KEY) — supplying the test-mode key is the owner's gate",
+      );
+    }
+    const res = await this.transport({
+      method: "GET",
+      path: `/checkout/sessions/${encodeURIComponent(provider_session_id)}`,
+      form: {},
+      idempotency_key: `recheck:${provider_session_id}`,
+      secret_key: this.secretKey,
+    });
+    const obj = (res.body ?? {}) as Record<string, unknown>;
+    if (res.status < 200 || res.status >= 300 || typeof obj.id !== "string") {
+      throw new Error(`Stripe session retrieval failed (HTTP ${res.status})`);
+    }
+    const paid = obj.payment_status === "paid";
+    const status = obj.status === "complete" || obj.status === "expired" ? obj.status : "open";
+    const metadata = (typeof obj.metadata === "object" && obj.metadata !== null
+      ? obj.metadata
+      : {}) as Record<string, unknown>;
+    return {
+      provider_session_id: obj.id,
+      status,
+      payment_status: paid ? "paid" : status === "complete" ? "pending" : "unpaid",
+      provider_transaction_id: paid && typeof obj.payment_intent === "string" ? obj.payment_intent : null,
+      amount_minor: paid && typeof obj.amount_total === "number" ? obj.amount_total : null,
+      currency: typeof obj.currency === "string" ? obj.currency : null,
+      payment_identity_id: typeof metadata.payment_identity_id === "string"
+        ? metadata.payment_identity_id
+        : paid && typeof obj.payment_intent === "string"
+          ? `stripe-payment:${obj.payment_intent}`
+          : null,
+    };
+  }
+
   verifyWebhookSignature(rawBody: string, signatureHeader: string | null, now: number): boolean {
     try {
       if (!this.webhookSecret || !signatureHeader) return false;
@@ -351,6 +416,8 @@ export class FakePaymentsAdapter implements PaymentsAdapter {
   readonly requests: ProviderSessionRequest[] = [];
   private readonly secret: string;
   private readonly byIdempotency = new Map<string, ProviderSession>();
+  private readonly requestBySession = new Map<string, ProviderSessionRequest>();
+  private readonly outcomeBySession = new Map<string, Partial<ProviderSessionStatus>>();
   private seq = 0;
 
   constructor(secret: string) {
@@ -368,7 +435,30 @@ export class FakePaymentsAdapter implements PaymentsAdapter {
       status: "open",
     };
     this.byIdempotency.set(req.idempotency_key, session);
+    this.requestBySession.set(session.provider_session_id, req);
     return session;
+  }
+
+  /** Test-side: what the provider's own record says about a session
+   *  (S6's re-check reads it). Until a test says otherwise, a fake
+   *  session stands open and unpaid. */
+  setSessionOutcome(provider_session_id: string, outcome: Partial<ProviderSessionStatus>): void {
+    this.outcomeBySession.set(provider_session_id, outcome);
+  }
+
+  async retrieveCheckoutSession(provider_session_id: string): Promise<ProviderSessionStatus> {
+    const req = this.requestBySession.get(provider_session_id);
+    if (!req) throw new Error(`fake provider has no session ${provider_session_id}`);
+    const o = this.outcomeBySession.get(provider_session_id) ?? {};
+    return {
+      provider_session_id,
+      status: o.status ?? "open",
+      payment_status: o.payment_status ?? "unpaid",
+      provider_transaction_id: o.provider_transaction_id ?? null,
+      amount_minor: o.amount_minor ?? Math.round(req.amount * 100),
+      currency: o.currency ?? req.currency,
+      payment_identity_id: o.payment_identity_id ?? "card-fake-1",
+    };
   }
 
   /** The fake's signature over a body — what its "webhooks" carry. */

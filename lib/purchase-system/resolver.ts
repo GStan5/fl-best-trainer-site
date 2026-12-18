@@ -246,7 +246,7 @@ export function windowReference(p: Person, state: PriceState, now: number): stri
  *  carries from the moment of purchase (spec §5.2). The bridge rows
  *  (premium months, free side plan, host unlock) are granted by S3's
  *  grant step against this same record — they are not created here. */
-function ownershipRow(r: Registry, product: FlagshipProduct, now: number): EntitlementRow {
+export function ownershipRow(r: Registry, product: FlagshipProduct, now: number): EntitlementRow {
   return {
     entitlement_id: nextId(r, "entitlement"),
     kind: "program_ownership",
@@ -338,6 +338,7 @@ export function recordSettledPurchase(
     credit_state: "pending_retest",
     guarantee_state: "in_block", // flagship only; the hoop is not yet met
     guarantee_claim_id: null,
+    failure_state: null, // S6: the normal course stands in no failure state
     fulfilment_state: "fulfilled",
     events,
     refunded_at: null,
@@ -359,6 +360,77 @@ export function recordSettledPurchase(
     p.lock = { ...p.lock, status: "spent" };
   }
 
+  return purchase;
+}
+
+export interface MismatchedSettlementInput {
+  paymentIdentityId: string;
+  providerTransactionId: string;
+  settledAmount: number; // dollars — what the provider actually settled
+  settledCurrency: string; // the currency it settled in
+  windowReference: string | null; // the attempt's snapshot — recorded, NOT consumed
+}
+
+/**
+ * Create the purchase record for a settlement whose amount is NOT
+ * the resolver's amount (spec §6.4, S6). The record exists so the
+ * case has somewhere to stand — and it grants NOTHING: no ownership
+ * row, no entitlements, no credit basis, no guarantee armed, and the
+ * buyer's window or lock is recorded but NOT consumed (the price was
+ * never honoured, so the entitlement state it rested on is
+ * untouched). `amount_paid` is the amount that actually moved
+ * (§5.1.3) — the settled figure, not the resolver's — and the record
+ * stands in failure_state `amount_mismatch` until a recorded remedy
+ * (failures.ts: complete at the entitled price, or refund) resolves
+ * it. The payment identity IS bound: the charge really happened on
+ * that card, and the spine records facts.
+ */
+export function recordMismatchedPurchase(
+  r: Registry, p: Person, product: FlagshipProduct, resolved: ResolvedPrice,
+  input: MismatchedSettlementInput, now: number,
+): PurchaseRecord {
+  const purchase: PurchaseRecord = {
+    purchase_id: nextId(r, "purchase"),
+    business_id: p.business_id,
+    account_id: p.account_ids[0],
+    person_id: p.person_id,
+    provider_transaction_id: input.providerTransactionId,
+    purchased_at: iso(now),
+    currency: input.settledCurrency,
+    amount_paid: input.settledAmount, // what actually moved — never the resolver's figure
+    list_price: resolved.list_price,
+    product_kind: flagshipKind(product),
+    door: doorForPriceState(resolved.state),
+    price_reason: resolved.reason, // what the order summary promised — the record of the promise
+    window_reference: input.windowReference,
+    payment_identity_id: input.paymentIdentityId,
+    entitlements: [], // nothing grants from a mismatched settlement
+    credit_basis: null, // set exactly once if the recorded remedy completes the purchase
+    credit_window_opens_at: null,
+    credit_window_closes_at: null,
+    credit_state: null,
+    guarantee_state: "not_applicable", // nothing was granted, so no guarantee armed
+    guarantee_claim_id: null,
+    failure_state: "amount_mismatch",
+    fulfilment_state: "resolution_pending", // §5.18: the case is with the resolution path
+    events: [{
+      event_id: nextId(r, "event"),
+      type: "amount_mismatch",
+      at: iso(now),
+      reason: `The amount paid ($${input.settledAmount}) didn't match the order total ($${resolved.price}), so nothing was added to your account yet — we're putting it right, and the fix will be recorded here.`,
+      ticket_ref: null,
+    }],
+    refunded_at: null,
+    ownership_ended_at: null,
+  };
+  p.purchases.push(purchase);
+
+  if (!r.payment_to_person[input.paymentIdentityId]) {
+    r.payment_to_person[input.paymentIdentityId] = p.person_id;
+  }
+  if (!p.payment_identity_ids.includes(input.paymentIdentityId)) {
+    p.payment_identity_ids.push(input.paymentIdentityId);
+  }
   return purchase;
 }
 

@@ -126,6 +126,7 @@ export function toResolverPerson(state: FlowState): Person {
           credit_state: "pending_retest",
           guarantee_state: "in_block",
           guarantee_claim_id: null,
+          failure_state: null, // S6 field — this adapter record stands in no failure state
           fulfilment_state: "fulfilled",
           events: [],
           refunded_at: null,

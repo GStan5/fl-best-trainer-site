@@ -216,6 +216,27 @@ export function issueManualCredit(
   }, now);
 }
 
+/**
+ * The authority tier a money amount routes to under the resolution
+ * authority matrix: the smallest capped tier that covers it, or the
+ * uncapped (owner) tier when no capped tier does. S6 routes
+ * amount_mismatch cases by the size of the difference (spec §6.4:
+ * the case routes to the resolution authority matrix) — the tier
+ * named on the case is the tier authorised to decide its remedy.
+ */
+export function authorityTierFor(
+  amount: number, matrix: ManualCreditAuthorityTier[] = MANUAL_CREDIT_AUTHORITY,
+): string {
+  const abs = Math.abs(amount);
+  const covering = matrix
+    .filter((t) => t.max_amount !== null && abs <= t.max_amount)
+    .sort((a, b) => (a.max_amount ?? 0) - (b.max_amount ?? 0))[0];
+  if (covering) return covering.tier;
+  const uncapped = matrix.find((t) => t.max_amount === null);
+  if (!uncapped) throw new Error("the resolution authority matrix has no uncapped tier to route to");
+  return uncapped.tier;
+}
+
 // ——— The bridge entry: the ledger's rendering of the bridge credit ———
 // The bridge credit's facts live on the purchase record (S3): basis,
 // window, state. Its LEDGER ENTRY is this slice's (S3 open item 4):

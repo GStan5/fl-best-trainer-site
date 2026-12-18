@@ -318,15 +318,25 @@ test("a settlement for a session this instance never created is deferred — not
 
 // ——— Refusals that grant nothing (S6 owns their states) ———
 
-test("a settled amount that differs from the resolver's amount grants nothing and records nothing", async () => {
+test("a settled amount that differs from the resolver's amount grants nothing — and (S6) the record stands in amount_mismatch", async () => {
+  // S6 SUPERSEDES S5's expectation here: S5 refused and recorded
+  // nothing; spec §6.4 creates the purchase record in state
+  // amount_mismatch so the case has somewhere to stand. What S5
+  // pinned still holds — nothing grants, no membership, no
+  // entitlement — and the full state/case/remedy behaviour is
+  // proven in failures.test.ts.
   const { r, book, fake } = setup();
   const p = listBuyer(r, "a@example.com");
   const { attempt } = await beginCheckout(book, r, fake, p.person_id, "package", T0, { base_url: BASE });
   const res = await deliver(book, r, fake, settleEvent(fake, attempt, { amount_minor: 119900 }), T0);
-  assert.equal(res.outcome, "amount_mismatch_refused");
-  assert.equal(p.purchases.length, 0);
+  assert.equal(res.outcome, "amount_mismatch");
+  assert.equal(p.purchases.length, 1); // the mismatch record — created to carry the case
+  assert.equal(res.purchase!.failure_state, "amount_mismatch");
+  assert.equal(res.purchase!.amount_paid, 1199); // what actually moved, not the resolver's $1,200
+  assert.equal(res.purchase!.entitlements.length, 0); // nothing granted
+  assert.equal(res.purchase!.credit_basis, null);
   assert.equal(p.membership, null);
-  assert.equal(book.webhook_log.at(-1)?.outcome, "amount_mismatch_refused");
+  assert.equal(book.webhook_log.at(-1)?.outcome, "amount_mismatch");
 });
 
 test("a window price void at settlement is refused: the farming card grants nothing twice", async () => {

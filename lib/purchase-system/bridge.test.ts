@@ -406,6 +406,7 @@ test("host unlocks: ownership carries them; membership-only access pauses on lap
     }],
     credit_basis: null, credit_window_opens_at: null, credit_window_closes_at: null,
     credit_state: null, guarantee_state: "not_applicable", guarantee_claim_id: null,
+    failure_state: null, // S6 field — this fixture record stands in no failure state
     fulfilment_state: "fulfilled", events: [], refunded_at: null, ownership_ended_at: null,
   };
   p.purchases.push(sideBuy);

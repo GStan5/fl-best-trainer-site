@@ -106,7 +106,7 @@ interface Snapshot {
 const PURCHASE_IMMUTABLE_FIELDS = [
   "purchase_id", "business_id", "account_id", "person_id", "purchased_at",
   "currency", "amount_paid", "list_price", "product_kind", "door",
-  "price_reason", "window_reference", "payment_identity_id", "credit_basis",
+  "price_reason", "window_reference", "payment_identity_id",
 ] as const;
 
 // Fields of a credit entry that are written once, at creation. The
@@ -237,7 +237,12 @@ export class FilePurchaseStore implements PurchaseStore {
       }
     }
     // Fill-once fields: may be set once, never changed or cleared.
-    for (const f of ["provider_transaction_id", "refunded_at", "ownership_ended_at"] as const) {
+    // S6 added credit_basis here, deliberately: a normal record is
+    // born with its basis set (so for it this guard is exactly the
+    // old immutability), but an amount_mismatch record is born with
+    // NO basis — nothing was granted — and its one recorded remedy
+    // (complete at the entitled price) sets the basis exactly once.
+    for (const f of ["provider_transaction_id", "refunded_at", "ownership_ended_at", "credit_basis"] as const) {
       if (oldBuy[f] !== null && oldBuy[f] !== newBuy[f]) {
         throw new AppendOnlyViolation(
           `purchase ${oldBuy.purchase_id}: field ${f} was already set and cannot change`,

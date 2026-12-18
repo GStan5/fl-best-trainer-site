@@ -85,6 +85,14 @@ export const PURCHASE_CONFIG = {
   checkout_attempt_expires_minutes: 30, // an unpaid attempt is abandoned after this
   webhook_tolerance_seconds: 300, // signed-event timestamps older than this are refused
 
+  // ——— Failure states (S6 — spec §6.4) ———
+  // A payment_confirming attempt is re-checked against the provider
+  // once it has stood unconfirmed this long (the re-check cadence is
+  // builder-settleable per spec §9; the sweep in failures.ts reads
+  // it from here). Grant retries ride the same sweep — no separate
+  // clock to tune.
+  payment_confirming_recheck_minutes: 15,
+
   // ——— Membership cycle surface (S3 — the minimal surface the bridge
   // needs; see membership.ts). Prices live in MEMBERSHIP_TIERS below. ———
   membership_cycle_days: 28, // bills every 4 weeks, 13×/yr (decided)
