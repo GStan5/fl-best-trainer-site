@@ -249,9 +249,9 @@ export interface PurchaseRecord {
   // fairness key — one window per person is enforced against it.
   account_id: string;
   person_id: string;
-  // The provider's identifier for the settled charge. Null in the
-  // preview: checkout() is the settlement seam until S5's webhook
-  // creates records from real settlement events and fills this in.
+  // The provider's identifier for the settled charge. Null only on
+  // the preview's synchronous checkout() seam; S5's settlement
+  // webhook fills it from the provider's signed event, always.
   provider_transaction_id: string | null;
   purchased_at: string; // ISO (UTC)
   currency: string;

@@ -76,6 +76,15 @@ export const PURCHASE_CONFIG = {
   // S9 moves it to Profile config; the grant step reads it from here.
   credit_window_days: 90,
 
+  // ——— Payments (S5 — spec §6; D1 DECIDED 2026-12-18: Stripe) ———
+  // The provider is a config row, never a code choice: replacing the
+  // provider is a config-and-Adapter change (spec §6.1). The attempt
+  // expiry mirrors the provider session's own lifetime; the webhook
+  // tolerance is Stripe's signature-timestamp window.
+  payments_provider: "stripe", // D1: Stripe, already in the business's stack
+  checkout_attempt_expires_minutes: 30, // an unpaid attempt is abandoned after this
+  webhook_tolerance_seconds: 300, // signed-event timestamps older than this are refused
+
   // ——— Membership cycle surface (S3 — the minimal surface the bridge
   // needs; see membership.ts). Prices live in MEMBERSHIP_TIERS below. ———
   membership_cycle_days: 28, // bills every 4 weeks, 13×/yr (decided)
@@ -210,6 +219,15 @@ export const MANUAL_CREDIT_AUTHORITY: ManualCreditAuthorityTier[] = [
   { tier: "manager", max_amount: 250 },
   { tier: "owner", max_amount: null },
 ];
+
+// ——— Checkout return paths (S5 — spec §6.2.2) ———
+// The buyer pays on the business's own site and returns to it; the
+// Adapter joins these paths to the caller's origin. Paths are data:
+// a surface redesign changes them here, never in the Adapter.
+export const CHECKOUT_PATHS = {
+  success_path: "/purchase-preview/return", // display-only landing after payment
+  cancel_path: "/purchase-preview/cancelled", // display-only landing after backing out
+} as const;
 
 export type PurchaseConfig = typeof PURCHASE_CONFIG;
 

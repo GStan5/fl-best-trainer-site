@@ -217,8 +217,11 @@ export function assessWindowUseAtPayment(
  */
 /** The entitlement a door price rested on, recorded on the purchase so
  *  one-window-per-person enforcement is provable from records (§5.2).
- *  Read from the person's state BEFORE checkout consumes anything. */
-function windowReference(p: Person, state: PriceState, now: number): string | null {
+ *  Read from the person's state BEFORE checkout consumes anything.
+ *  Exported for S5's checkout flow, which snapshots it at session
+ *  creation — the reference names the entitlement as it stood when
+ *  the price was quoted. */
+export function windowReference(p: Person, state: PriceState, now: number): string | null {
   switch (state) {
     case "window":
       return p.window ? `window opened ${p.window.opened_at}` : null;
@@ -259,6 +262,106 @@ function ownershipRow(r: Registry, product: FlagshipProduct, now: number): Entit
   };
 }
 
+export interface SettlementInput {
+  paymentIdentityId: string;
+  // The provider's identifier for the settled charge — null only on
+  // the preview's synchronous seam (checkout below); S5's settlement
+  // webhook always carries the real one.
+  providerTransactionId: string | null;
+  // Criterion 20: a window price voided at payment is recorded as an
+  // event on the record the corrected price produced.
+  windowVoidedReason: string | null;
+  // S5's flow snapshots the window reference at session creation and
+  // passes it here; undefined computes it from the person's state,
+  // exactly as checkout always has.
+  windowReferenceOverride?: string | null;
+}
+
+/**
+ * Create the purchase record for a SETTLED payment at a price the
+ * resolver already resolved — the one record-building path, shared
+ * by checkout() (the preview's synchronous seam) and by S5's
+ * settlement webhook (checkout-flow.ts), so a record built from a
+ * provider event is identical in shape to one built in preview.
+ * This function trusts its inputs: the caller owns the payment-time
+ * checks (window assessment, amount equality) and runs them BEFORE
+ * calling. It consumes the entitlement state the price used and
+ * binds the payment identity — settlement effects, both callers'.
+ */
+export function recordSettledPurchase(
+  r: Registry, p: Person, product: FlagshipProduct, resolved: ResolvedPrice,
+  input: SettlementInput, now: number,
+): PurchaseRecord {
+  const events: PurchaseEvent[] = [];
+  if (input.windowVoidedReason) {
+    // Criterion 20: the refusal is RECORDED, on the record it produced.
+    events.push({
+      event_id: nextId(r, "event"),
+      type: "window_price_voided",
+      at: iso(now),
+      reason: input.windowVoidedReason,
+      ticket_ref: null,
+    });
+  }
+  events.push({
+    event_id: nextId(r, "event"),
+    type: "purchased",
+    at: iso(now),
+    reason: resolved.reason,
+    ticket_ref: null,
+  });
+
+  const purchase: PurchaseRecord = {
+    purchase_id: nextId(r, "purchase"),
+    business_id: p.business_id,
+    account_id: p.account_ids[0],
+    person_id: p.person_id,
+    provider_transaction_id: input.providerTransactionId,
+    purchased_at: iso(now),
+    currency: INSTANCE_CONFIG.currency,
+    amount_paid: resolved.price,
+    list_price: resolved.list_price,
+    product_kind: flagshipKind(product),
+    door: doorForPriceState(resolved.state),
+    price_reason: resolved.reason, // stored verbatim (§5.2)
+    window_reference: input.windowReferenceOverride !== undefined
+      ? input.windowReferenceOverride
+      : windowReference(p, resolved.state, now),
+    payment_identity_id: input.paymentIdentityId,
+    entitlements: [ownershipRow(r, product, now)],
+    // Credit basis (§5.2): the amount actually paid, recorded at
+    // purchase in state pending_retest. S3 owns opening the window
+    // at the first retest and computing its close.
+    credit_basis: resolved.price,
+    credit_window_opens_at: null,
+    credit_window_closes_at: null,
+    credit_state: "pending_retest",
+    guarantee_state: "in_block", // flagship only; the hoop is not yet met
+    guarantee_claim_id: null,
+    fulfilment_state: "fulfilled",
+    events,
+    refunded_at: null,
+    ownership_ended_at: null,
+  };
+  p.purchases.push(purchase);
+
+  // Bind the payment identity: first payer owns the mapping; the person
+  // accumulates every card they have paid with.
+  const paymentIdentityId = input.paymentIdentityId;
+  if (!r.payment_to_person[paymentIdentityId]) r.payment_to_person[paymentIdentityId] = p.person_id;
+  if (!p.payment_identity_ids.includes(paymentIdentityId)) p.payment_identity_ids.push(paymentIdentityId);
+
+  // Consume the state that was used.
+  if (resolved.state === "window" && p.window) {
+    p.window = { ...p.window, consumed_at: iso(now) };
+  }
+  if ((resolved.state === "lock_return" || resolved.state === "trial_early") && p.lock) {
+    p.lock = { ...p.lock, status: "spent" };
+  }
+
+  return purchase;
+}
+
 export function checkout(
   r: Registry, personId: string, product: FlagshipProduct, paymentIdentityId: string, now: number,
 ): CheckoutResult {
@@ -284,72 +387,15 @@ export function checkout(
     }
   }
 
-  // The full §5.2 record (S1). In the preview, checkout() is the
-  // settlement seam: provider_transaction_id stays null until S5's
-  // settlement webhook creates records from real provider events.
-  const events: PurchaseEvent[] = [];
-  if (windowVoidedReason) {
-    // Criterion 20: the refusal is RECORDED, on the record it produced.
-    events.push({
-      event_id: nextId(r, "event"),
-      type: "window_price_voided",
-      at: iso(now),
-      reason: windowVoidedReason,
-      ticket_ref: null,
-    });
-  }
-  events.push({
-    event_id: nextId(r, "event"),
-    type: "purchased",
-    at: iso(now),
-    reason: resolved.reason,
-    ticket_ref: null,
-  });
-
-  const purchase: PurchaseRecord = {
-    purchase_id: nextId(r, "purchase"),
-    business_id: p.business_id,
-    account_id: p.account_ids[0],
-    person_id: p.person_id,
-    provider_transaction_id: null,
-    purchased_at: iso(now),
-    currency: INSTANCE_CONFIG.currency,
-    amount_paid: resolved.price,
-    list_price: resolved.list_price,
-    product_kind: flagshipKind(product),
-    door: doorForPriceState(resolved.state),
-    price_reason: resolved.reason, // stored verbatim (§5.2)
-    window_reference: windowReference(p, resolved.state, now),
-    payment_identity_id: paymentIdentityId,
-    entitlements: [ownershipRow(r, product, now)],
-    // Credit basis (§5.2): the amount actually paid, recorded at
-    // purchase in state pending_retest. S3 owns opening the window
-    // at the first retest and computing its close.
-    credit_basis: resolved.price,
-    credit_window_opens_at: null,
-    credit_window_closes_at: null,
-    credit_state: "pending_retest",
-    guarantee_state: "in_block", // flagship only; the hoop is not yet met
-    guarantee_claim_id: null,
-    fulfilment_state: "fulfilled",
-    events,
-    refunded_at: null,
-    ownership_ended_at: null,
-  };
-  p.purchases.push(purchase);
-
-  // Bind the payment identity: first payer owns the mapping; the person
-  // accumulates every card they have paid with.
-  if (!r.payment_to_person[paymentIdentityId]) r.payment_to_person[paymentIdentityId] = p.person_id;
-  if (!p.payment_identity_ids.includes(paymentIdentityId)) p.payment_identity_ids.push(paymentIdentityId);
-
-  // Consume the state that was used.
-  if (resolved.state === "window" && p.window) {
-    p.window = { ...p.window, consumed_at: iso(now) };
-  }
-  if ((resolved.state === "lock_return" || resolved.state === "trial_early") && p.lock) {
-    p.lock = { ...p.lock, status: "spent" };
-  }
+  // The preview's synchronous settlement seam. The wired path (S5)
+  // reaches the same record builder from the provider's signed
+  // settlement webhook — see checkout-flow.ts. provider_transaction_id
+  // stays null here: no provider event exists on this seam.
+  const purchase = recordSettledPurchase(r, p, product, resolved, {
+    paymentIdentityId,
+    providerTransactionId: null,
+    windowVoidedReason,
+  }, now);
 
   return { purchase, resolved, window_voided_reason: windowVoidedReason, benefit_of_doubt_note: benefitNote };
 }
