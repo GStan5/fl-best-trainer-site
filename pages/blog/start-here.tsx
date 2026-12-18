@@ -31,6 +31,7 @@ const TOPICS = [
     title: "Form and the exercises",
     blurb: "How to move right, and the exercises Gavin leans on most.",
     ids: [
+      "what-equipment-and-space-do-i-need-at-home",
       "if-nobody-is-watching-me-online-how-do-i-know-my-form-is-right",
       "farmer-carries-every-class",
     ],
