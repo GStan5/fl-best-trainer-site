@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import Layout from "../components/shared/Layout";
 import SEO from "@/components/shared/SEO";
 import { recordFirstValue } from "../lib/pwa/installPrompt";
+import GuideProofBlock from "../components/guide/GuideProofBlock";
 import { FaCheckCircle, FaDownload, FaEnvelope } from "react-icons/fa";
 
 // Independent for Life — free 7-day guide opt-in (Phase 1).
@@ -108,8 +109,8 @@ export default function StartPage() {
             </p>
           </div>
 
-          <div className="max-w-2xl mx-auto">
-            <ul className="space-y-4 mb-10">
+          <div className="max-w-2xl lg:max-w-5xl mx-auto">
+            <ul className="space-y-4 mb-10 lg:max-w-2xl lg:mx-auto">
               {bullets.map((b) => (
                 <li
                   key={b}
@@ -121,14 +122,20 @@ export default function StartPage() {
               ))}
             </ul>
 
-            <p className="text-white/70 text-base md:text-lg mb-12 text-center leading-relaxed">
+            <p className="text-white/70 text-base md:text-lg mb-12 text-center leading-relaxed lg:max-w-2xl lg:mx-auto">
               Gavin Stanifer is a NASM Certified Personal Trainer in Longboat
               Key, Florida, specializing in strength, balance, and bone density
               for adults 50+.
             </p>
 
+            {/* Proof block + form: beside each other on wide screens
+                (spec §6). On phone the form comes first so the block
+                never buries the ask (spec 6.4). */}
+            <div className="flex flex-col gap-8 lg:grid lg:grid-cols-2 lg:items-start">
+              <GuideProofBlock className="order-2 lg:order-1" />
+
             {/* Form card */}
-            <div className="bg-white/[0.04] border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl shadow-black/40">
+            <div className="order-1 lg:order-2 bg-white/[0.04] border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl shadow-black/40">
               {state === "success" ? (
                 <div className="text-center">
                   <FaEnvelope className="text-royal text-4xl mx-auto mb-4" />
@@ -208,9 +215,10 @@ export default function StartPage() {
                 </>
               )}
             </div>
+            </div>
 
             {/* Testimonial strip */}
-            <div className="mt-12 text-center">
+            <div className="mt-12 text-center lg:max-w-2xl lg:mx-auto">
               <p className="text-royal italic text-lg mb-3">
                 What my in-person clients say:
               </p>
@@ -222,7 +230,7 @@ export default function StartPage() {
               </p>
             </div>
 
-            <p className="text-white/50 text-sm text-center mt-10">
+            <p className="text-white/50 text-sm text-center mt-10 lg:max-w-2xl lg:mx-auto">
               Free forever. No spam, no pressure. I&apos;ll also send you a
               few short tips over the next week, then one short email a
               week. Unsubscribe anytime.
