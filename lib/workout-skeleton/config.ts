@@ -39,6 +39,14 @@ export const CONFIG = {
   swap_persistence_window_days: 28, // §5.5
   // Dose-fit floor (§5.3, added Round 13) — PROPOSED default
   swap_min_fit_ratio: 0.5,
+  // 30/60 variation authoring budgets (workout-30-60-variation-design §2.5/§5)
+  // — PROPOSED defaults, DEFAULT-PENDING-GAVIN (design §11 item 2): a day's
+  // spine (at rest 1.0, range-max doses) may not exceed the 30-minute
+  // setting, and the full day may not exceed the 60-minute setting, or the
+  // template version cannot pin. The trim target itself is NOT a config
+  // value: it is the member's duration_setting × 60, derived at render.
+  variation_spine_max_seconds: 1800,
+  variation_full_max_seconds: 3600,
 } as const;
 
 export type SkeletonConfig = typeof CONFIG;

@@ -70,6 +70,14 @@ export interface Exercise {
   unlock_source_plan_id: string | null;
 }
 
+/** The 30/60 variation's authored seat distinction (variation design §2.4):
+ *  on ACCESSORY entries only. `core` renders in both forms; `extended`
+ *  renders in the 60 form only — it is not trimmed from the 30 form, it is
+ *  not in the 30 form. Absent/null = core (authoring that predates the
+ *  variation carries no extended seats). Spine entries (anchor/main class,
+ *  opener position, variation_protected) never read this field. */
+export type VariationRole = "core" | "extended";
+
 export interface TemplateEntry {
   ref: string; // stable entry ref (the design's template_entry_ref)
   entry_kind: "fixed" | "slot";
@@ -78,6 +86,8 @@ export interface TemplateEntry {
   movement_pattern: string | null; // slot only
   dose: DoseRange; // for a slot, the dose the filled exercise inherits (§3.1)
   rest_seconds: number;
+  variation_role?: VariationRole | null; // accessory entries only (variation design §2.4)
+  variation_protected?: boolean; // authored protection — spine for trim (variation design §2.3, the abs block's home); PROPOSED default true for a day's abs block, DEFAULT-PENDING-GAVIN (§11 item 1)
 }
 
 export interface TestVariable {
@@ -314,4 +324,13 @@ export interface RenderResult {
   new_this_week: { exercise_name: string; reason: string }[];
   daily_inactive: { exercise_id: string; reason: string }[];
   screening_blocked: boolean;
+  /** The 30/60 form this render used (variation design §6 step 1). Null for
+   *  every non-Flagship render: side-plan sessions never read the duration
+   *  setting (§8's general rule), and a screening-blocked render has no form. */
+  duration_form: 30 | 60 | null;
+  /** Swap-occupied seats the trim removed on THIS render, each with its
+   *  day-view companion line (variation design §9.3, draft copy). Structured
+   *  data, not just the omission note, so a surface (or the enable preview)
+   *  can tell "trimmed" apart from every other reason a swap is absent. */
+  trimmed_swaps: { exercise_id: string; exercise_name: string; line: string }[];
 }

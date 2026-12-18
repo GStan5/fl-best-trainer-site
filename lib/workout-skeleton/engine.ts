@@ -10,6 +10,7 @@ import {
   rankForRemoval, reevaluationDue, rotationReason, scoreExercise, trimReasonClause,
   type RemovalCandidate,
 } from "./scoring";
+import { seatKindOf, trimmedSwapDayLine } from "./variation";
 import type {
   DoseRange, Exercise, MemberState, RenderedEntry, RenderResult, SessionSetState, SetLog,
   Template, TemplateEntry, UnlockChoice, UnlockExerciseSpec, DayKey,
@@ -314,6 +315,7 @@ function renderDayInternal(member: MemberState, template: Template, dayKey: DayK
   const result: RenderResult = {
     day_key: dayKey, entries: [], omissions: [], total_seconds: 0, total_seconds_without_unlocks: 0,
     blocked: null, spine_exceeds_setting: false, new_this_week: [], daily_inactive: [], screening_blocked: false,
+    duration_form: null, trimmed_swaps: [],
   };
   const restPref = programRestPreference(member, template.id);
   // §6.5 screening gate — fail closed at the door.
@@ -325,6 +327,10 @@ function renderDayInternal(member: MemberState, template: Template, dayKey: DayK
   const day = template.days.find((d) => d.day_key === dayKey);
   if (!day) return result;
   const isFlagship = template.kind === "flagship";
+  // The form this render uses (variation design §6 step 1). Flagship only:
+  // a side-plan render never reads the duration setting (§8's rule), so
+  // its form stays null.
+  result.duration_form = isFlagship ? member.flagship_duration_setting : null;
 
   const placed = new Set<string>();
   const rendered: RenderedEntry[] = [];
@@ -332,6 +338,11 @@ function renderDayInternal(member: MemberState, template: Template, dayKey: DayK
   for (const entry of day.entries) {
     if (entry.entry_kind === "fixed") {
       const exercise = EXERCISE_BY_ID[entry.exercise_id!];
+      // Form selection (variation design §6 step 1): an extended accessory
+      // is not trimmed from the 30 form — it is not IN the 30 form. No
+      // omission row: an exercise the form never contained is not an
+      // omission, and the day view shows the form's own estimate only.
+      if (isFlagship && result.duration_form === 30 && seatKindOf(entry, exercise) === "extended") continue;
       const elig = eligibility(member, exercise, dayKey, todayISO);
       if (!elig.ok) {
         if (exercise.selection_class === "anchor" || exercise.selection_class === "main") {
@@ -353,6 +364,10 @@ function renderDayInternal(member: MemberState, template: Template, dayKey: DayK
       pushEntry(rendered, placed, member, entry, elig.resolved, todayISO,
         elig.resolved.id !== exercise.id ? "no-equipment version" : "in your program", restPref);
     } else {
+      // Form selection for a slot seat (§6 step 1): the seat's authored
+      // kind rests on the entry's own data — occupants are accessories
+      // by construction, so the role (or protection) decides.
+      if (isFlagship && result.duration_form === 30 && seatKindOf(entry, null) === "extended") continue;
       // Slot — §15.4 rotation (Flagship only; side plans never rotate, DECIDED §13.18).
       const occupant = slotOccupant(member, template, entry, dayKey, todayISO, placed, result);
       if (!occupant) {
@@ -393,7 +408,19 @@ function renderDayInternal(member: MemberState, template: Template, dayKey: DayK
         priority_only: cold && seen === 0,
       };
     };
-    const trimmableEntries = rendered.filter((e) => e.exercise.selection_class === "accessory" || e.source === "unlock");
+    // The candidate set is seat-kind aware (variation design §2.1/§6):
+    // a spine seat — anchor or main class, the opener (warm-up) block, or
+    // a variation_protected entry (the abs block) — is structurally
+    // outside the set at ANY score, exactly as anchors and mains already
+    // were. For an unlock-occupied seat the ENTRY's authored kind governs
+    // (the seat, not the guest exercise's own classes).
+    const entryByRefAll = new Map(day.entries.map((x) => [x.ref, x]));
+    const trimmableEntries = rendered.filter((e) => {
+      if (e.exercise.selection_class !== "accessory" && e.source !== "unlock") return false;
+      const entry = entryByRefAll.get(e.entry_ref);
+      if (entry && seatKindOf(entry, e.source === "unlock" ? null : e.exercise) === "spine") return false;
+      return true;
+    });
     const unprotected = rankForRemoval(
       trimmableEntries.filter((e) => !isRegressionProtected(member, e.exercise.id, todayISO)).map(toCandidate), cold);
     const protectedOnes = rankForRemoval(
@@ -419,6 +446,18 @@ function renderDayInternal(member: MemberState, template: Template, dayKey: DayK
           ? `your swap from your ${t.source_plan_name ?? "side plan"} plan — left out to fit your ${member.flagship_duration_setting}-minute setting; it shows on longer days — ${clause}`
           : `left out to fit your ${member.flagship_duration_setting}-minute setting — ${clause}`,
       });
+      // A trimmed swap is also recorded as structured data with its
+      // day-view companion line (variation design §9.3): the omission
+      // note explains the trim; this record names the swap as a swap, so
+      // the day view (and the enable preview) can tell a trimmed swap
+      // apart from every other absence.
+      if (t.source === "unlock") {
+        result.trimmed_swaps.push({
+          exercise_id: t.exercise.id,
+          exercise_name: t.exercise.name ?? t.exercise.id,
+          line: trimmedSwapDayLine(t.exercise.name ?? t.exercise.id, member.flagship_duration_setting),
+        });
+      }
     }
     if (trimmed.length > 0) {
       const gone = new Set(trimmed.map((t) => t.exercise.name ?? t.exercise.id));
