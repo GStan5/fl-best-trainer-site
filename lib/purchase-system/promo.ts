@@ -92,6 +92,10 @@ export function issuePriceProtection(r: Registry, w: PromoWindowConfig, now: num
       reason: `You bought Flagship at list within 30 days before the ${w.id} window opened, so the $${cand.amount} difference is yours as membership credit.`,
       created_at: iso(now),
       vested_at: iso(now),
+      source_ref: cand.purchase_id, // the list purchase the protection rides on
+      expires_at: null, // price-protection credit never expires (CREDIT_TYPE_CONFIG)
+      authority_tier: null,
+      issued_by: null,
       pair_person_id: null,
       pair_event_key: null,
     });

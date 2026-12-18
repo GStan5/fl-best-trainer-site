@@ -12,8 +12,13 @@
 // - The friend's price is identical on every route — referral state never
 //   enters the price path (pair P8 stays $0 by construction).
 
-import { PURCHASE_CONFIG as C, SIDE_PLAN_SHELF } from "./config";
-import { getPerson, iso, nextId } from "./spine";
+import {
+  catalogueProduct, CREDIT_TYPE_CONFIG, membershipTier,
+  PURCHASE_CONFIG as C, SIDE_PLAN_SHELF,
+} from "./config";
+import { getPerson, iso, ms, nextId } from "./spine";
+import { coveredEndsAt } from "./membership";
+import { isFlagshipKind } from "./types";
 import type { CreditEntry, Person, PurchaseRecord, Registry, SidePlanGrant } from "./types";
 
 export function referrerByCode(r: Registry, code: string): Person | null {
@@ -43,6 +48,10 @@ function pendingThankYou(r: Registry, owner: Person, other: Person, key: string,
     reason: `A $${C.referral_thank_you_credit} thank-you for coming in through a member's link — it becomes real credit when the first Flagship purchase completes.`,
     created_at: iso(now),
     vested_at: null,
+    source_ref: key, // the source event: this pair's account-creation attribution
+    expires_at: null, // referral credit never expires (CREDIT_TYPE_CONFIG)
+    authority_tier: null,
+    issued_by: null,
     pair_person_id: other.person_id,
     pair_event_key: key,
   };
@@ -174,39 +183,225 @@ export function onPurchaseRefunded(r: Registry, buyer: Person, purchase: Purchas
   return { steppedBack: true };
 }
 
-// ——— The account statement (one statement, every credit type, reasons) ———
+// ——— The account statement (one statement, everything, reasons) ———
+// S4 completed this to spec §5.3 + criterion 16: ONE statement per
+// person rendering every purchase record (with the verbatim
+// one-sentence reason the resolver printed before payment), every
+// credit with its type label and expiry, the bridge credit with its
+// window state, every entitlement row, and the membership surface —
+// all in plain customer language. No internal state names, and the
+// words "rent" and "lease" never appear (the deep-think's fences:
+// the paid-toward total is shown plainly, and the bridge is a
+// credit, never a tenancy). The bridge renders in its own section
+// and never counts in the spendable balances: it is usable only
+// toward the first annual premium, only inside its window.
 
 export interface StatementLine {
   label: string;
   amount: number;
-  status: string;
+  status: string; // the ledger's own status word (machine-facing)
+  status_word: string; // the same fact in the customer's words
   reason: string;
+  expires_line: string; // "Never expires." or the date it must be used by
 }
 
-export function accountStatement(p: Person): {
+export interface PurchaseLine {
+  label: string;
+  date: string; // the purchase date, YYYY-MM-DD
+  amount_paid: number;
+  reason: string; // the resolver's one-sentence price reason, verbatim
+  status_line: string;
+}
+
+export interface BridgeLine {
+  purchase_id: string;
+  amount: number;
+  status_word: string;
+  reason: string;
+  window_opens_at: string | null;
+  window_closes_at: string | null;
+  days_remaining: number | null; // whole days left in an open window
+  floor_note: string | null; // the never-closes-during-free-months guarantee, when it applies
+}
+
+export interface EntitlementLine {
+  label: string;
+  status_word: string;
+  detail: string;
+}
+
+const CREDIT_STATUS_WORD: Record<string, string> = {
+  vested: "Ready to use",
+  pending: "On its way",
+  revoked: "Withdrawn",
+};
+
+const ENTITLEMENT_LABEL: Record<string, string> = {
+  program_ownership: "Program — yours for life",
+  premium_months: "Premium months, free with Flagship",
+  free_side_plan: "Free side plan",
+  host_unlock: "Side-plan unlocks",
+};
+
+const ENTITLEMENT_STATUS_WORD: Record<string, string> = {
+  granted: "Yours",
+  active: "Live now",
+  banked: "Waiting for your pick",
+  redeemed: "Used",
+  paused: "Paused",
+  revoked: "Ended",
+  expired: "Ended",
+};
+
+export function accountStatement(p: Person, now: number = Date.now()): {
+  purchase_lines: PurchaseLine[];
   credit_lines: StatementLine[];
+  bridge_lines: BridgeLine[];
+  entitlement_lines: EntitlementLine[];
+  membership_lines: string[];
+  paid_toward: { flagship_paid_total: number; bridge_credit_total: number; bridge_redeemed_total: number };
+  paid_toward_lines: string[];
   vested_balance_by_type: Record<string, number>;
   pending_total: number;
   referral_summary: string;
 } {
-  const credit_lines = p.credits.map((c) => ({
-    label: c.type === "referral" ? "Referral credit"
-      : c.type === "price_protection" ? "Price-protection credit"
-      : c.type === "completion" ? "Completion credit"
-      : "Membership guarantee credit",
-    amount: c.amount,
-    status: c.status,
-    reason: c.reason,
+  // ——— Purchases: every record, with its verbatim price reason ———
+  const purchase_lines: PurchaseLine[] = p.purchases.map((buy) => ({
+    label: catalogueProduct(buy.product_kind).label,
+    date: buy.purchased_at.slice(0, 10),
+    amount_paid: buy.amount_paid,
+    reason: buy.price_reason,
+    status_line: buy.refunded_at
+      ? `Refunded in full on ${buy.refunded_at.slice(0, 10)}.`
+      : buy.ownership_ended_at
+        ? `Returned under the guarantee on ${buy.ownership_ended_at.slice(0, 10)}.`
+        : "Yours.",
   }));
+
+  // ——— General credits (the bridge renders separately, below) ———
+  const credit_lines: StatementLine[] = p.credits
+    .filter((c) => c.type !== "bridge")
+    .map((c) => ({
+      label: CREDIT_TYPE_CONFIG[c.type].label,
+      amount: c.amount,
+      status: c.status,
+      status_word: CREDIT_STATUS_WORD[c.status] ?? c.status,
+      reason: c.reason,
+      expires_line: c.expires_at ? `Use by ${c.expires_at.slice(0, 10)}.` : "Never expires.",
+    }));
   const vested_balance_by_type: Record<string, number> = {};
   let pending = 0;
   for (const c of p.credits) {
     if (c.status === "vested") vested_balance_by_type[c.type] = (vested_balance_by_type[c.type] ?? 0) + c.amount;
     if (c.status === "pending") pending += c.amount;
   }
+
+  // ——— The bridge: window state, days left, the floor ———
+  const bridge_lines: BridgeLine[] = [];
+  for (const buy of p.purchases) {
+    if (buy.credit_basis === null) continue;
+    const entry = p.credits.find((c) => c.type === "bridge" && c.source_ref === buy.purchase_id);
+    const closed = buy.credit_state === "expired"
+      || (buy.credit_state === "open" && buy.credit_window_closes_at !== null && now > ms(buy.credit_window_closes_at));
+    const status_word = buy.credit_state === "redeemed"
+      ? "Used toward your annual premium"
+      : closed
+        ? "Window closed"
+        : buy.credit_state === "open"
+          ? "Open — ready to use toward your first annual premium"
+          : "Waiting for your first retest";
+    const floor = p.membership ? coveredEndsAt(p.membership, buy.purchase_id) : null;
+    bridge_lines.push({
+      purchase_id: buy.purchase_id,
+      amount: buy.credit_basis,
+      status_word,
+      reason: entry?.reason ?? "Your Flagship purchase came with credit toward your first annual premium.",
+      window_opens_at: buy.credit_window_opens_at,
+      window_closes_at: buy.credit_window_closes_at,
+      days_remaining: buy.credit_state === "open" && buy.credit_window_closes_at && !closed
+        ? Math.max(0, Math.ceil((ms(buy.credit_window_closes_at) - now) / (24 * 3600_000)))
+        : null,
+      floor_note: floor && buy.credit_state === "open"
+        ? `It cannot close before your free premium months end on ${floor.slice(0, 10)}.`
+        : null,
+    });
+  }
+
+  // ——— Entitlements: every row, in the customer's words ———
+  const entitlement_lines: EntitlementLine[] = [];
+  for (const buy of p.purchases) {
+    for (const row of buy.entitlements) {
+      entitlement_lines.push({
+        label: ENTITLEMENT_LABEL[row.kind] ?? row.kind,
+        status_word: ENTITLEMENT_STATUS_WORD[row.state] ?? row.state,
+        detail: row.detail,
+      });
+    }
+  }
+
+  // ——— Membership: tier, state, covered cycles, tenure ———
+  const membership_lines: string[] = [];
+  if (p.membership) {
+    const m = p.membership;
+    const tier = membershipTier(m.tier);
+    const state_word = m.state === "active"
+      ? "running"
+      : m.state === "bridge_free"
+        ? "running on the free premium months from your Flagship purchase"
+        : m.state === "lapsed"
+          ? "paused — no cycle is covering you right now"
+          : "closed";
+    membership_lines.push(`Your ${tier.customer_name} membership is ${state_word}.`);
+    const coveredAhead = m.cycles.filter((c) => c.covered_by === "bridge" && ms(c.ends_at) > now).length;
+    if (coveredAhead > 0) {
+      membership_lines.push(
+        `Your next ${coveredAhead} cycle${coveredAhead === 1 ? "" : "s"} ${coveredAhead === 1 ? "is" : "are"} covered by your Flagship purchase — no charge.`,
+      );
+    }
+    membership_lines.push(
+      `Train 12, Get 4 Free: ${m.tenure.worked_weeks} of ${C.tenure_worked_weeks_required} weeks banked toward your next 4 free weeks.`,
+    );
+    if (m.tenure.free_weeks_banked > 0) {
+      membership_lines.push(`You have ${m.tenure.free_weeks_banked} free weeks banked.`);
+    }
+  }
+
+  // ——— Paid toward, shown plainly ———
+  let flagship_paid_total = 0;
+  let bridge_credit_total = 0;
+  let bridge_redeemed_total = 0;
+  for (const buy of p.purchases) {
+    if (!isFlagshipKind(buy.product_kind) || buy.refunded_at !== null) continue;
+    flagship_paid_total += buy.amount_paid;
+    if (buy.credit_basis === null) continue;
+    if (buy.credit_state === "redeemed") bridge_redeemed_total += buy.credit_basis;
+    else if (buy.credit_state === "pending_retest" || buy.credit_state === "open") bridge_credit_total += buy.credit_basis;
+  }
+  const paid_toward_lines: string[] = [];
+  if (flagship_paid_total > 0) {
+    paid_toward_lines.push(`You have paid $${flagship_paid_total} for Flagship so far.`);
+    if (bridge_credit_total > 0) {
+      paid_toward_lines.push(`$${bridge_credit_total} of what you paid is standing as credit toward your first annual premium.`);
+    }
+    if (bridge_redeemed_total > 0) {
+      paid_toward_lines.push(`$${bridge_redeemed_total} of what you paid already went toward your first annual premium.`);
+    }
+  }
+
   const banked = p.referral.grants.filter((g) => g.banked && g.status === "granted").length;
   const referral_summary =
     `${p.referral.referred_buyers} friend${p.referral.referred_buyers === 1 ? "" : "s"} in — every buying friend earns you a free side plan.` +
     (banked > 0 ? ` ${banked} unlock${banked === 1 ? "" : "s"} banked for future plans.` : "");
-  return { credit_lines, vested_balance_by_type, pending_total: pending, referral_summary };
+  return {
+    purchase_lines,
+    credit_lines,
+    bridge_lines,
+    entitlement_lines,
+    membership_lines,
+    paid_toward: { flagship_paid_total, bridge_credit_total, bridge_redeemed_total },
+    paid_toward_lines,
+    vested_balance_by_type,
+    pending_total: pending,
+    referral_summary,
+  };
 }

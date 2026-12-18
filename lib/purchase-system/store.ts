@@ -110,10 +110,14 @@ const PURCHASE_IMMUTABLE_FIELDS = [
 ] as const;
 
 // Fields of a credit entry that are written once, at creation. The
-// lifecycle fields (status, vested_at, reason) move only through
-// appended transition lines.
+// lifecycle fields (status, vested_at, reason, expires_at) move only
+// through appended transition lines. S4 added source_ref and the
+// authority citation (authority_tier, issued_by) to the identity
+// set: where a credit came from, and under whose authority a manual
+// credit was issued, are facts of its creation — they never change.
 const CREDIT_IMMUTABLE_FIELDS = [
   "credit_id", "type", "amount", "created_at", "pair_person_id", "pair_event_key",
+  "source_ref", "authority_tier", "issued_by",
 ] as const;
 
 export class FilePurchaseStore implements PurchaseStore {
@@ -355,10 +359,12 @@ export class FilePurchaseStore implements PurchaseStore {
           oldCredit.status !== credit.status
           || oldCredit.vested_at !== credit.vested_at
           || oldCredit.reason !== credit.reason
+          || oldCredit.expires_at !== credit.expires_at
         ) {
           creditLines.push(JSON.stringify({
             kind: "transition", person_id: person.person_id, credit_id: credit.credit_id,
             status: credit.status, vested_at: credit.vested_at, reason: credit.reason,
+            expires_at: credit.expires_at,
           }));
         }
       }

@@ -14,6 +14,9 @@
 // (S2) and provider wiring (S5) build on these shapes unchanged.
 // S3 adds the minimal membership-cycle surface (MembershipRecord) the
 // bridge grants against, on the person next to their purchases.
+// S4 completes the credit ledger's entry model (see CreditEntry):
+// every type the decided record names, a source on every entry, and
+// the per-type expiry the statement prints.
 
 // The Profile's product catalogue (spec §5.2): a config-defined set
 // (PRODUCT_CATALOGUE in config.ts), not a code list. The record carries
@@ -355,13 +358,36 @@ export interface MembershipRecord {
 }
 
 // ——— Credit ledger (G71 machinery; referral credit is the adopted new type) ———
+// S4 (2026-12-18) completed the ledger to spec §5.3: every credit type
+// the decided record names has an entry type and an issuance path
+// (ledger.ts) — bridge, membership-guarantee, price-protection,
+// referral, completion, first-block, and manual credits under the
+// resolution authority matrix (Manager Plan §5.13). Every entry
+// carries its source purchase or event, and its expiry (a per-type
+// config value — CREDIT_TYPE_CONFIG in config.ts; the standing rule
+// is never-expires, so every type's value is null today).
 export type CreditType =
-  | "membership_guarantee"
-  | "completion"
-  | "price_protection"
-  | "referral";
+  | "bridge" // the flagship bridge credit toward the first annual premium (§5.2/§5.3)
+  | "membership_guarantee" // one cycle back as credit (membership guarantee)
+  | "completion" // side-plan completion credit-back
+  | "price_protection" // winback price protection, as credit (G71)
+  | "referral" // the $10 thank-you, pending → vested on the friend's first buy
+  | "first_block" // the $147 first-block credit, credited once (spec §4)
+  | "manual"; // issued by the desk under the resolution authority matrix (§5.13)
 
-export type CreditStatus = "pending" | "vested" | "revoked";
+// The general credits move pending → vested (or revoked). The bridge
+// entry mirrors its purchase record's credit_state instead — it is
+// spendable only toward the first annual premium, only inside its
+// window, so it never carries the general "vested" status and never
+// counts in the statement's spendable balances.
+export type CreditStatus =
+  | "pending"
+  | "vested"
+  | "revoked"
+  | "pending_retest" // bridge: recorded, waiting for the first retest
+  | "open" // bridge: window open
+  | "redeemed" // bridge: spent toward the annual premium
+  | "expired"; // bridge: window closed unused
 
 export interface CreditEntry {
   credit_id: string;
@@ -371,6 +397,22 @@ export interface CreditEntry {
   reason: string; // one sentence, printed on the account statement
   created_at: string; // ISO
   vested_at: string | null;
+  // The source purchase or event this entry came from (spec §5.3:
+  // every entry carries it). A purchase id, a claim id, a ticket ref,
+  // or the referral pair's event key — whatever names the source.
+  source_ref: string | null;
+  // When this credit stops being usable, or null — credit never
+  // expires (standing rule) unless a per-type config value says
+  // otherwise; the value is printed on the statement (spec §5.3).
+  // The bridge entry's is its credit-window close, set when the
+  // window opens.
+  expires_at: string | null;
+  // Manual credits only: the resolution authority matrix citation —
+  // the tier the credit was issued under and who issued it (§5.13's
+  // Pre-Authorisation Record is citable for every desk resolution).
+  // Null on every system-issued entry.
+  authority_tier: string | null;
+  issued_by: string | null;
   // For pending referral thank-yous: the other side of the pair, so vesting
   // and step-back always move both entries together.
   pair_person_id: string | null;

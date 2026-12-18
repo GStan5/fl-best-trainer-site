@@ -33,6 +33,7 @@ import {
   membershipActiveAt, reactivateForBridge,
 } from "./membership";
 import { grantSidePlanUnlock } from "./referral";
+import { mirrorBridgeLedgerEntry, syncBridgeLedgerEntry } from "./ledger";
 import { isFlagshipKind } from "./types";
 import type {
   EntitlementKind, EntitlementRow, Person, PurchaseRecord, Registry,
@@ -176,6 +177,13 @@ export function grantBridgeEntitlements(
     }
   }
 
+  // S4: the bridge credit's ledger entry — created here, where the
+  // grant and a registry are both in hand, and mirrored on every
+  // retry (syncBridgeLedgerEntry is create-or-mirror). The entry is
+  // the ledger's rendering of this record's credit basis; the
+  // record stays the source of truth (ledger.ts).
+  syncBridgeLedgerEntry(r, person, purchase, now);
+
   return {
     purchase_id: purchaseId,
     granted_kinds: granted,
@@ -284,14 +292,19 @@ export function openCreditWindowAtFirstRetest(
     reason: `Your first retest is in — the credit from this purchase (${`$${purchase.credit_basis}`}) is open toward your first annual premium until ${purchase.credit_window_closes_at.slice(0, 10)}.`,
     ticket_ref: null,
   });
+  // S4: the ledger entry follows the window (mirror only — this
+  // path holds no registry to mint an entry with, and the grant
+  // step already created it).
+  mirrorBridgeLedgerEntry(person, purchase);
   return true;
 }
 
 /**
  * Spend the bridge credit toward the buyer's first annual premium.
  * The redemption is recorded against the annual purchase it paid
- * toward (§5.2); the ledger entry that renders it on the statement
- * is S4's. Only an open window redeems.
+ * toward (§5.2); S4's ledger entry mirrors it below, so the
+ * statement renders the redemption from the ledger. Only an open
+ * window redeems.
  */
 export function redeemBridgeCredit(
   r: Registry, personId: string, purchaseId: string, annualPurchaseId: string, now: number,
@@ -309,6 +322,7 @@ export function redeemBridgeCredit(
     reason: `Your $${purchase.credit_basis} bridge credit went toward your first annual premium (purchase ${annualPurchaseId}).`,
     ticket_ref: null,
   });
+  mirrorBridgeLedgerEntry(person, purchase);
   return purchase;
 }
 

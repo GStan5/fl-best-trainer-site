@@ -57,6 +57,13 @@ export const PURCHASE_CONFIG = {
   referral_thank_you_credit: 10, // $ to EACH side, vests on friend's 1st buy
   side_plan_list_value: 249, // accounting value of a granted side plan
 
+  // ——— First-block credit (decided record; spec §4) ———
+  // The first block's $147, credited ONCE toward the buyer's Flagship
+  // purchase — never double-counted. S4 records it on the ledger
+  // (ledger.ts); the resolver's price path consuming it is a door
+  // machinery question, named in the S4 report.
+  first_block_credit: 147,
+
   // ——— Promo price protection (adopted 2026-12-10, winback design §A5) ———
   // A list-price package buyer within this many days BEFORE a promo window
   // opens receives (list − promo) as membership credit, automatically.
@@ -153,6 +160,55 @@ export const PROMO_CALENDAR: PromoWindowConfig[] = [
   { id: "promo-2027-05", opens_at: "2027-05-03T00:00:00Z", closes_at: "2027-05-10T00:00:00Z" },
   { id: "promo-2027-09", opens_at: "2027-09-06T00:00:00Z", closes_at: "2027-09-13T00:00:00Z" },
   { id: "promo-2027-11", opens_at: "2027-11-01T00:00:00Z", closes_at: "2027-11-08T00:00:00Z" },
+];
+
+// ——— Credit types (S4 — spec §5.3) ———
+// Every credit type the decided record names, with the label the
+// account statement prints and the type's expiry as a CONFIG VALUE:
+// credit never expires (standing rule) unless a specific adopted rule
+// says otherwise for a specific type — so every expires_days is null
+// today, and changing one is a config change, never a code change
+// (criterion 22's credit class). The bridge type's null is deliberate:
+// its usable life is the credit WINDOW on the purchase record
+// (credit_window_days above), not a per-type expiry — the statement
+// prints the window's own dates for bridge lines.
+import type { CreditType } from "./types";
+
+export interface CreditTypeConfigRow {
+  label: string; // the words the statement prints for this type
+  expires_days: number | null; // null = never expires
+}
+
+export const CREDIT_TYPE_CONFIG: Record<CreditType, CreditTypeConfigRow> = {
+  bridge: { label: "Bridge credit — toward your first annual premium", expires_days: null },
+  membership_guarantee: { label: "Membership guarantee credit", expires_days: null },
+  completion: { label: "Completion credit", expires_days: null },
+  price_protection: { label: "Price-protection credit", expires_days: null },
+  referral: { label: "Referral credit", expires_days: null },
+  first_block: { label: "First-block credit", expires_days: null },
+  manual: { label: "Credit added by our team", expires_days: null },
+};
+
+export type CreditTypeConfig = typeof CREDIT_TYPE_CONFIG;
+
+// ——— The resolution authority matrix, money tier (S4 — §5.13) ———
+// Manual credits are pre-authorised in tiers: a credit at or under a
+// tier's amount is issued by the desk under that tier, recorded with
+// its citation on the entry; above the top capped tier, only the
+// owner tier issues. §5.13 is explicit that the AMOUNTS are Profile
+// values the business owner sets — the figures below are this
+// preview's working values, not a decided record (flagged as an open
+// item in the S4 build report); the enforcement reads them from here,
+// so the owner's real values are a config change.
+export interface ManualCreditAuthorityTier {
+  tier: string;
+  max_amount: number | null; // null = no cap (the owner tier)
+}
+
+export const MANUAL_CREDIT_AUTHORITY: ManualCreditAuthorityTier[] = [
+  { tier: "desk", max_amount: 50 },
+  { tier: "manager", max_amount: 250 },
+  { tier: "owner", max_amount: null },
 ];
 
 export type PurchaseConfig = typeof PURCHASE_CONFIG;
