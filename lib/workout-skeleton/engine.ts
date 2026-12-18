@@ -5,6 +5,11 @@
 
 import { CONFIG } from "./config";
 import { CATALOG, EXERCISE_BY_ID, TEMPLATES } from "./data";
+import {
+  buildRemovalCandidate, displacementSentence, isColdStart, isRegressionProtected,
+  rankForRemoval, reevaluationDue, rotationReason, scoreExercise, trimReasonClause,
+  type RemovalCandidate,
+} from "./scoring";
 import type {
   DoseRange, Exercise, MemberState, RenderedEntry, RenderResult, SessionSetState, SetLog,
   Template, TemplateEntry, UnlockChoice, UnlockExerciseSpec, DayKey,
@@ -148,14 +153,11 @@ export function isMidProgression(member: MemberState, exercise: Exercise, todayI
   return !!last && !!prev && lexGreater(last, prev);
 }
 
+/** The §5.1 score's total. The full algorithm lives in scoring.ts (the
+ *  spec's one pure function); this wrapper keeps the skeleton's original
+ *  call shape and returns the same total the stored breakdown carries. */
 export function effectiveScore(member: MemberState, exercise: Exercise, todayISO: string): number {
-  let score = exercise.priority;
-  if (exercise.problems_helped.some((p) => member.profile.reported_problems.includes(p))) score += CONFIG.problem_boost;
-  if (isMidProgression(member, exercise, todayISO)) score += CONFIG.progression_boost;
-  if (Object.entries(exercise.joint_stress).some(([j, v]) => v === "high" && member.profile.flagged_joints.includes(j))) {
-    score += CONFIG.joint_stress_penalty_high;
-  }
-  return score;
+  return scoreExercise(member, exercise, { todayISO }).total;
 }
 
 function lastPerformedDate(member: MemberState, exerciseId: string): string {
@@ -163,12 +165,15 @@ function lastPerformedDate(member: MemberState, exerciseId: string): string {
   return dates.length ? dates[dates.length - 1] : "";
 }
 
-/** §15.2 tie-break order: score, least recently performed, joint stress, fatigue, id. */
+/** §15.2 tie-break order: score, least recently performed, joint stress, fatigue, id.
+ *  The score is the scoring spec's §5.1 total — the same function every
+ *  consumer reads (spec §5.5: the incoming pick is the pool's highest). */
 function rankCandidates(member: MemberState, candidates: Exercise[], todayISO: string): Exercise[] {
   const jointPenalty = (e: Exercise) => Object.entries(e.joint_stress).filter(([j, v]) => v === "high" && member.profile.flagged_joints.includes(j)).length;
   const fatigueRank = { low: 0, moderate: 1, high: 2 } as const;
+  const totals = new Map(candidates.map((e) => [e.id, scoreExercise(member, e, { todayISO }).total]));
   return [...candidates].sort((a, b) =>
-    effectiveScore(member, b, todayISO) - effectiveScore(member, a, todayISO) ||
+    (totals.get(b.id) ?? 0) - (totals.get(a.id) ?? 0) ||
     lastPerformedDate(member, a.id).localeCompare(lastPerformedDate(member, b.id)) ||
     jointPenalty(a) - jointPenalty(b) ||
     fatigueRank[a.fatigue_cost] - fatigueRank[b.fatigue_cost] ||
@@ -204,37 +209,90 @@ export function resolveUnlock(
   if (alreadyInDay) return { ...base, resolution_status: "badge_only" };
 
   if (spec.mode === "replace" && spec.swap_fit) {
-    const seats = rendered.entries
-      .filter((e) => {
-        const entry = day.entries.find((x) => x.ref === e.entry_ref)!;
-        if (e.exercise.selection_class !== "accessory") return false;
-        if (claimed.has(e.entry_ref)) return false;
-        const poolGroup = entry.entry_kind === "slot" ? entry.rotation_group : e.exercise.rotation_group;
-        const poolPattern = entry.entry_kind === "slot" ? entry.movement_pattern : e.exercise.movement_pattern;
-        return poolGroup === spec.swap_fit!.rotation_group && poolPattern === spec.swap_fit!.movement_pattern;
-      })
-      .sort((a, b) => a.effective_score - b.effective_score); // lowest score first (§5.3 iteration)
-    if (seats.length === 0) return { ...base, inactive_reason: "no_seat_free" };
-    for (const seat of seats) {
+    // The candidate set is computed BEFORE any score is read (scoring spec
+    // §5.3): accessory seats in the unlock's pool, unclaimed — and never an
+    // anchor, a main, a test entry, or a regression-protected exercise.
+    // Protection is not a score and cannot be out-scored.
+    const seatCandidates: { seat: RenderedEntry; candidate: RemovalCandidate }[] = [];
+    rendered.entries.forEach((e) => {
+      const entry = day.entries.find((x) => x.ref === e.entry_ref)!;
+      if (e.exercise.selection_class !== "accessory") return;
+      if (claimed.has(e.entry_ref)) return;
+      const poolGroup = entry.entry_kind === "slot" ? entry.rotation_group : e.exercise.rotation_group;
+      const poolPattern = entry.entry_kind === "slot" ? entry.movement_pattern : e.exercise.movement_pattern;
+      if (poolGroup !== spec.swap_fit!.rotation_group || poolPattern !== spec.swap_fit!.movement_pattern) return;
+      if (isRegressionProtected(member, e.exercise.id, todayISO)) return;
+      seatCandidates.push({
+        seat: e,
+        candidate: buildRemovalCandidate(member, e.exercise, {
+          entry_ref: e.entry_ref,
+          seated_week: member.slot_state[e.entry_ref]?.seated_week ?? 1,
+          template_order: day.entries.indexOf(entry),
+          dose: e.dose, restSeconds: e.rest_seconds,
+          viaFallback: entry.entry_kind === "fixed" && entry.exercise_id !== e.exercise.id,
+        }, todayISO),
+      });
+    });
+    // Cold start (§5.7 rule 2): week-1 displacement never selects a
+    // problem-fit or goal-fit candidate — the member's stated problems and
+    // goals are the only personal signal the system holds that week.
+    const cold = isColdStart(member);
+    const eligible = cold
+      ? seatCandidates.filter(({ candidate }) =>
+          !candidate.problem_fit &&
+          !(typeof candidate.components.goal_fit === "number" && candidate.components.goal_fit > 0))
+      : seatCandidates;
+    if (eligible.length === 0) return { ...base, inactive_reason: "no_seat_free" };
+    // The one ranking (§5.3): lowest score first, then the spec's order.
+    const ranked = rankForRemoval(eligible.map((s) => s.candidate), cold);
+    const seatByRef = new Map(eligible.map((s) => [s.candidate.entry_ref, s.seat]));
+    for (const candidate of ranked) {
+      const seat = seatByRef.get(candidate.entry_ref)!;
       const rest = renderedRest(member, unlockExercise, seat.rest_seconds, programRestPreference(member, flagship.id));
       const unlockSeconds = entryTimeSeconds(unlockExercise, spec.dose_ref, rest);
       if (doseFits(unlockSeconds, seat.entry_seconds)) {
-        return { ...base, resolution_status: "resolved_replace", target_entry_ref: seat.entry_ref, displaced_exercise_id: seat.exercise.id };
+        // §5.6: store the component record for every candidate ranked, and
+        // the printed one-sentence reason, at enable time.
+        const planName = CATALOG[TEMPLATES[sidePlanId]?.catalog_ref ?? sidePlanId]?.name ?? sidePlanId;
+        const retained = ranked.filter((c) => c !== candidate);
+        return {
+          ...base, resolution_status: "resolved_replace", target_entry_ref: seat.entry_ref,
+          displaced_exercise_id: seat.exercise.id,
+          candidate_records: ranked.map((c) => ({
+            exercise_id: c.exercise.id, entry_ref: c.entry_ref, components: c.components,
+            displaced: c === candidate,
+          })),
+          displacement_reason: displacementSentence(
+            { exercise: candidate.exercise, components: candidate.components },
+            retained, member, planName,
+            { inWeek1: cold, coldStartClause: cold && candidate.never_performed },
+          ),
+        };
       }
     }
     return { ...base, inactive_reason: "no_seat_fit" };
   }
 
-  // set_adjust: fixed, non-anchor, non-main entries only (§5.3), tags any-of.
-  const targets = rendered.entries
+  // set_adjust: fixed, non-anchor, non-main entries only (§5.3), tags any-of,
+  // under the same protections and the same §5.3 ranking as a replace.
+  const targetCandidates = rendered.entries
     .filter((e) => {
       const entry = day.entries.find((x) => x.ref === e.entry_ref)!;
       if (entry.entry_kind !== "fixed") return false;
       if (e.exercise.selection_class === "anchor" || e.exercise.selection_class === "main") return false;
       if (claimed.has(e.entry_ref)) return false;
+      if (isRegressionProtected(member, e.exercise.id, todayISO)) return false;
       return spec.target_exercise_tags.some((t) => e.exercise.tags.includes(t));
     })
-    .sort((a, b) => a.effective_score - b.effective_score);
+    .map((e) => buildRemovalCandidate(member, e.exercise, {
+      entry_ref: e.entry_ref,
+      seated_week: member.slot_state[e.entry_ref]?.seated_week ?? 1,
+      template_order: day.entries.findIndex((x) => x.ref === e.entry_ref),
+      dose: e.dose, restSeconds: e.rest_seconds,
+    }, todayISO));
+  const seatByRef = new Map(rendered.entries.map((e) => [e.entry_ref, e]));
+  const targets = rankForRemoval(targetCandidates, isColdStart(member))
+    .map((c) => seatByRef.get(c.entry_ref)!);
   if (targets.length === 0) return { ...base, inactive_reason: "no_target" };
   let sawTooFewSets = false;
   for (const target of targets) {
@@ -317,22 +375,49 @@ function renderDayInternal(member: MemberState, template: Template, dayKey: DayK
   if (isFlagship) {
     const target = member.flagship_duration_setting * 60;
     let total = rendered.reduce((s, e) => s + e.entry_seconds, 0);
-    const trimmable = rendered
-      .filter((e) => e.exercise.selection_class === "accessory" || e.source === "unlock")
-      .sort((a, b) => a.effective_score - b.effective_score);
+    // The normal order (scoring spec §5.4) is §5.3's ranking — the same
+    // function, the same stored components; a swap-occupied seat ranks by
+    // the unlock exercise's own score. A regression-protected exercise is
+    // removed only when every unprotected accessory has already gone.
+    const cold = isColdStart(member);
+    const toCandidate = (e: RenderedEntry): RemovalCandidate => {
+      const seen = exposures(member, e.exercise.id);
+      return {
+        entry_ref: e.entry_ref, exercise: e.exercise, components: e.score_components,
+        problem_fit: typeof e.score_components.challenge_fit === "number" && e.score_components.challenge_fit > 0,
+        mid_progression: typeof e.score_components.progress_fit === "number" && e.score_components.progress_fit > 0,
+        seated_week: member.slot_state[e.entry_ref]?.seated_week ?? 1,
+        sessions_since_seating: seen,
+        template_order: day.entries.findIndex((x) => x.ref === e.entry_ref),
+        never_performed: seen === 0,
+        priority_only: cold && seen === 0,
+      };
+    };
+    const trimmableEntries = rendered.filter((e) => e.exercise.selection_class === "accessory" || e.source === "unlock");
+    const unprotected = rankForRemoval(
+      trimmableEntries.filter((e) => !isRegressionProtected(member, e.exercise.id, todayISO)).map(toCandidate), cold);
+    const protectedOnes = rankForRemoval(
+      trimmableEntries.filter((e) => isRegressionProtected(member, e.exercise.id, todayISO)).map(toCandidate), cold);
+    const entryByRef = new Map(rendered.map((e) => [e.entry_ref, e]));
+    const trimmable = [...unprotected, ...protectedOnes].map((c) => entryByRef.get(c.entry_ref)!);
     const trimmed: RenderedEntry[] = [];
     for (const candidate of trimmable) {
       if (total <= target) break;
       const idx = rendered.indexOf(candidate);
       if (idx >= 0) { rendered.splice(idx, 1); total -= candidate.entry_seconds; trimmed.push(candidate); }
     }
+    const retained = rendered
+      .filter((e) => e.exercise.selection_class === "accessory" || e.source === "unlock")
+      .map((e) => ({ components: e.score_components }));
     for (const t of trimmed) {
+      const clause = trimReasonClause(
+        { exercise: t.exercise, components: t.score_components }, retained, member, { inWeek1: cold });
       result.omissions.push({
         entry_ref: t.entry_ref,
         exercise_name: t.exercise.name ?? t.exercise.id,
         reason: t.source === "unlock"
-          ? `your swap from your ${t.source_plan_name ?? "side plan"} plan — left out to fit your ${member.flagship_duration_setting}-minute setting; it shows on longer days`
-          : `left out to fit your ${member.flagship_duration_setting}-minute setting`,
+          ? `your swap from your ${t.source_plan_name ?? "side plan"} plan — left out to fit your ${member.flagship_duration_setting}-minute setting; it shows on longer days — ${clause}`
+          : `left out to fit your ${member.flagship_duration_setting}-minute setting — ${clause}`,
       });
     }
     if (trimmed.length > 0) {
@@ -358,11 +443,19 @@ function pushEntry(out: RenderedEntry[], placed: Set<string>, member: MemberStat
   if (placed.has(exercise.id)) return; // one row per exercise per day (§15.3 step 5)
   placed.add(exercise.id);
   const rest = renderedRest(member, exercise, entry.rest_seconds, restPref);
+  // Components stored separately on the render log (design §3.4; scoring
+  // spec §5.6), computed at the dose and rest this row renders with. A row
+  // rendered through the entry exercise's no-equipment fallback scores its
+  // settings_fit as a stand-in (§5.1.5).
+  const authored = entry.entry_kind === "fixed" && entry.exercise_id ? EXERCISE_BY_ID[entry.exercise_id] : exercise;
+  const components = scoreExercise(member, exercise, {
+    todayISO, dose: entry.dose, restSeconds: rest, viaFallback: authored.id !== exercise.id,
+  });
   out.push({
     entry_ref: entry.ref, exercise, dose: entry.dose, rest_seconds: rest,
     entry_seconds: entryTimeSeconds(exercise, entry.dose, rest),
     reason, source: "template", source_plan_name: null,
-    effective_score: effectiveScore(member, exercise, todayISO),
+    effective_score: components.total, score_components: components,
     variant_sets: null, displaced_exercise_id: null,
   });
 }
@@ -394,7 +487,12 @@ function slotOccupant(
   const unlockOccupied = member.unlock_choices.some((c) => c.enabled && c.target_entry_ref === entry.ref && c.resolution_status === "resolved_replace");
   // §15.4: rotation is suspended in retest weeks — the retest must
   // measure the same seated work, never a freshly rotated slot.
+  // Scoring spec §5.5: picks change only at a re-evaluation — computed at
+  // the member's week boundary when their own interval (the §13.16 toggle,
+  // config-bounded) has elapsed since the last one; never mid-week, never
+  // in week 1. §15.4's protections below still bind the picks.
   const canRotate = template.kind === "flagship" && !unlockOccupied && member.retest_week !== true &&
+    reevaluationDue(member) &&
     member.week_index > state.seated_week && exposures(member, occupant.id) >= CONFIG.rotation_min_exposures;
   if (canRotate) {
     const inCooldown = (id: string) => {
@@ -405,7 +503,16 @@ function slotOccupant(
       eligibility(member, e, dayKey, todayISO).ok);
     const ranked = rankCandidates(member, candidates, todayISO);
     if (ranked.length > 0) {
-      return { exercise: ranked[0], reason: "a fresh angle on your work this week", rotated: true };
+      // The change is announced with its reason (§5.5/§5.6): the outgoing
+      // exercise's driver, from its stored components.
+      const outgoing = {
+        exercise: occupant,
+        components: scoreExercise(member, occupant, { todayISO, dose: entry.dose, restSeconds: entry.rest_seconds }),
+      };
+      const retained = candidates.map((e) => ({
+        components: scoreExercise(member, e, { todayISO, dose: entry.dose, restSeconds: entry.rest_seconds }),
+      }));
+      return { exercise: ranked[0], reason: rotationReason(outgoing, retained, member), rotated: true };
     }
   }
   const elig = eligibility(member, occupant, dayKey, todayISO);
@@ -455,13 +562,17 @@ function applyUnlockSwaps(member: MemberState, rendered: RenderedEntry[], todayI
       result.daily_inactive.push({ exercise_id: choice.exercise_id, reason: "dose_fit_failed_today" });
       continue;
     }
+    // The swap-occupied seat carries the UNLOCK exercise's own score and
+    // components (scoring spec §5.4) — the trim ranks it by its number,
+    // neither first as a guest nor last as a favourite.
+    const unlockComponents = scoreExercise(member, unlockExercise, { todayISO, dose: spec.dose_ref, restSeconds: rest });
     rendered[seatIdx] = {
       ...seat, exercise: unlockExercise, dose: spec.dose_ref, rest_seconds: rest,
       entry_seconds: unlockSeconds, source: "unlock",
       source_plan_name: CATALOG[catalogOf(choice.side_plan_id)]?.name ?? choice.side_plan_id,
       reason: `from your ${CATALOG[catalogOf(choice.side_plan_id)]?.name ?? "side plan"} — in place of ${seat.exercise.name}`,
       displaced_exercise_id: seat.exercise.id,
-      effective_score: effectiveScore(member, unlockExercise, todayISO),
+      effective_score: unlockComponents.total, score_components: unlockComponents,
     };
   }
   for (const choice of choices.filter((c) => c.mode === "set_adjust")) {

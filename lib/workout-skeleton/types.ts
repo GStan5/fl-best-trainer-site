@@ -50,6 +50,13 @@ export interface Exercise {
   joint_stress: Record<string, "low" | "moderate" | "high">;
   contraindication_tags: string[];
   problems_helped: string[];
+  // Authored with the Bell pass (stan-spec-exercise-scoring §5.2) — judgement
+  // as data, never algorithm special cases. null = not authored yet: the
+  // component that reads the field scores 0 and records not_available.
+  goals_helped: string[] | null; // read by goal_fit (§5.1.2)
+  age_bands_suited: string[] | null; // read by age_fit (§5.1.8); [] = authored as suited to all bands
+  effectiveness_rating: number | null; // 1–5 — the audit trail behind priority; the algorithm NEVER reads it (§5.2)
+  skill_demand: "low" | "moderate" | "high" | null; // read only by the cold-start guard (§5.3 step 5)
   dose_default: DoseRange;
   rest_default_seconds: number;
   rest_safe_range_seconds: [number, number];
@@ -138,6 +145,12 @@ export interface MemberProfile {
   support_level: SupportLevel;
   equipment: string[];
   timezone: string;
+  // Scoring seams (stan-spec-exercise-scoring §3.3): collected at onboarding,
+  // never displayed. date_of_birth null = not wired yet → age_fit records
+  // not_available. goals holds closed-taxonomy ids (config GOALS_TAXONOMY);
+  // the taxonomy itself is the owner's call (§11 item 2) and ships empty.
+  date_of_birth: string | null;
+  goals: string[];
 }
 
 export interface Screening {
@@ -155,6 +168,12 @@ export interface SetLog {
   steps?: number;
   skipped: boolean;
   source: "template" | "unlock";
+  // The design's §3.3 field (stan-spec-exercise-scoring §3.3/§5.1.6): set on
+  // the sets of the exercise the member was swapped TO by a §9 gap 16
+  // mid-session swap, naming the exercise they were swapped FROM. Absent/null
+  // = no swap produced this set. This is the modification-event record the
+  // scoring algorithm reads; until any event exists it records not_available.
+  swapped_from_exercise_id?: string | null;
 }
 
 export interface SessionLog {
@@ -178,6 +197,42 @@ export interface UnlockChoice {
   resolution_status: "resolved_replace" | "resolved_set_adjust" | "badge_only" | "inactive";
   inactive_reason: "no_seat_free" | "no_seat_fit" | "no_target" | "target_too_few_sets" | "rollover_unresolved" | null;
   enabled_at: string;
+  // Scoring evidence (stan-spec-exercise-scoring §5.6): the component record
+  // for every candidate ranked at enable time, so the displacement can be
+  // re-derived exactly as it was decided — plus the printed one-sentence
+  // reason. Optional: resolutions stored before the scoring build carry none.
+  candidate_records?: DisplacementCandidateRecord[];
+  displacement_reason?: string | null;
+}
+
+/** One scored component (stan-spec-exercise-scoring §5.1/§5.6): the signed
+ *  contribution, or not_available when the component's data seam is unbuilt —
+ *  never a silent zero (§3.3). */
+export type ScoreComponentValue = number | "not_available";
+
+/** The stored component record (§5.6): every §5.1 component under its own
+ *  name. joint_cost is stored as its signed contribution (the config penalty
+ *  when it fires, else 0), so total is the plain sum of the rows. */
+export interface ScoreBreakdown {
+  priority: number;
+  goal_fit: ScoreComponentValue;
+  challenge_fit: ScoreComponentValue;
+  progress_fit: ScoreComponentValue;
+  settings_fit: ScoreComponentValue;
+  modification_fit: ScoreComponentValue;
+  time_fit: ScoreComponentValue;
+  age_fit: ScoreComponentValue;
+  joint_cost: ScoreComponentValue;
+  total: number;
+}
+
+/** One candidate as ranked at a scoring moment (§5.6): its exercise, its
+ *  stored components, and whether it was the one displaced. */
+export interface DisplacementCandidateRecord {
+  exercise_id: string;
+  entry_ref: string | null;
+  components: ScoreBreakdown;
+  displaced: boolean;
 }
 
 /** One member_programs row's settings (§3.2): each program instance carries
@@ -219,6 +274,13 @@ export interface MemberState {
   sessions: SessionLog[]; // history (set_logs grouped by session)
   pain_events: PainEvent[];
   week_index: number; // which block week the preview renders (rotation is week-boundary, §15.4)
+  // Re-evaluation feed (stan-spec-exercise-scoring §5.5): the member's own
+  // re-evaluation interval setting (the §13.16 client toggle), bounded by the
+  // config min/max rows; absent = the config default. last_reevaluation_week
+  // is the week of the member's last re-evaluation; absent = the program's
+  // first week (the initial seating is the starting point).
+  reevaluation_interval_weeks?: number;
+  last_reevaluation_week?: number;
   retest_week?: boolean; // §15.4: rotation is SUSPENDED in retest weeks — the seated exercises stay put so the retest measures the same work
   // Rotation state — in production this is DERIVED from render_logs + set_logs
   // (§3.4/§15.4), never hand-kept; the mock carries the derived values directly.
@@ -235,7 +297,8 @@ export interface RenderedEntry {
   reason: string; // one sentence (§15.3 step 8)
   source: "template" | "unlock";
   source_plan_name: string | null; // badge for unlock rows
-  effective_score: number;
+  effective_score: number; // the §5.1 total (kept in step with score_components.total)
+  score_components: ScoreBreakdown; // components stored separately (§3.4 design; spec §5.6)
   variant_sets: { position: "last" | "first"; count: number; dose_per_set: { reps?: number; seconds?: number; steps?: number } } | null; // set_adjust
   displaced_exercise_id: string | null;
 }

@@ -28,6 +28,13 @@ function ex(e: Partial<Exercise> & Pick<Exercise, "id" | "name" | "weight_mode">
     joint_stress: {},
     contraindication_tags: [],
     problems_helped: [],
+    // Scoring-spec authored fields (§5.2) — unauthored by default: null means
+    // the component that reads the field records not_available, never a
+    // silent zero. Rows below opt in only where a fixture states values.
+    goals_helped: null,
+    age_bands_suited: null,
+    effectiveness_rating: null,
+    skill_demand: null,
     dose_default: { sets: 2, reps_min: 10, reps_max: 10 },
     rest_default_seconds: 60,
     rest_safe_range_seconds: [30, 120],
@@ -74,20 +81,33 @@ export const EXERCISES: Exercise[] = [
     movement_pattern: "horizontal_push", day_fit: ["push"],
     dose_default: { sets: 2, reps_min: 10, reps_max: 15 }, rest_default_seconds: 60,
     rest_safe_range_seconds: [30, 120], fatigue_cost: "moderate", tags: ["press"],
-    easier_variant_id: "wall-push-up" }),
+    easier_variant_id: "wall-push-up",
+    // Scoring spec §6 fixture values (fixture taxonomy ids, stated as such in
+    // the spec): problems/goals helped, joint stress, suited to all age bands.
+    problems_helped: ["pushing-strength"], goals_helped: ["everyday-strength"],
+    joint_stress: { shoulder: "moderate" }, age_bands_suited: [] }),
   ex({ id: "wall-push-up", name: "Wall Push-Up", weight_mode: "bodyweight",
     simple_explanation: "Hands on a wall, body straight, press in and out.",
     rotation_group: "push-accessory-horizontal", priority: 3,
     primary_muscle_group: "chest", movement_pattern: "horizontal_push", day_fit: ["push"],
     dose_default: { sets: 2, reps_min: 10, reps_max: 15 }, rest_default_seconds: 60,
-    rest_safe_range_seconds: [30, 120], fatigue_cost: "low", tags: ["press"] }),
+    rest_safe_range_seconds: [30, 120], fatigue_cost: "low", tags: ["press"],
+    // Scoring spec §6 fixture values: no problem/goal help authored for the
+    // fixture member, low joint stress, suited to all age bands.
+    goals_helped: [], joint_stress: { shoulder: "low" }, age_bands_suited: [] }),
   ex({ id: "band-chest-press", name: "Band Chest Press", weight_mode: "weighted",
     simple_explanation: "Band anchored behind you — press both handles forward.",
     rotation_group: "push-accessory-horizontal", priority: 7,
     primary_muscle_group: "chest", secondary_muscle_groups: ["arms"],
     movement_pattern: "horizontal_push", day_fit: ["push"], equipment_required: ["band"],
     dose_default: { sets: 2, reps_min: 10, reps_max: 15 }, rest_default_seconds: 60,
-    rest_safe_range_seconds: [30, 120], fatigue_cost: "moderate", tags: ["press"] }),
+    rest_safe_range_seconds: [30, 120], fatigue_cost: "moderate", tags: ["press"],
+    // Scoring spec §6 fixture values: stepped down FROM this exercise to its
+    // easier variant (chair-push-up); high stress on the fixture joint;
+    // authored for one younger age band only.
+    easier_variant_id: "chair-push-up",
+    goals_helped: ["everyday-strength"], joint_stress: { shoulder: "high" },
+    age_bands_suited: ["50_64"] }),
   ex({ id: "farmer-carry", name: "Farmer Carry", weight_mode: "distance",
     simple_explanation: "Hold a weight in each hand and walk tall, shoulders back.",
     selection_class: "anchor", session_position: "finisher", priority: 10, // Gavin-specified anchor: all 3 days
@@ -219,6 +239,38 @@ export const EXERCISES: Exercise[] = [
     support_required: "within_reach", priority: 6, seconds_per_unit_estimate: 2,
     dose_default: { sets: 2, steps_min: 10, steps_max: 10 }, rest_default_seconds: 45,
     rest_safe_range_seconds: [30, 90], tags: ["balance"] }),
+
+  // ——— Scoring-spec hostile fixtures (criterion 5) ———
+  // An anchor and a main whose components would sum BELOW every accessory a
+  // member might hold: the candidate set must still never contain them.
+  // Referenced only by test templates; no rotation group, so no pool fill
+  // can ever pick them up.
+  ex({ id: "fixture-anchor-low", name: "Fixture Anchor Low", weight_mode: "bodyweight",
+    simple_explanation: "Test fixture: an anchor authored to score below every accessory.",
+    selection_class: "anchor", session_position: "main", priority: 1,
+    primary_muscle_group: "chest", movement_pattern: "horizontal_push", day_fit: ["push"],
+    dose_default: { sets: 2, reps_min: 10, reps_max: 15 }, rest_default_seconds: 60,
+    rest_safe_range_seconds: [30, 120], fatigue_cost: "low", tags: ["press"],
+    joint_stress: { shoulder: "high" }, age_bands_suited: ["50_64"], goals_helped: [] }),
+  ex({ id: "fixture-main-low", name: "Fixture Main Low", weight_mode: "bodyweight",
+    simple_explanation: "Test fixture: a main lift authored to score below every accessory.",
+    selection_class: "main", session_position: "main", priority: 1,
+    primary_muscle_group: "chest", movement_pattern: "horizontal_push", day_fit: ["push"],
+    dose_default: { sets: 2, reps_min: 10, reps_max: 15 }, rest_default_seconds: 60,
+    rest_safe_range_seconds: [30, 120], fatigue_cost: "low", tags: ["press"],
+    joint_stress: { shoulder: "high" }, age_bands_suited: ["50_64"], goals_helped: [] }),
+  // Criterion 8 fixture: authored at priority 10 but carrying a
+  // contraindication tag — eligibility (the gate) must remove it before
+  // any score is ever computed for it.
+  ex({ id: "fixture-contra", name: "Fixture Contraindicated", weight_mode: "bodyweight",
+    simple_explanation: "Test fixture: top priority, blocked by a screening flag.",
+    // Its own one-row pool: it can only ever appear as an authored fixed
+    // entry in a test template, never as a rotation or pool-fill pick.
+    rotation_group: "fixture-contra-pool", priority: 10,
+    primary_muscle_group: "chest", movement_pattern: "horizontal_push", day_fit: ["push"],
+    dose_default: { sets: 2, reps_min: 10, reps_max: 15 }, rest_default_seconds: 60,
+    rest_safe_range_seconds: [30, 120], fatigue_cost: "low", tags: ["press"],
+    contraindication_tags: ["fixture-flag"] }),
 ];
 
 export const EXERCISE_BY_ID: Record<string, Exercise> = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));

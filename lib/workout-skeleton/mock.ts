@@ -18,6 +18,9 @@ const pushSession = (date: string, facePullWeight: number): SessionLog => ({
 const baseProfile = {
   level: 2, reported_problems: [] as string[], flagged_joints: [] as string[],
   support_level: "within_reach" as const, equipment: ["dumbbell", "band"], timezone: "America/New_York",
+  // Scoring seams (spec §3.3): unwired for the synthetic members — age_fit
+  // records not_available and goal_fit waits on the owner's taxonomy.
+  date_of_birth: null as string | null, goals: [] as string[],
 };
 
 export const TODAY = "2026-12-10";
