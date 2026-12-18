@@ -365,7 +365,9 @@ export function accountStatement(p: Person, now: number = Date.now()): {
         : m.state === "lapsed"
           ? "paused — no cycle is covering you right now"
           : "closed";
-    membership_lines.push(`Your ${tier.customer_name} membership is ${state_word}.`);
+    // DP-1: print the tier's plain descriptor, never its customer
+    // name — the name-to-tier mapping is unruled (see config.ts).
+    membership_lines.push(`Your ${tier.descriptor} membership is ${state_word}.`);
     const coveredAhead = m.cycles.filter((c) => c.covered_by === "bridge" && ms(c.ends_at) > now).length;
     if (coveredAhead > 0) {
       membership_lines.push(

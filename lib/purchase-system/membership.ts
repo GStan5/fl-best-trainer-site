@@ -152,7 +152,9 @@ export function materializeCycles(
     return {
       ...base, tier: mem.tier, tier_price: t.cycle_price, charge_amount: t.cycle_price,
       covered_by: "member",
-      reason: `Your ${t.customer_name} cycle — $${t.cycle_price} every 4 weeks.`,
+      // DP-1: print the tier's plain descriptor, never its customer
+      // name — the name-to-tier mapping is unruled (see config.ts).
+      reason: `Your ${t.descriptor} cycle — $${t.cycle_price} every 4 weeks.`,
       bridge_purchase_id: null,
     };
   }

@@ -90,7 +90,16 @@ export interface PurchaseConfigValues {
 
 export interface TierRow {
   id: string;
-  customer_name: string;
+  // DP-1 (membership-flows spec §11): the decided record lists the
+  // tier customer names "Keep Showing Up / Keep Building / Never Miss
+  // a Block" without mapping them to tiers unambiguously, so until
+  // Gavin rules DP-1 customer_name stays null and NO customer-facing
+  // surface may print a tier customer name — surfaces print the
+  // row's plain `descriptor` instead ("core tier" / "top tier" /
+  // "founding tier"). Nulling the values here means no future surface
+  // can print an unmapped name by accident.
+  customer_name: string | null;
+  descriptor: string;
   cycle_price: number;
   annual_price: number;
   // One cycle's worth of the annual price — the membership
@@ -231,12 +240,12 @@ export const PROFILE_CONFIG_ROWS: ProfileConfigRow[] = [
   {
     key: "membership_tiers",
     value: [
-      { id: "core", customer_name: "Keep Showing Up", cycle_price: 97, annual_price: 1072, annual_cycle_value: 82.46, premium: false, founding_cap: null },
-      { id: "top", customer_name: "Keep Building", cycle_price: 196, annual_price: 2166, annual_cycle_value: 166.62, premium: true, founding_cap: null },
-      { id: "founding", customer_name: "Founding (top tier)", cycle_price: 92, annual_price: 1017, annual_cycle_value: 78.23, premium: true, founding_cap: 20 },
+      { id: "core", customer_name: null, descriptor: "core tier", cycle_price: 97, annual_price: 1072, annual_cycle_value: 82.46, premium: false, founding_cap: null },
+      { id: "top", customer_name: null, descriptor: "top tier", cycle_price: 196, annual_price: 2166, annual_cycle_value: 166.62, premium: true, founding_cap: null },
+      { id: "founding", customer_name: null, descriptor: "founding tier", cycle_price: 92, annual_price: 1017, annual_cycle_value: 78.23, premium: true, founding_cap: 20 },
     ],
     status: "decided",
-    source: "Decided record — Core $97 / Top $196 / Founding $92 per 4-week cycle; founding capped at 20, top tier only. OPEN: the decided record lists the customer names 'Keep Showing Up / Keep Building / Never Miss a Block' without mapping the third name to a tier unambiguously, so the founding row carries a descriptive label, not a guessed customer name — an owner ruling is owed before any customer surface prints tier names",
+    source: "Decided record — Core $97 / Top $196 / Founding $92 per 4-week cycle; founding capped at 20, top tier only. OPEN (DP-1): the decided record lists the customer names 'Keep Showing Up / Keep Building / Never Miss a Block' without mapping them to tiers unambiguously, so customer_name is null on every row until Gavin rules DP-1 and customer surfaces print the plain descriptor instead — an owner ruling is owed before any customer surface prints tier names",
   },
   {
     key: "promo_calendar",
@@ -380,8 +389,9 @@ export function loadProfileConfig(rows: ProfileConfigRow[]): LoadedProfileConfig
   const tiers = byKey.get("membership_tiers")!.value as TierRow[];
   if (!Array.isArray(tiers) || tiers.length === 0
     || tiers.some((t) => !t.id || typeof t.cycle_price !== "number" || typeof t.premium !== "boolean"
-      || typeof t.annual_price !== "number" || typeof t.annual_cycle_value !== "number")) {
-    throw new Error("profile config: membership_tiers must be a non-empty array of tier rows (id, cycle_price, annual_price, annual_cycle_value, premium)");
+      || typeof t.annual_price !== "number" || typeof t.annual_cycle_value !== "number"
+      || typeof t.descriptor !== "string" || (t.customer_name !== null && typeof t.customer_name !== "string"))) {
+    throw new Error("profile config: membership_tiers must be a non-empty array of tier rows (id, cycle_price, annual_price, annual_cycle_value, premium, descriptor, customer_name|null)");
   }
   const calendar = byKey.get("promo_calendar")!.value as PromoWindowRow[];
   if (!Array.isArray(calendar)

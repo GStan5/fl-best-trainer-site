@@ -373,8 +373,11 @@ export function priceBoardLines(): string[] {
   return [
     `Flagship package: $${C.package_list_price}`,
     `Flagship program only: $${C.program_only_list_price}`,
-    `Membership — Keep Building: $${C.membership_core_price} every 4 weeks`,
-    `Membership — Never Miss a Block: $${C.membership_top_price} every 4 weeks`,
+    // DP-1 (membership-flows spec §11): tier customer names are
+    // unmapped to tiers until Gavin rules, so the board prints the
+    // plain tier descriptors, never a customer name.
+    `Membership — the core tier: $${C.membership_core_price} every 4 weeks`,
+    `Membership — the top tier: $${C.membership_top_price} every 4 weeks`,
   ];
 }
 

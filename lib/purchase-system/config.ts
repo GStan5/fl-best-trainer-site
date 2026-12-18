@@ -32,14 +32,16 @@ export type PurchaseConfig = PurchaseConfigValues;
 // Behaviour keys off the tier id and the `premium` flag — the bridge
 // grants PREMIUM (top-tier) time, and the tenure payout gates on
 // premium. Prices are the decided per-cycle figures (Core $97 /
-// Top $196 / Founding $92). The founding row's customer_name is a
-// descriptive label, NOT a guessed name: the decided record does
-// not map the third customer name to a tier unambiguously (see the
-// membership_tiers row's source in profile-config.ts — an owner
-// ruling is owed before any customer surface prints tier names).
+// Top $196 / Founding $92). DP-1 (membership-flows spec §11): the
+// decided record does not map the tier customer names to tiers
+// unambiguously, so customer_name is null on every row until Gavin
+// rules DP-1, and customer-facing surfaces print the row's plain
+// `descriptor` instead (see the membership_tiers row's source in
+// profile-config.ts).
 export interface MembershipTier {
   id: "core" | "top" | "founding";
-  customer_name: string;
+  customer_name: string | null;
+  descriptor: string;
   cycle_price: number;
   annual_price: number;
   annual_cycle_value: number; // one cycle's worth of the annual — the annual member's guarantee payout (flows spec §4)
