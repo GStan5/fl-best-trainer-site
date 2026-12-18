@@ -1,7 +1,11 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
+import {
+  readInstallOfferInputs,
+  recordInstallDismissal,
+  shouldOfferInstall,
+} from "../lib/pwa/installPrompt";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -15,9 +19,11 @@ interface AddToHomeScreenProps {
 export default function AddToHomeScreenButton({
   showAsContainer = false,
 }: AddToHomeScreenProps = {}) {
-  const { data: session } = useSession();
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
+  // §4 gate (lib/pwa/installPrompt): the offer may show only after first
+  // value on this device and outside the post-dismissal re-ask window.
+  const [offerAllowed, setOfferAllowed] = useState(false);
   const [isInstallable, setIsInstallable] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
@@ -38,16 +44,12 @@ export default function AddToHomeScreenButton({
     const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent);
     setIsIOS(isIOSDevice);
 
-    // Load user preferences
-    if (session?.user?.email) {
-      const savedPrefs = localStorage.getItem(
-        `pwa-prefs-${session.user.email}`
-      );
-      if (savedPrefs) {
-        const prefs = JSON.parse(savedPrefs);
-        setIsHidden(prefs.isHidden || false);
-      }
-    }
+    // §4 gate: read this device's first-value and dismissal state.
+    const inputs = readInstallOfferInputs(
+      window.localStorage,
+      isStandaloneMode
+    );
+    setOfferAllowed(shouldOfferInstall(inputs));
 
     // Handle beforeinstallprompt event for Android/Chrome
     const handleBeforeInstallPrompt = (e: Event) => {
@@ -64,7 +66,7 @@ export default function AddToHomeScreenButton({
         handleBeforeInstallPrompt
       );
     };
-  }, [session]);
+  }, []);
 
   const handleInstallClick = async () => {
     if (isIOS) {
@@ -96,35 +98,35 @@ export default function AddToHomeScreenButton({
       if (outcome === "accepted") {
         setDeferredPrompt(null);
         setIsInstallable(false);
+      } else {
+        // Dismissed at the browser prompt: start the re-ask window so
+        // the offer stays away instead of nagging (§4 req. 4).
+        recordInstallDismissal(window.localStorage);
+        setIsHidden(true);
       }
     }
   };
 
   const closeIOSModal = () => {
+    // The ask has been made; closing the instructions starts the same
+    // re-ask window as any other dismissal.
+    recordInstallDismissal(window.localStorage);
     setShowIOSModal(false);
-  };
-
-  const saveUserPreferences = (prefs: { isHidden?: boolean }) => {
-    if (session?.user?.email) {
-      const currentPrefs = localStorage.getItem(
-        `pwa-prefs-${session.user.email}`
-      );
-      const existingPrefs = currentPrefs ? JSON.parse(currentPrefs) : {};
-      const newPrefs = { ...existingPrefs, ...prefs };
-      localStorage.setItem(
-        `pwa-prefs-${session.user.email}`,
-        JSON.stringify(newPrefs)
-      );
-    }
+    setIsHidden(true);
   };
 
   const handleHide = () => {
+    recordInstallDismissal(window.localStorage);
     setIsHidden(true);
-    saveUserPreferences({ isHidden: true });
   };
 
   // Don't show if already installed as PWA
   if (isStandalone) {
+    return null;
+  }
+
+  // §4 gate: no offer before first value, none inside the re-ask window
+  if (!offerAllowed) {
     return null;
   }
 
@@ -195,7 +197,7 @@ export default function AddToHomeScreenButton({
                     onClick={handleHide}
                     className="block w-full text-left px-3 py-2 text-xs text-gray-700 hover:bg-gray-100 rounded"
                   >
-                    Hide permanently
+                    Remind me later
                   </button>
                 </div>
               </div>
