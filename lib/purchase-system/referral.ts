@@ -271,11 +271,13 @@ export function accountStatement(p: Person, now: number = Date.now()): {
     date: buy.purchased_at.slice(0, 10),
     amount_paid: buy.amount_paid,
     reason: buy.price_reason,
-    status_line: buy.refunded_at
-      ? `Refunded in full on ${buy.refunded_at.slice(0, 10)}.`
-      : buy.ownership_ended_at
-        ? `Returned under the guarantee on ${buy.ownership_ended_at.slice(0, 10)}.`
-        : "Yours.",
+    status_line: buy.chargeback?.status === "open"
+      ? "A payment dispute is open on this purchase — we're handling it with the payment provider, and nothing is owed twice."
+      : buy.refunded_at
+        ? `Refunded in full on ${buy.refunded_at.slice(0, 10)}.`
+        : buy.ownership_ended_at
+          ? `Returned under the guarantee on ${buy.ownership_ended_at.slice(0, 10)}.`
+          : "Yours.",
   }));
 
   // ——— General credits (the bridge renders separately, below) ———
@@ -305,11 +307,13 @@ export function accountStatement(p: Person, now: number = Date.now()): {
       || (buy.credit_state === "open" && buy.credit_window_closes_at !== null && now > ms(buy.credit_window_closes_at));
     const status_word = buy.credit_state === "redeemed"
       ? "Used toward your annual premium"
-      : closed
-        ? "Window closed"
-        : buy.credit_state === "open"
-          ? "Open — ready to use toward your first annual premium"
-          : "Waiting for your first retest";
+      : buy.credit_state === "voided"
+        ? "Ended — this purchase was refunded in full"
+        : closed
+          ? "Window closed"
+          : buy.credit_state === "open"
+            ? "Open — ready to use toward your first annual premium"
+            : "Waiting for your first retest";
     const floor = p.membership ? coveredEndsAt(p.membership, buy.purchase_id) : null;
     bridge_lines.push({
       purchase_id: buy.purchase_id,

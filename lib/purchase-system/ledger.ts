@@ -254,6 +254,7 @@ const bridgeStatusFor = (purchase: PurchaseRecord): CreditStatus => {
     case "open": return "open";
     case "redeemed": return "redeemed";
     case "expired": return "expired";
+    case "voided": return "voided";
     default: return "pending_retest";
   }
 };
@@ -267,6 +268,11 @@ function bridgeReason(purchase: PurchaseRecord): string {
       return `Your $${basis} bridge credit went toward your first annual premium.`;
     case "expired":
       return `Your $${basis} bridge credit's window closed on ${purchase.credit_window_closes_at?.slice(0, 10) ?? "its closing date"} unused.`;
+    case "voided":
+      // S7 (S4 open item 4): a factual line only — the purchase was
+      // refunded in full, so the credit ended with it. No promise
+      // is made or implied about the credit beyond that fact.
+      return `Your $${basis} bridge credit ended when this purchase was refunded in full — the money itself went back to you instead.`;
     default:
       return `Your Flagship purchase came with $${basis} of credit toward your first annual premium. It opens when your first retest is in.`;
   }

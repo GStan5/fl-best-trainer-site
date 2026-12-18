@@ -128,6 +128,8 @@ export function toResolverPerson(state: FlowState): Person {
           guarantee_claim_id: null,
           failure_state: null, // S6 field — this adapter record stands in no failure state
           fulfilment_state: "fulfilled",
+          chargeback: null, // S7 field — no dispute stands against this preview record
+
           events: [],
           refunded_at: null,
           ownership_ended_at: null,

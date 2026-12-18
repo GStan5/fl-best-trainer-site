@@ -31,6 +31,14 @@
 // anywhere in this slice. The default transport performs the real
 // HTTPS call and is exercised only when a deploy wires it with real
 // (test-mode, at this stage) keys.
+//
+// S7 adds the Adapter's refund half (§6.2.5): createRefund against
+// the original transaction, idempotent by the caller's key, with a
+// distinct refusal error (ProviderRefundRefused) for the case the
+// guarantee's D4 fallback exists for — the provider cannot refund
+// the original instrument. Dispute (chargeback) events are
+// normalized here too (§6.2.6): the flow matches them to a purchase
+// by transaction, never by session.
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { CHECKOUT_PATHS, PURCHASE_CONFIG as C, catalogueProduct } from "./config";
@@ -42,6 +50,25 @@ export class PaymentsNotConfigured extends Error {
   constructor(message: string) {
     super(message);
     this.name = "PaymentsNotConfigured";
+  }
+}
+
+/**
+ * The provider REFUSED the refund itself (S7): the original
+ * instrument cannot be refunded — the charge was already refunded
+ * in full, the card is closed, the charge is too old. This is a
+ * different fact from a transport failure, and the distinction is
+ * load-bearing: a refusal is what routes the guarantee payout to
+ * D4's cash fallback, while a failure is retried. Adapters throw
+ * this only for a provider-side refusal of the refund, never for
+ * a network or configuration problem.
+ */
+export class ProviderRefundRefused extends Error {
+  readonly provider_code: string | null;
+  constructor(message: string, providerCode: string | null = null) {
+    super(message);
+    this.name = "ProviderRefundRefused";
+    this.provider_code = providerCode;
   }
 }
 
@@ -71,7 +98,10 @@ export interface ProviderSession {
   status: string;
 }
 
-export type ProviderEventKind = "settlement" | "payment_failed" | "session_expired" | "other";
+export type ProviderEventKind =
+  | "settlement" | "payment_failed" | "session_expired"
+  | "chargeback_opened" | "chargeback_closed" // S7: provider disputes (§6.2.6)
+  | "other";
 
 /** A provider webhook event, normalized by the Adapter. The flow
  *  (checkout-flow.ts) reads only this shape — provider JSON never
@@ -81,12 +111,38 @@ export interface NormalizedProviderEvent {
   kind: ProviderEventKind;
   raw_type: string; // the provider's own event type, for the log
   provider_session_id: string | null;
-  provider_transaction_id: string | null; // the settled charge's provider id (settlements)
+  provider_transaction_id: string | null; // the settled charge's provider id (settlements); the disputed charge (chargebacks)
   amount_minor: number | null; // settled amount in the provider's minor units (settlements)
   currency: string | null;
   // The payment identity the provider reports for the charge (a card
   // fingerprint where the provider surfaces one consistently).
   payment_identity_id: string | null;
+  // S7 — dispute (chargeback) facts, chargeback kinds only:
+  dispute_id: string | null; // the provider's dispute identifier
+  dispute_status: "won" | "lost" | null; // chargeback_closed: how it closed; null for any other provider wording
+  dispute_deadline: string | null; // ISO — the provider's evidence deadline, carried at intake (criterion 18)
+}
+
+/** A refund against an original transaction (S7, §6.2.5). The
+ *  amount is the caller's — the rail (refunds.ts) takes it from the
+ *  recorded remedy or the settled claim, never from a client — and
+ *  the Adapter converts to minor units at its boundary, like
+ *  session creation. The idempotency key is the instance's, minted
+ *  from the remedy/claim id, so a retried execution is one refund
+ *  at the provider. */
+export interface ProviderRefundRequest {
+  provider_transaction_id: string; // the original charge to refund
+  amount: number; // dollars — the full amount this refund returns
+  currency: string;
+  idempotency_key: string;
+  // Why the money goes back, in the rail's vocabulary; each Adapter
+  // maps it onto its provider's own codes.
+  reason: "duplicate" | "remedy" | "guarantee";
+}
+
+export interface ProviderRefund {
+  provider_refund_ref: string; // the provider's refund identifier — stored on the remedy/claim
+  status: string; // the provider's own status word for the refund
 }
 
 /** The provider's own record of a session, normalized — what the
@@ -116,6 +172,11 @@ export interface PaymentsAdapter {
   /** Ask the provider what became of a session (S6's re-check).
    *  Read-only: asking settles nothing by itself. */
   retrieveCheckoutSession(provider_session_id: string): Promise<ProviderSessionStatus>;
+  /** Refund a charge through the provider (S7's rail, §6.2.5).
+   *  Throws PaymentsNotConfigured when unwired, and
+   *  ProviderRefundRefused when the provider refuses the refund
+   *  itself — the D4 fallback case. */
+  createRefund(req: ProviderRefundRequest): Promise<ProviderRefund>;
 }
 
 // ——— Stripe (D1) ———
@@ -273,6 +334,58 @@ export class StripePaymentsAdapter implements PaymentsAdapter {
     };
   }
 
+  /**
+   * The refund rail's provider call (S7, §6.2.5): a refund against
+   * the original charge, for exactly the amount the rail recorded.
+   * Stripe identifies the original transaction by its charge; the
+   * records here key on the payment intent, so the refund names
+   * the payment intent and Stripe refunds its latest charge — the
+   * same seam the settlement identity carries (payments.ts, S5).
+   * A provider refusal of the refund itself (already refunded in
+   * full, charge unrefundable) throws ProviderRefundRefused — the
+   * fact D4's fallback routes on; anything else is a plain failure.
+   */
+  async createRefund(req: ProviderRefundRequest): Promise<ProviderRefund> {
+    if (!this.secretKey) {
+      throw new PaymentsNotConfigured(
+        "Stripe is not wired: no secret key was supplied (STRIPE_SECRET_KEY) — supplying the test-mode key is the owner's gate",
+      );
+    }
+    const form: Record<string, string> = {
+      payment_intent: req.provider_transaction_id,
+      amount: String(Math.round(req.amount * 100)),
+      reason: req.reason === "duplicate" ? "duplicate" : "requested_by_customer",
+      "metadata[idempotency_key]": req.idempotency_key,
+    };
+    const res = await this.transport({
+      method: "POST",
+      path: "/refunds",
+      form,
+      idempotency_key: req.idempotency_key,
+      secret_key: this.secretKey,
+    });
+    const body = res.body as {
+      id?: string; status?: string;
+      error?: { code?: string; message?: string };
+    } | null;
+    if (res.status < 200 || res.status >= 300 || !body || typeof body.id !== "string") {
+      const code = typeof body?.error?.code === "string" ? body.error.code : null;
+      const message = typeof body?.error?.message === "string" ? body.error.message : `Stripe refund failed (HTTP ${res.status})`;
+      // Stripe refuses a refund against an already-fully-refunded
+      // or otherwise unrefundable charge with a 400 parameter error
+      // — that refusal is a provider fact about the instrument, not
+      // a transport failure, and D4 routes on it.
+      if (res.status === 400 && (code === "charge_already_refunded" || code === "parameter_invalid_empty" || code === "resource_missing")) {
+        throw new ProviderRefundRefused(message, code);
+      }
+      throw new Error(message);
+    }
+    return {
+      provider_refund_ref: body.id,
+      status: typeof body.status === "string" ? body.status : "succeeded",
+    };
+  }
+
   verifyWebhookSignature(rawBody: string, signatureHeader: string | null, now: number): boolean {
     try {
       if (!this.webhookSecret || !signatureHeader) return false;
@@ -325,8 +438,53 @@ export class StripePaymentsAdapter implements PaymentsAdapter {
       amount_minor: null,
       currency: null,
       payment_identity_id: null,
+      dispute_id: null,
+      dispute_status: null,
+      dispute_deadline: null,
     };
     switch (e.type) {
+      case "charge.dispute.created": {
+        // S7 (§6.2.6): the dispute object is the event's object.
+        // The purchase records key on the payment intent, so the
+        // intent is the matching key where Stripe carries it; the
+        // charge id is the fallback. The evidence deadline rides
+        // on evidence_details.due_by (unix seconds) and is stored
+        // on the record at intake (criterion 18).
+        const evidence = (typeof obj.evidence_details === "object" && obj.evidence_details !== null
+          ? obj.evidence_details
+          : {}) as Record<string, unknown>;
+        return {
+          ...base,
+          kind: "chargeback_opened",
+          provider_session_id: null, // a dispute names a transaction, never a session
+          provider_transaction_id: typeof obj.payment_intent === "string"
+            ? obj.payment_intent
+            : typeof obj.charge === "string" ? obj.charge : null,
+          amount_minor: typeof obj.amount === "number" ? obj.amount : null,
+          currency: typeof obj.currency === "string" ? obj.currency : null,
+          dispute_id: typeof obj.id === "string" ? obj.id : null,
+          dispute_deadline: typeof evidence.due_by === "number"
+            ? new Date(evidence.due_by * 1000).toISOString()
+            : null,
+        };
+      }
+      case "charge.dispute.closed": {
+        const status = obj.status === "won" ? "won" as const
+          : obj.status === "lost" ? "lost" as const
+            : null; // e.g. warning_closed — no reversal either way; the flow logs it, changes nothing
+        return {
+          ...base,
+          kind: "chargeback_closed",
+          provider_session_id: null,
+          provider_transaction_id: typeof obj.payment_intent === "string"
+            ? obj.payment_intent
+            : typeof obj.charge === "string" ? obj.charge : null,
+          amount_minor: typeof obj.amount === "number" ? obj.amount : null,
+          currency: typeof obj.currency === "string" ? obj.currency : null,
+          dispute_id: typeof obj.id === "string" ? obj.id : null,
+          dispute_status: status,
+        };
+      }
       case "checkout.session.completed":
       case "checkout.session.async_payment_succeeded": {
         // A completed session that is not PAID settles nothing — it
@@ -406,6 +564,10 @@ interface FakeEventEnvelope {
     amount_minor?: number;
     currency?: string;
     payment_identity_id?: string;
+    // S7 — chargeback envelopes:
+    dispute_id?: string;
+    deadline?: string; // ISO — the provider's evidence deadline
+    dispute_status?: string; // "won" | "lost" on a closed dispute
   };
 }
 
@@ -414,14 +576,63 @@ export class FakePaymentsAdapter implements PaymentsAdapter {
   readonly configured = true;
   /** Every session-creation request that reached the "provider". */
   readonly requests: ProviderSessionRequest[] = [];
+  /** Every refund request that reached the "provider" (S7). */
+  readonly refundRequests: ProviderRefundRequest[] = [];
   private readonly secret: string;
   private readonly byIdempotency = new Map<string, ProviderSession>();
   private readonly requestBySession = new Map<string, ProviderSessionRequest>();
   private readonly outcomeBySession = new Map<string, Partial<ProviderSessionStatus>>();
+  private readonly refundByIdempotency = new Map<string, ProviderRefund>();
+  private readonly refundRefusals = new Set<string>(); // transaction ids the provider refuses to refund (D4's case)
+  private readonly refundFailures = new Set<string>(); // transaction ids whose refund call fails outright
   private seq = 0;
+  private refundSeq = 0;
 
   constructor(secret: string) {
     this.secret = secret;
+  }
+
+  /** Test-side: the provider refuses to refund this transaction —
+   *  the original instrument cannot be refunded (D4's case). */
+  setRefundRefusal(provider_transaction_id: string): void {
+    this.refundRefusals.add(provider_transaction_id);
+  }
+
+  /** Test-side: the refund call for this transaction fails (a
+   *  provider/transport failure — retried, never routed to D4). */
+  setRefundFailure(provider_transaction_id: string): void {
+    this.refundFailures.add(provider_transaction_id);
+  }
+
+  /** Test-side: the refusal/failure above lifts (the desk sorted
+   *  the instrument out) — the next execution can run. */
+  clearRefundRefusal(provider_transaction_id: string): void {
+    this.refundRefusals.delete(provider_transaction_id);
+  }
+
+  clearRefundFailure(provider_transaction_id: string): void {
+    this.refundFailures.delete(provider_transaction_id);
+  }
+
+  async createRefund(req: ProviderRefundRequest): Promise<ProviderRefund> {
+    const existing = this.refundByIdempotency.get(req.idempotency_key);
+    if (existing) return existing; // the provider honours the idempotency key — one refund per key
+    if (this.refundRefusals.has(req.provider_transaction_id)) {
+      throw new ProviderRefundRefused(
+        `the provider refused to refund transaction ${req.provider_transaction_id} — the original instrument cannot be refunded`,
+        "charge_already_refunded",
+      );
+    }
+    if (this.refundFailures.has(req.provider_transaction_id)) {
+      throw new Error(`fake provider refund call failed for transaction ${req.provider_transaction_id}`);
+    }
+    this.refundRequests.push(req);
+    const refund: ProviderRefund = {
+      provider_refund_ref: `fake_re_${++this.refundSeq}`,
+      status: "succeeded",
+    };
+    this.refundByIdempotency.set(req.idempotency_key, refund);
+    return refund;
   }
 
   async createCheckoutSession(req: ProviderSessionRequest): Promise<ProviderSession> {
@@ -499,6 +710,9 @@ export class FakePaymentsAdapter implements PaymentsAdapter {
       amount_minor: null,
       currency: null,
       payment_identity_id: null,
+      dispute_id: null,
+      dispute_status: null,
+      dispute_deadline: null,
     };
     switch (e.type) {
       case "payment_settled":
@@ -514,6 +728,28 @@ export class FakePaymentsAdapter implements PaymentsAdapter {
         return { ...base, kind: "payment_failed" };
       case "session_expired":
         return { ...base, kind: "session_expired" };
+      case "chargeback_opened":
+        return {
+          ...base,
+          kind: "chargeback_opened",
+          provider_session_id: null, // a dispute names a transaction, never a session
+          provider_transaction_id: typeof d.transaction_id === "string" ? d.transaction_id : null,
+          amount_minor: typeof d.amount_minor === "number" ? d.amount_minor : null,
+          currency: typeof d.currency === "string" ? d.currency : null,
+          dispute_id: typeof d.dispute_id === "string" ? d.dispute_id : null,
+          dispute_deadline: typeof d.deadline === "string" ? d.deadline : null,
+        };
+      case "chargeback_closed":
+        return {
+          ...base,
+          kind: "chargeback_closed",
+          provider_session_id: null,
+          provider_transaction_id: typeof d.transaction_id === "string" ? d.transaction_id : null,
+          amount_minor: typeof d.amount_minor === "number" ? d.amount_minor : null,
+          currency: typeof d.currency === "string" ? d.currency : null,
+          dispute_id: typeof d.dispute_id === "string" ? d.dispute_id : null,
+          dispute_status: d.dispute_status === "won" ? "won" : d.dispute_status === "lost" ? "lost" : null,
+        };
       default:
         return base;
     }
@@ -544,6 +780,38 @@ export class FakePaymentsAdapter implements PaymentsAdapter {
         currency: req.currency,
         payment_identity_id: "card-fake-1",
         ...data,
+      },
+    });
+  }
+
+  /** A dispute opened against a settled transaction (S7). */
+  chargebackOpenedEvent(
+    input: { transaction_id: string; dispute_id: string; amount_minor: number; currency: string; deadline: string; event_id?: string },
+  ): { rawBody: string; signatureHeader: string } {
+    return this.buildEvent({
+      id: input.event_id ?? `fake_evt_cb_open_${input.dispute_id}`,
+      type: "chargeback_opened",
+      data: {
+        transaction_id: input.transaction_id,
+        dispute_id: input.dispute_id,
+        amount_minor: input.amount_minor,
+        currency: input.currency,
+        deadline: input.deadline,
+      },
+    });
+  }
+
+  /** A dispute closed — won (the charge stands) or lost (reversed). */
+  chargebackClosedEvent(
+    input: { transaction_id: string; dispute_id: string; status: "won" | "lost"; event_id?: string },
+  ): { rawBody: string; signatureHeader: string } {
+    return this.buildEvent({
+      id: input.event_id ?? `fake_evt_cb_close_${input.dispute_id}`,
+      type: "chargeback_closed",
+      data: {
+        transaction_id: input.transaction_id,
+        dispute_id: input.dispute_id,
+        dispute_status: input.status,
       },
     });
   }

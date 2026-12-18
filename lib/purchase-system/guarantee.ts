@@ -13,7 +13,10 @@
 import { PURCHASE_CONFIG as C } from "./config";
 import { getPerson, iso, ms, nextId } from "./spine";
 import { onPurchaseRefunded } from "./referral";
-import { applyOwnershipEndToEntitlements, openCreditWindowAtFirstRetest } from "./bridge";
+import {
+  applyOwnershipEndToEntitlements, openCreditWindowAtFirstRetest,
+  voidBridgeCreditForRefundedPurchase,
+} from "./bridge";
 import type { GuaranteeClaim, GuaranteeStatus, Person, Registry } from "./types";
 import {
   classifySession, retestVerdict, sessionSatisfied,
@@ -116,6 +119,11 @@ export function evaluateGuarantee(
     claimed_at: null,
     settled_at: null,
     effects: [],
+    payout_status: null,
+    payout_rail: null,
+    payout_ref: null,
+    payout_at: null,
+    payout_note: null,
   };
   claim.status = status;
   claim.claim_opens_at = opens;
@@ -137,14 +145,19 @@ export function evaluateGuarantee(
 }
 
 /**
- * The one tap. Only from `eligible`. Settles immediately in the preview
- * (the payout rail is a launch seam): full cash refund of the amount paid
- * for the version held — never more than paid, the $147 block credit never
- * double-counted because the basis is the purchase record itself.
- * Claiming RETURNS the purchase: Flagship ownership and unredeemed bundled
- * grants end; an already-redeemed free side plan is revoked with the
- * purchase and the claim stays payable; the member's logs and numbers stay
- * theirs; membership is untouched (no membership state is modified here).
+ * The one tap. Only from `eligible`. Settles the CLAIM immediately:
+ * full cash refund of the amount paid for the version held — never
+ * more than paid, the $147 block credit never double-counted because
+ * the basis is the purchase record itself. The PAYOUT is a distinct
+ * step (S7, spec §6.5): the claim leaves it `pending`, and the
+ * refund rail (refunds.ts executeGuaranteePayout) runs it through
+ * the provider against the original transaction — or pays D4's
+ * cash fallback when the provider cannot — storing the reference
+ * on the claim. Claiming RETURNS the purchase: Flagship ownership
+ * and unredeemed bundled grants end; an already-redeemed free side
+ * plan is revoked with the purchase and the claim stays payable;
+ * the member's logs and numbers stay theirs; membership is
+ * untouched (no membership state is modified here).
  */
 export function claimGuarantee(
   r: Registry, book: GuaranteeBook, personId: string, purchaseId: string,
@@ -196,6 +209,16 @@ export function claimGuarantee(
   // membership is untouched by the claim.
   applyOwnershipEndToEntitlements(person, buy, now);
 
+  // S7 (S4 open item 4): a settled guarantee claim is a full cash
+  // refund, so the purchase's UNSPENT bridge credit ends with it —
+  // the buyer cannot hold the cash AND spend the credit the same
+  // money created. A redeemed credit is never clawed back. See
+  // bridge.ts, voidBridgeCreditForRefundedPurchase, for the full
+  // reasoning and its boundaries.
+  if (voidBridgeCreditForRefundedPurchase(person, buy, now)) {
+    effects.push("The bridge credit from this purchase ended with the refund — the money itself went back to you instead.");
+  }
+
   // Bundled grants ride on the purchase (grants whose source is THIS
   // purchase: the package's free-side-plan choice). Unredeemed ones end;
   // a redeemed one is revoked with the purchase; the claim stays payable.
@@ -220,6 +243,13 @@ export function claimGuarantee(
   claim.claimed_at = iso(now);
   claim.settled_at = iso(now);
   claim.effects = effects;
+  // S7: the claim is settled; the MONEY is the rail's step. The
+  // payout stands pending until executeGuaranteePayout runs it —
+  // through the provider against the original transaction, or by
+  // D4's cash fallback, never as credit.
+  claim.payout_status = "pending";
+  claim.payout_note = "The refund is owed in cash: through the payment provider against the original payment where it can go there, and by the fastest traceable route where it cannot — recorded on this claim either way.";
+  effects.push("Your refund is cash — it goes back through your original payment method where the provider can send it there, and the reference is recorded on your claim.");
   buy.guarantee_state = "settled";
   buy.guarantee_claim_id = claim.claim_id;
   buy.events.push({

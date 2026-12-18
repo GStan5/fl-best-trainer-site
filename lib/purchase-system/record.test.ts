@@ -198,7 +198,10 @@ test("guarantee evaluation and claim mirror onto the purchase record, with event
     // S3: evaluating the FIRST retest also opened the bridge credit
     // window (criterion 11) — its event lands between the purchase
     // and the claim, exactly when the retest was recorded.
-    ["purchased", "credit_window_opened", "guarantee_claimed", "ownership_ended", "refunded", "guarantee_settled"],
+    // S7: the settled claim is a full cash refund, so the purchase's
+    // now-open bridge credit is voided with it (S4 open item 4) —
+    // its event lands inside the claim, before the settlement event.
+    ["purchased", "credit_window_opened", "guarantee_claimed", "ownership_ended", "refunded", "bridge_credit_voided", "guarantee_settled"],
   );
   assert.equal(rec.fulfilment_state, "refunded");
 });

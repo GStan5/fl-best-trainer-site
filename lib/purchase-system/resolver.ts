@@ -13,6 +13,7 @@
 //   (directBuySurface) — trial first, per the pairing principle.
 
 import { INSTANCE_CONFIG, PURCHASE_CONFIG as C } from "./config";
+import { voidBridgeCreditForRefundedPurchase } from "./bridge";
 import { activePromoWindow, promoEligibility } from "./promo";
 import { getPerson, iso, ms, nextId } from "./spine";
 import { flagshipKind } from "./types";
@@ -340,6 +341,7 @@ export function recordSettledPurchase(
     guarantee_claim_id: null,
     failure_state: null, // S6: the normal course stands in no failure state
     fulfilment_state: "fulfilled",
+    chargeback: null, // S7: no dispute stands against a fresh settlement
     events,
     refunded_at: null,
     ownership_ended_at: null,
@@ -413,6 +415,7 @@ export function recordMismatchedPurchase(
     guarantee_claim_id: null,
     failure_state: "amount_mismatch",
     fulfilment_state: "resolution_pending", // §5.18: the case is with the resolution path
+    chargeback: null, // S7: nothing was granted, and no dispute stands on a mismatched record
     events: [{
       event_id: nextId(r, "event"),
       type: "amount_mismatch",
@@ -486,6 +489,11 @@ export function refundPurchase(r: Registry, personId: string, purchaseId: string
     reason: "This purchase was fully refunded.",
     ticket_ref: null,
   });
+  // S7 (S4 open item 4): a full refund ends the purchase's unspent
+  // bridge credit with it — the buyer has their money back, so the
+  // credit the purchase carried cannot also be spent. The helper
+  // no-ops where no spendable credit exists (bridge.ts).
+  voidBridgeCreditForRefundedPurchase(p, buy, now);
 }
 
 // ——— The direct-buy route (built for the first time) ———

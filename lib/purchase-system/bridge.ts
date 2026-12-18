@@ -33,7 +33,7 @@ import {
   membershipActiveAt, reactivateForBridge,
 } from "./membership";
 import { grantSidePlanUnlock } from "./referral";
-import { mirrorBridgeLedgerEntry, syncBridgeLedgerEntry } from "./ledger";
+import { bridgeEntryFor, mirrorBridgeLedgerEntry, syncBridgeLedgerEntry } from "./ledger";
 import { isFlagshipKind } from "./types";
 import type {
   EntitlementKind, EntitlementRow, Person, PurchaseRecord, Registry,
@@ -357,6 +357,68 @@ export function redeemBridgeCredit(
   });
   mirrorBridgeLedgerEntry(person, purchase);
   return purchase;
+}
+
+/**
+ * S7 — bridge credit after a FULL REFUND (S4 open item 4, carried
+ * into S7 because this slice builds the refund paths). The spec
+ * does not rule on it directly; the reading implemented here is the
+ * one that cannot create a double recovery:
+ *
+ *   A purchase refunded in full — a settled guarantee claim, a lost
+ *   chargeback, a desk full refund — has already returned the
+ *   buyer's money in cash. The bridge credit's basis IS that money
+ *   (credit basis = amount actually paid). If the credit stayed
+ *   spendable, the buyer would hold the refund AND the credit: the
+ *   same dollars twice. So the UNSPENT credit ends with the refund:
+ *   state `voided`, an event on the record, and the ledger entry
+ *   mirrored to match — it cannot be redeemed, and the statement
+ *   stops counting it as standing credit.
+ *
+ *   The boundaries of the reading, stated plainly:
+ *   - A REDEEMED credit is never clawed back (the D6 no-clawback
+ *     line): if the credit already went toward an annual premium,
+ *     that annual purchase stands; nothing here unwinds it.
+ *   - An EXPIRED window has nothing spendable left to void.
+ *   - A `pending_retest` basis with no ledger entry has nothing
+ *     spendable in existence yet (the entry is born at the grant
+ *     step), so there is nothing to void — the grant step itself
+ *     refuses a refunded purchase. An OPEN window is voided whether
+ *     or not its entry is at hand, because redeemBridgeCredit reads
+ *     the record's state.
+ *   - NO customer-facing promise is made about any of this beyond
+ *     the factual statement line: the purchase was refunded in
+ *     full, so its credit ended. This choice is recorded here and
+ *     in the S7 report as a named open item for a later ruling.
+ *
+ * Called from every full-refund path: the guarantee claim
+ * (guarantee.ts), the desk refund seam (resolver.ts refundPurchase),
+ * and the chargeback reversal (refunds.ts).
+ */
+export function voidBridgeCreditForRefundedPurchase(
+  person: Person, purchase: PurchaseRecord, now: number,
+): boolean {
+  if (purchase.credit_basis === null) return false;
+  if (purchase.credit_state === "redeemed" || purchase.credit_state === "expired"
+    || purchase.credit_state === "voided" || purchase.credit_state === null) {
+    return false;
+  }
+  // pending_retest: void only where a spendable rendering exists
+  // (the ledger entry the grant step created). open: always void —
+  // the record's state alone makes it redeemable.
+  if (purchase.credit_state === "pending_retest" && bridgeEntryFor(person, purchase.purchase_id) === null) {
+    return false;
+  }
+  purchase.credit_state = "voided";
+  purchase.events.push({
+    event_id: `event-bridge-voided-${purchase.purchase_id}`,
+    type: "bridge_credit_voided",
+    at: iso(now),
+    reason: `This purchase was refunded in full, so the $${purchase.credit_basis} bridge credit that came with it ended unused — the money itself went back instead.`,
+    ticket_ref: null,
+  });
+  mirrorBridgeLedgerEntry(person, purchase);
+  return true;
 }
 
 // ——— Host unlocks (§13.21) and ownership end ———

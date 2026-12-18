@@ -56,6 +56,7 @@ import { grantBridgeEntitlements } from "./bridge";
 import { authorityTierFor } from "./ledger";
 import type { PaymentsAdapter } from "./payments";
 import { onFlagshipPurchase } from "./referral";
+import { applyChargebackClosed, applyChargebackOpened } from "./refunds";
 import {
   assessWindowUseAtPayment, doorForPriceState, recordMismatchedPurchase,
   recordSettledPurchase, resolvePrice, windowReference,
@@ -119,6 +120,8 @@ export type WebhookOutcome =
   | "grant_failed" // record stands in grant_pending, an effect failed — the retry completes it (S6)
   | "attempt_expired"
   | "payment_failed"
+  | "chargeback_opened" // S7: a provider dispute opened on a recorded purchase (§6.2.6)
+  | "chargeback_closed" // S7: a provider dispute closed — won or lost (§6.2.6)
   | "already_final"; // settlement arrived for an attempt already closed — logged for S8's close
 
 export interface WebhookLogEntry {
@@ -196,6 +199,31 @@ export interface RefundRemedy {
   created_at: string; // ISO
   executed_at: string | null;
   provider_refund_ref: string | null; // S7 fills this when the rail runs
+  // S7: the rail's own bookkeeping — how many executions were
+  // attempted, and the last refusal/failure it met, so a remedy
+  // that cannot run is a visible debt with a reason, never a
+  // silent one. The rail itself lives in refunds.ts.
+  execution_attempts: number;
+  execution_error: string | null;
+}
+
+/** A cost the business absorbs, recorded for the monthly close
+ *  (S7 — D6's second half): when a chargeback lands AFTER the
+ *  referrer's reward was redeemed, the reward stands (never
+ *  clawed back) and the loss is a cost event, listed by S8's close
+ *  beside the period's chargebacks. Recorded by refunds.ts when
+ *  the chargeback closes lost. */
+export interface MonthlyCloseCostEvent {
+  cost_event_id: string;
+  business_id: string;
+  kind: "referral_reward_kept_after_chargeback";
+  // The member who KEEPS the reward (the referrer) and the purchase
+  // whose chargeback created the cost (the friend's).
+  person_id: string;
+  source_purchase_id: string;
+  amount: number; // dollars — the reward's accounting value (config-priced components, itemized in detail)
+  detail: string; // one line, internal: what the amount is made of
+  at: string; // ISO
 }
 
 export interface CheckoutBook {
@@ -207,12 +235,15 @@ export interface CheckoutBook {
   refund_remedies: RefundRemedy[]; // S6: refunds recorded for S7's rail
   case_seq: number;
   remedy_seq: number;
+  cost_events: MonthlyCloseCostEvent[]; // S7: losses the close must list (D6)
+  cost_seq: number;
 }
 
 export function createCheckoutBook(): CheckoutBook {
   return {
     attempts: [], webhook_log: [], processed_events: {}, log_seq: 0,
     failure_cases: [], refund_remedies: [], case_seq: 0, remedy_seq: 0,
+    cost_events: [], cost_seq: 0,
   };
 }
 
@@ -344,6 +375,8 @@ export function createRefundRemedy(
     created_at: iso(now),
     executed_at: null,
     provider_refund_ref: null,
+    execution_attempts: 0,
+    execution_error: null,
   };
   book.refund_remedies.push(remedy);
   return remedy;
@@ -919,6 +952,59 @@ export async function receiveWebhook(
     const detail = `event type ${event.raw_type} is not acted on by the checkout flow — ignored`;
     log(book, adapter.provider, event.event_id, "ignored", true, detail, now);
     return { outcome: "ignored", purchase: null, detail };
+  }
+
+  // 4b. Chargebacks (S7, §6.2.6) name a TRANSACTION, never a
+  //     session, so they are matched to their purchase record
+  //     directly and handled by the refund rail's chargeback half
+  //     (refunds.ts) — the intake opens the post-fulfilment state
+  //     with the provider's deadline stored, the close applies the
+  //     reversal and D6. A dispute for a transaction this instance
+  //     never recorded is not ours (the provider account serves
+  //     other systems too): ignored-and-consumed, like any event
+  //     that isn't this system's.
+  if (event.kind === "chargeback_opened" || event.kind === "chargeback_closed") {
+    if (!event.provider_transaction_id || !event.dispute_id) {
+      consume(book, event.event_id, "malformed");
+      const detail = "chargeback event is missing its transaction or dispute id — consumed as malformed, nothing mutated";
+      log(book, adapter.provider, event.event_id, "malformed", true, detail, now);
+      return { outcome: "malformed", purchase: null, detail };
+    }
+    const purchase = findPurchaseByTransaction(r, event.provider_transaction_id);
+    if (!purchase) {
+      consume(book, event.event_id, "ignored");
+      const detail = `chargeback names transaction ${event.provider_transaction_id}, which this instance never recorded — not this system's charge; ignored`;
+      log(book, adapter.provider, event.event_id, "ignored", true, detail, now);
+      return { outcome: "ignored", purchase: null, detail };
+    }
+    if (event.kind === "chargeback_opened") {
+      const opened = applyChargebackOpened(r, {
+        dispute_id: event.dispute_id,
+        provider_transaction_id: event.provider_transaction_id,
+        deadline: event.dispute_deadline,
+      }, now);
+      consume(book, event.event_id, "chargeback_opened");
+      const detail = `chargeback ${event.dispute_id} opened on purchase ${purchase.purchase_id} — deadline ${event.dispute_deadline ?? "not supplied"} stored on the record; evidence pack assembles from the record`;
+      log(book, adapter.provider, event.event_id, "chargeback_opened", true, detail, now);
+      return { outcome: "chargeback_opened", purchase: opened, detail };
+    }
+    if (event.dispute_status === null) {
+      consume(book, event.event_id, "ignored");
+      const detail = `chargeback ${event.dispute_id} closed with a status this flow does not act on (${event.raw_type}) — no reversal either way; ignored`;
+      log(book, adapter.provider, event.event_id, "ignored", true, detail, now);
+      return { outcome: "ignored", purchase, detail };
+    }
+    const closed = applyChargebackClosed(book, r, {
+      dispute_id: event.dispute_id,
+      provider_transaction_id: event.provider_transaction_id,
+      outcome: event.dispute_status,
+    }, now);
+    consume(book, event.event_id, "chargeback_closed");
+    const detail = event.dispute_status === "won"
+      ? `chargeback ${event.dispute_id} closed WON — purchase ${purchase.purchase_id} stands exactly as it was`
+      : `chargeback ${event.dispute_id} closed LOST — purchase ${purchase.purchase_id} reversed by the provider; ownership ended, and the referral step-back ran under D6`;
+    log(book, adapter.provider, event.event_id, "chargeback_closed", true, detail, now);
+    return { outcome: "chargeback_closed", purchase: closed, detail };
   }
 
   const attempt = attemptBySession(book, event.provider_session_id);

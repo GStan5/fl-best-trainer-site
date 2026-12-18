@@ -20,6 +20,11 @@
 // S6 adds the record-level failure states (see PurchaseFailureState)
 // and the bridge window's expiry transition; the attempt/case-level
 // failure machinery lives in checkout-flow.ts and failures.ts.
+// S7 adds the refund rail's record-side facts: the chargeback record
+// on the purchase (see ChargebackRecord), the guarantee claim's
+// payout fields (see GuaranteeClaim), and the bridge credit's
+// `voided` state (see CreditState) — the rail itself lives in
+// refunds.ts, executing through the payments Adapter (payments.ts).
 
 // The Profile's product catalogue (spec §5.2): a config-defined set
 // (PRODUCT_CATALOGUE in config.ts), not a code list. The record carries
@@ -204,6 +209,8 @@ export type PurchaseEventType =
   | "problem_reported"
   | "resolution_pending"
   | "refunded"
+  | "refund_executed" // S7: a provider refund tied to this record ran on the rail (duplicate excess, mismatch excess, guarantee payout)
+  | "bridge_credit_voided" // S7: a full refund ended this purchase's unspent bridge credit with it (S4 open item 4)
   | "replaced"
   | "credited"
   | "ownership_ended"
@@ -224,8 +231,9 @@ export interface PurchaseEvent {
 
 // The record's current post-fulfilment state (spec §5.18's chain:
 // fulfilled → problem_reported → resolution_pending → refunded /
-// replaced / credited → closed). Chargebacks ride as events above,
-// with their deadline stored on the event's reason until S7.
+// replaced / credited → closed). Chargebacks ride as events above
+// AND as the structured record below (S7 gives the deadline its
+// proper home — before S7 it lived in the event's reason).
 export type FulfilmentState =
   | "fulfilled"
   | "problem_reported"
@@ -236,8 +244,30 @@ export type FulfilmentState =
   | "closed";
 
 // The bridge credit's state on a flagship record (spec §5.2). Null on
-// products that carry no credit basis.
-export type CreditState = "pending_retest" | "open" | "redeemed" | "expired";
+// products that carry no credit basis. `voided` is S7's addition for
+// the S4 open item 4 ruling (see bridge.ts,
+// voidBridgeCreditForRefundedPurchase): a purchase refunded IN FULL
+// (settled guarantee claim, chargeback lost) ends its UNSPENT bridge
+// credit with it — the buyer has their cash back, so the credit the
+// purchase carried cannot also be spent. A redeemed credit is never
+// clawed back (the D6 no-clawback line).
+export type CreditState = "pending_retest" | "open" | "redeemed" | "expired" | "voided";
+
+// ——— Chargebacks (spec §5.18 / §6.2.6, S7) ———
+// The provider's dispute against this purchase, as a structured
+// record on the purchase itself: the dispute's own id, when it
+// opened, the provider's evidence deadline (stored at intake —
+// criterion 18), and how it closed. The dated narrative rides as
+// events (chargeback_opened / chargeback_won / chargeback_lost);
+// this record is what the evidence pack and the monthly close read.
+export interface ChargebackRecord {
+  dispute_id: string; // the provider's dispute identifier
+  provider_transaction_id: string; // the charge disputed (matches the purchase's)
+  opened_at: string; // ISO
+  deadline: string | null; // ISO — the provider's evidence deadline, stored at intake
+  status: "open" | "won" | "lost";
+  closed_at: string | null; // ISO
+}
 
 // The failure state a purchase record can stand in (spec §6.4, S6).
 // Null in the normal course. `grant_pending`: the payment settled and
@@ -305,6 +335,11 @@ export interface PurchaseRecord {
   // "not_applicable": nothing was granted, so nothing armed.
   failure_state: PurchaseFailureState | null;
   fulfilment_state: FulfilmentState;
+  // S7 (§5.18): the provider dispute standing against this purchase,
+  // or null. Set at chargeback intake; its deadline is stored here
+  // at intake, and its closing applies the reversal consequences in
+  // refunds.ts.
+  chargeback: ChargebackRecord | null;
   events: PurchaseEvent[]; // append-only
   refunded_at: string | null; // full refund only; a guarantee CREDIT is not a refund
   // Guarantee bookkeeping (Phase 2): set when the purchase's Flagship
@@ -413,7 +448,8 @@ export type CreditStatus =
   | "pending_retest" // bridge: recorded, waiting for the first retest
   | "open" // bridge: window open
   | "redeemed" // bridge: spent toward the annual premium
-  | "expired"; // bridge: window closed unused
+  | "expired" // bridge: window closed unused
+  | "voided"; // bridge: the purchase was refunded in full — the credit ended with it (S7)
 
 export interface CreditEntry {
   credit_id: string;
@@ -496,6 +532,21 @@ export interface GuaranteeClaim {
   settled_at: string | null;
   // What claiming did, recorded so the account can say it plainly.
   effects: string[];
+  // ——— The payout (S7 — spec §6.5; D4) ———
+  // Settling the claim (the decision) and PAYING it (the money) are
+  // distinct steps, the way granting is distinct from settlement:
+  // claimGuarantee settles the claim and leaves the payout
+  // `pending`; refunds.ts executeGuaranteePayout runs the rail —
+  // a provider refund against the original transaction, its
+  // reference stored here — or, when the provider cannot refund
+  // the original instrument, D4's fallback: cash by the fastest
+  // traceable route, its reference recorded here. The fallback is
+  // NEVER credit: the guarantee promises cash.
+  payout_status: "pending" | "paid" | "fallback_paid" | null; // null until claimed
+  payout_rail: "provider_refund" | "fallback_cash" | null;
+  payout_ref: string | null; // the provider refund reference, or the fallback's traceable reference
+  payout_at: string | null; // ISO
+  payout_note: string | null; // one line: how the money went, or why it hasn't yet
 }
 
 // ——— The registry (the spine, in memory) ———
