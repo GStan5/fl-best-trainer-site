@@ -37,6 +37,7 @@ function newPerson(r: Registry, email: string | null, now: number): Person {
     lock: null,
     starter: null,
     trial: null,
+    membership: null,
     purchases: [],
     credits: [],
     referral: {

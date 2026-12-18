@@ -61,7 +61,56 @@ export const PURCHASE_CONFIG = {
   // A list-price package buyer within this many days BEFORE a promo window
   // opens receives (list − promo) as membership credit, automatically.
   price_protection_days: 30,
+
+  // ——— Bridge (Flagship offer setup, ADOPTED 2026-12-18; spec §5.2–5.4) ———
+  bridge_premium_months: 3, // premium (top tier) months on EVERY flagship door
+  // The credit window's length, in days from the buyer's first retest
+  // result (D2, DECIDED 2026-12-18). A config row, never a code constant:
+  // S9 moves it to Profile config; the grant step reads it from here.
+  credit_window_days: 90,
+
+  // ——— Membership cycle surface (S3 — the minimal surface the bridge
+  // needs; see membership.ts). Prices live in MEMBERSHIP_TIERS below. ———
+  membership_cycle_days: 28, // bills every 4 weeks, 13×/yr (decided)
+  // Train 12, Get 4 Free (decided): this many WORKED weeks (counted from
+  // training records, never from payments) earn this many free weeks;
+  // payout is gated on top tier + Flagship ownership, and free weeks
+  // shift later charge dates.
+  tenure_worked_weeks_required: 12,
+  tenure_free_weeks_earned: 4,
 } as const;
+
+// ——— Membership tiers (config rows, not code) ———
+// Behaviour keys off the tier id and the `premium` flag — the bridge
+// grants PREMIUM (top-tier) time, and the tenure payout gates on
+// premium. Prices are the decided per-cycle figures (MEMORY: Core $97 /
+// Top $196 / Founding $92 per 4-week cycle). The decided record lists
+// the customer names "Keep Showing Up / Keep Building / Never Miss a
+// Block" without mapping the third name to a tier unambiguously, so
+// the founding row carries a descriptive label rather than a guessed
+// customer name — flagged in the S3 build report as an open item.
+export interface MembershipTier {
+  id: "core" | "top" | "founding";
+  customer_name: string;
+  cycle_price: number;
+  premium: boolean; // top-tier class: bridge premium time + tenure payout gate
+  founding_cap: number | null; // founding is capped (20); cap enforcement is a sales surface, not this slice
+}
+
+export const MEMBERSHIP_TIERS: MembershipTier[] = [
+  { id: "core", customer_name: "Keep Showing Up", cycle_price: 97, premium: false, founding_cap: null },
+  { id: "top", customer_name: "Keep Building", cycle_price: 196, premium: true, founding_cap: null },
+  { id: "founding", customer_name: "Founding (top tier)", cycle_price: 92, premium: true, founding_cap: 20 },
+];
+
+export const membershipTier = (id: MembershipTier["id"]): MembershipTier => {
+  const row = MEMBERSHIP_TIERS.find((x) => x.id === id);
+  if (!row) throw new Error(`membership tier ${id} is not in the Profile config`);
+  return row;
+};
+
+/** The tier the bridge's premium months deliver (D3: premium time). */
+export const PREMIUM_TIER_ID: MembershipTier["id"] = "top";
 
 // ——— Side-plan shelf (config data, not code) ———
 // The launch-required shelf rows. Content status is a launch gate (0 of 12

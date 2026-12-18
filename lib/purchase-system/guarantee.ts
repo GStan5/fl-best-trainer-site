@@ -13,6 +13,7 @@
 import { PURCHASE_CONFIG as C } from "./config";
 import { getPerson, iso, ms, nextId } from "./spine";
 import { onPurchaseRefunded } from "./referral";
+import { applyOwnershipEndToEntitlements, openCreditWindowAtFirstRetest } from "./bridge";
 import type { GuaranteeClaim, GuaranteeStatus, Person, Registry } from "./types";
 import {
   classifySession, retestVerdict, sessionSatisfied,
@@ -125,6 +126,13 @@ export function evaluateGuarantee(
   // claim's status whenever the guarantee machinery writes it.
   buy.guarantee_state = status;
   buy.guarantee_claim_id = claim.claim_id;
+  // S3: the FIRST retest result is also the bridge credit's trigger —
+  // the window opens on its recording, whatever the verdict (the
+  // credit is the buyer's bridge, not a guarantee outcome). Only the
+  // first retest opens it; the bridge step itself enforces that.
+  if (ev.retest?.isFirstRetest) {
+    openCreditWindowAtFirstRetest(person, buy, ev.retest.submittedAt);
+  }
   return claim;
 }
 
@@ -181,6 +189,12 @@ export function claimGuarantee(
   if (stepBack.steppedBack) {
     effects.push("This purchase had counted for the member who referred you — their unused referral reward steps back with the refund.");
   }
+
+  // The purchase's entitlement rows end with ownership (S3, spec
+  // §5.2): the host-unlock row, and the free side plan — banked,
+  // granted, or already redeemed. The premium-months row stands:
+  // membership is untouched by the claim.
+  applyOwnershipEndToEntitlements(person, buy, now);
 
   // Bundled grants ride on the purchase (grants whose source is THIS
   // purchase: the package's free-side-plan choice). Unredeemed ones end;

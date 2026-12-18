@@ -97,6 +97,7 @@ export function toResolverPerson(state: FlowState): Person {
           completed_at: state.trial_completed_at,
         }
       : null,
+    membership: null, // the hero flow models no membership; the bridge (S3) reads it as none
     purchases: state.purchase
       ? [{
           purchase_id: "hero-flow-purchase",

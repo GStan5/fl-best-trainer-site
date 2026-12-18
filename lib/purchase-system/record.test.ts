@@ -195,7 +195,10 @@ test("guarantee evaluation and claim mirror onto the purchase record, with event
   assert.equal(rec.guarantee_state, "settled");
   assert.deepEqual(
     rec.events.map((e) => e.type),
-    ["purchased", "guarantee_claimed", "ownership_ended", "refunded", "guarantee_settled"],
+    // S3: evaluating the FIRST retest also opened the bridge credit
+    // window (criterion 11) — its event lands between the purchase
+    // and the claim, exactly when the retest was recorded.
+    ["purchased", "credit_window_opened", "guarantee_claimed", "ownership_ended", "refunded", "guarantee_settled"],
   );
   assert.equal(rec.fulfilment_state, "refunded");
 });

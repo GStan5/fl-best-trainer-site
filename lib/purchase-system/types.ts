@@ -11,8 +11,9 @@
 // post-fulfilment events, the config-defined product catalogue, the
 // spec's door taxonomy, the instance's business identity on every
 // record, and the guarantee state on the record itself. Persistence
-// (S2), the bridge grants (S3), and provider wiring (S5) build on
-// these shapes unchanged.
+// (S2) and provider wiring (S5) build on these shapes unchanged.
+// S3 adds the minimal membership-cycle surface (MembershipRecord) the
+// bridge grants against, on the person next to their purchases.
 
 // The Profile's product catalogue (spec §5.2): a config-defined set
 // (PRODUCT_CATALOGUE in config.ts), not a code list. The record carries
@@ -88,6 +89,7 @@ export interface Person {
   lock: LockRecord | null;
   starter: StarterRecord | null;
   trial: TrialRecord | null;
+  membership: MembershipRecord | null; // S3's minimal cycle surface (see MembershipRecord)
   purchases: PurchaseRecord[];
   credits: CreditEntry[];
   referral: ReferralMemberState;
@@ -183,6 +185,9 @@ export interface EntitlementRow {
 // §5.18's chargeback evidence packs assemble from.
 export type PurchaseEventType =
   | "purchased"
+  | "bridge_granted" // S3's grant step ran against this record
+  | "credit_window_opened" // the buyer's first retest opened the bridge credit window
+  | "credit_redeemed" // the bridge credit was spent toward an annual premium
   | "window_price_voided" // a window price refused at payment (criterion 20)
   | "problem_reported"
   | "resolution_pending"
@@ -276,6 +281,77 @@ export interface PurchaseRecord {
   // Guarantee bookkeeping (Phase 2): set when the purchase's Flagship
   // ownership has ended via a settled cash-guarantee claim.
   ownership_ended_at: string | null;
+}
+
+// ——— Membership (S3 — the minimal membership-cycle surface) ———
+// Criteria 11, 12 and spec §5.4 presuppose a membership with 4-week
+// cycles, cycle charges, and tenure counting; none existed anywhere in
+// the preview (build plan §5, item 8). S3 builds the MINIMAL surface
+// the bridge needs, here on the person next to their purchases:
+// tier + cycle records + bridge coverage + tenure counters. It is a
+// cycle/charge surface, not a membership product: enrolment sales,
+// tier changes, and cancellation flows are other build units.
+export type MembershipTierId = "core" | "top" | "founding";
+
+export type MembershipState =
+  | "active" // paid billing in force
+  | "bridge_free" // running on bridge-granted premium time; converts to
+  // paid billing only under the terms presented at purchase (§5.4)
+  | "lapsed" // no cycle currently covers the member
+  | "cancelled";
+
+export type CycleCoveredBy =
+  | "member" // the member's own charge pays for this cycle
+  | "bridge" // a flagship purchase's bridge grant covers it (§5.4)
+  | "tenure_free"; // an earned Train-12-Get-4-Free cycle
+
+export interface MembershipCycle {
+  index: number; // 0-based, in order, never reused
+  starts_at: string; // ISO
+  ends_at: string; // starts_at + one cycle (config: 28 days)
+  // The tier whose time this cycle delivers. A bridge cycle for a
+  // lower-tier member records the PREMIUM tier — the months land as
+  // premium time (D3) — while a premium member's bridge cycles keep
+  // their own tier.
+  tier: MembershipTierId;
+  tier_price: number; // the cycle price of `tier` (what the member would have paid)
+  charge_amount: number; // what the member is actually charged (0 when covered)
+  covered_by: CycleCoveredBy;
+  reason: string; // one sentence; a bridge cycle carries the grant as its reason
+  bridge_purchase_id: string | null; // the purchase whose grant covers this cycle
+}
+
+/** Bridge coverage granted but not yet attached to a materialized
+ *  cycle — consumed in order as cycles generate. */
+export interface BridgeCoverageIntent {
+  purchase_id: string;
+  cycles_remaining: number;
+  reason: string;
+}
+
+export interface TenureRecord {
+  // Counted from TRAINING records (spec §5.4), never from payments:
+  // bridge-covered cycles neither earn nor reset these counters.
+  worked_weeks: number; // worked weeks banked toward the next payout (< required, or gates unmet)
+  free_weeks_banked: number; // earned free weeks not yet consumed by a cycle
+}
+
+export interface MembershipRecord {
+  membership_id: string;
+  state: MembershipState;
+  tier: MembershipTierId; // the member's own tier (bridge cycles may deliver premium time without changing it)
+  anchor_at: string; // ISO — the first cycle's start
+  // When a lapsed membership reactivates (bridge), new cycles never
+  // start before this floor; it is the reactivation purchase's time.
+  reanchor_at: string | null;
+  cycles: MembershipCycle[]; // materialized in order; generation is sequential
+  bridge_coverage: BridgeCoverageIntent[]; // granted coverage awaiting cycles
+  tenure: TenureRecord;
+  // The state to return to when bridge time runs out (a bridge
+  // membership created for a non-member returns to "lapsed" unless it
+  // converts to paid billing under the purchase terms — §5.4).
+  resume_state: MembershipState | null;
+  created_at: string; // ISO
 }
 
 // ——— Credit ledger (G71 machinery; referral credit is the adopted new type) ———

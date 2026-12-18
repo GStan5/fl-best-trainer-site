@@ -40,6 +40,7 @@ export function createDirectBuyer(now: number): Person {
     lock: null,
     starter: null,
     trial: null,
+    membership: null,
     purchases: [],
     credits: [],
     referral: {
