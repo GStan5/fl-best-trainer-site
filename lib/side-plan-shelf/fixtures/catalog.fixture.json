@@ -1,0 +1,1394 @@
+{
+  "catalog": [
+    {
+      "applicability": "launch-required",
+      "boundary_wording": "Stop and get checked if you have sharp pain, swelling, locking, giving way, dizziness, chest pain, or unusual shortness of breath.",
+      "content_ref": "side-plan-grip-FINALIZED-DRAFT.md",
+      "evidence_date": "2026-12-18",
+      "finish_rule": {
+        "claim_mechanics": "RECOMMENDATION/PROPOSED: one tap in account after no-improvement retest; log cross-check flag non-blocking",
+        "claim_window_days": 30,
+        "counted_week": "block with at least the baseline-locked frequency (1 or 2) of fully logged sessions on different days; extra sessions do not bank; week table numbers are counted weeks",
+        "counted_weeks": 8,
+        "finish_date": "last day of the block in which the 8th counted week completes",
+        "frequency_locks_at_baseline": true,
+        "lost_test_object": "same recorded weight + same grip type substitute, logged; unknown original weight = tracking-only retest, guarantee comparison cannot run (legal review owed)",
+        "max_calendar_weeks": 10,
+        "missed_weeks_allowed": 2,
+        "pause": "once, self-declared with start/end dates, up to 28 days; deadline = Day 1 + 70 days + pause days (max 14 weeks); sessions during pause do not count",
+        "pause_max_weeks": 4,
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; stacks with Written Fix; separate from guarantee credit",
+        "retest_deadline_days": 14,
+        "retest_postponement": "boundary symptoms/illness postpone inside window; one self-declared 7-day extension if symptoms would pass deadline",
+        "status": "RECOMMENDATION defaults in config; Gavin's tap changes values, not code",
+        "week_definition": "consecutive 7-day blocks from valid baseline date",
+        "window_expiry": "finish, Written Fix award, and guarantee eligibility for that on-ramp end; plan owned forever; no guarantee restart (recommendation)",
+        "written_fix_award": "1 free Written Fix once on finish (DECIDED 2026-11-28), regardless of improvement or retest"
+      },
+      "guarantee": {
+        "credit": "credit only, never cash; auto-applies next billing cycle, rolls forward, never expires",
+        "credit_stacking": "RECOMMENDATION: completion + guarantee credits return price paid once, not twice; Written Fix still stacks; Gavin/legal confirm",
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; stacks with Written Fix; separate from guarantee credit",
+        "price_paid": "RECOMMENDATION: amount actually paid for the plan ($249 list / $149 premium / $0 free grant = no credit due, Written Fix still earns); Gavin/legal confirm",
+        "rule": "Finish first 8 weeks and retest; if nothing improves, price paid back as credit toward membership; any one variable improving is progress"
+      },
+      "id": "side-plan-grip",
+      "maturity": "designed",
+      "name": "Stronger Grip for Everyday Things",
+      "open_items": [
+        {
+          "blocks_sale": false,
+          "item": "Approve/replace the four-move list; his cues for each move in his words; demo photos/video standing and seated; confirmation of the entry-level bands; the load steps members use with the equipment he recommends; exact purpose/shelf copy (plan name DECIDED 2026-12-18: 'Stronger Grip for Everyday Things')",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": false,
+          "item": "No-improvement screen encouragement copy and honest real-life examples, if any are used; which gear items, if any, he recommends or sells for this plan, and at what price",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Guarantee test basis: the no-purchase hold test (both holds) carries the guarantee (recommended) vs a dynamometer primary; self-check retest cadence after week 8 (every ~12 weeks in this draft vs every 4 weeks in a related proposal); the free-grant guarantee-credit case and the no-double-recovery rule (Gavin/legal confirm before either is printed); whether a minimum meaningful change above 1 second should ever qualify the any-variable improvement rule (OPEN \u2014 it would change a decided rule)",
+          "type": "gavin_decision"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Boundary-line placement, not-medical-advice wording, all printed Section 5 terms (finish/missed-week/pause/expiry/lost-object/claim), and how membership credit works for a non-member buyer, stated before purchase",
+          "type": "legal_review"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Account counted-weeks/window display, log fields, the Hold Alternation Sequence in the template model, retest and claim flows, credit application, toggle-in swap wiring; plan-page visual gate at phone/tablet/desktop/wide",
+          "type": "build"
+        }
+      ],
+      "problem": "Grip strength for holding and carrying everyday things",
+      "shape": {
+        "days_per_week": [
+          1,
+          2
+        ],
+        "levels": "any; entry by member baseline",
+        "on_ramp_weeks": 8,
+        "routine": "lifelong, complements Flagship",
+        "schedules": [
+          "same-day-after-flagship",
+          "off-day"
+        ],
+        "session_minutes": [
+          5,
+          15
+        ],
+        "toggle_session_counting": "counts \u2014 the Hold Alternation Sequence counts sessions wherever they happen, standalone or toggled into a Flagship day, so the alternation never breaks (finalized draft Section 3.2)"
+      },
+      "test": {
+        "attempts_per_hand": 1,
+        "attempts_two_hand": 1,
+        "baseline": "Day 1, before first session; clock starts on valid baseline",
+        "boundary_symptom_day": "postpone, never recorded as zero",
+        "cap_seconds": 60,
+        "ceiling_guard": "all three numbers at 60s cap at baseline = load too light to measure improvement; re-baseline with a heavier pair next day before training; clock starts at valid baseline; one or two numbers at cap is fine",
+        "conditions_locked": "same position (standing at counter with free hand on it, or seated \u2014 picked at baseline), same locked load pair (one object per single-hand hold; both objects for the two-hand hold), hands dry, recorded at baseline and repeated at retest; fixed order right, left, two-hand; rest 2 minutes between attempts",
+        "guarantee_test_status": "RECOMMENDATION: no-purchase hold test (single-hand each hand plus two-hand hold, \u00a713.22) carries the guarantee; dynamometer optional tracking only; Gavin decides",
+        "improvement": "retest seconds greater than baseline seconds on any one of the three variables (comparison rule DECIDED 2026-11-30)",
+        "load_band_seconds": [
+          15,
+          45
+        ],
+        "max_trial_adjustments": 2,
+        "name": "Supported holds at a locked load, timed \u2014 single-hand each hand and two-hand (both holds tested, \u00a713.22)",
+        "rest_after_trial_minutes": 3,
+        "rest_between_hands_minutes": 2,
+        "retest": "After finish rule met, 48+ hours after last counted session, within retest_deadline_days",
+        "rounding": "whole seconds, rounded down",
+        "variable_directions": {
+          "right_hold_seconds": "higher",
+          "left_hold_seconds": "higher",
+          "two_hand_hold_seconds": "higher"
+        },
+        "variables": [
+          "right_hold_seconds",
+          "left_hold_seconds",
+          "two_hand_hold_seconds"
+        ],
+        "void_attempt": "setup slip drop in first 3 seconds only; one redo after 2 minutes, reason logged"
+      },
+      "working_name": "Grip side plan"
+    },
+    {
+      "applicability": "launch-required",
+      "boundary_wording": "Stop and get checked if you have sharp pain, swelling, locking, giving way, dizziness, chest pain, or unusual shortness of breath.",
+      "content_ref": "side-plan-balance-FINALIZED-DRAFT.md",
+      "evidence_date": "2026-12-18",
+      "finish_rule": {
+        "claim_mechanics": "RECOMMENDATION/PROPOSED: one tap in account after no-improvement retest; log cross-check flag non-blocking",
+        "claim_window_days": 30,
+        "counted_week": "block with at least the baseline-locked frequency (1 or 2) of fully logged sessions on different days; extra sessions do not bank; week table numbers are counted weeks; safety-stopped started session fully logged with stop reason counts",
+        "counted_weeks": 8,
+        "finish_date": "last day of the block in which the 8th counted week completes",
+        "frequency_locks_at_baseline": true,
+        "max_calendar_weeks": 10,
+        "missed_weeks_allowed": 2,
+        "pause": "once, self-declared with start/end dates, up to 28 days; deadline = Day 1 + 70 days + pause days (max 14 weeks); sessions during pause do not count",
+        "pause_max_weeks": 4,
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; RECOMMENDATION eligibility/price read from purchase record; Gavin/legal confirm",
+        "retest_deadline_days": 14,
+        "retest_postponement": "boundary symptoms/illness postpone inside window; one self-declared 7-day extension if symptoms would pass deadline",
+        "status": "RECOMMENDATION defaults in config; Gavin's tap changes values, not code",
+        "week_definition": "consecutive 7-day blocks from valid baseline date",
+        "window_expiry": "finish, premium completion credit, Written Fix award, and guarantee eligibility for that on-ramp end; plan owned forever; no guarantee restart (recommendation)",
+        "written_fix_award": "1 free Written Fix once on finish (DECIDED 2026-11-28), regardless of improvement or retest"
+      },
+      "guarantee": {
+        "credit": "credit only, never cash; auto-applies next billing cycle, rolls forward, never expires",
+        "credit_stacking": "RECOMMENDATION: completion + guarantee credits return price paid once, not twice; Written Fix still stacks; Gavin/legal confirm",
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; stacks with Written Fix; separate from guarantee credit",
+        "price_paid": "RECOMMENDATION: amount actually paid for the plan ($249 list / $149 premium / $0 free grant or subscribe-today free plan = no credit due, Written Fix still earns; $49 first premium month not credited DECIDED 2026-11-29); Gavin/legal confirm",
+        "rule": "Finish first 8 weeks and retest; if nothing improves, price paid back as credit toward membership; any one variable improving is progress"
+      },
+      "id": "side-plan-balance",
+      "maturity": "designed",
+      "name": "Steadier on Your Feet",
+      "open_items": [
+        {
+          "blocks_sale": false,
+          "item": "Approve/replace the four-move list; his cues for each move in his words; demo photos/video (both lead feet and both legs where applicable); confirmation of the entry-level bands and the support-reduction steps; exact purpose/shelf copy (plan name DECIDED 2026-12-18: 'Steadier on Your Feet')",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": false,
+          "item": "No-improvement screen encouragement copy and honest real-life examples, if any are used; which gear items, if any, he recommends or sells for this plan, and at what price",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Guarantee test protocol: one attempt per leg capped at 60s (recommended) vs the tracking draft's best-of-three capped at 30s, and whether the guarantee test and the tracking test share one protocol (the guarantee_test_status flag stays open \u2014 recorded, not settled, by the 2026-12-18 sync); self-check/tracking cadence after week 8 (every ~12 weeks vs every 2 weeks proposals); whether head-turn or reach progressions belong in the plan at all (excluded in this draft); per-exercise flagship-addable toggle flags (Move 3 recommended, Move 4 second); the free-grant guarantee-credit case, the no-double-recovery rule, and premium status read at purchase vs finish (Gavin/legal confirm before printed); whether a minimum meaningful change above 1 second should ever qualify the any-variable rule. (Removed as DECIDED 2026-12-18: the plan name, and the framing \u2014 the problem is named honestly, uneven ground included, and the promise is limited to what indoor training delivers.)",
+          "type": "gavin_decision"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Boundary-line placement, not-medical-advice wording, near-fall/fall and not-testing-alone wording, norm-band/fall-risk reveal exclusion, all printed Section 5 terms, non-member credit explanation",
+          "type": "legal_review"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Account counted-weeks/window display, log fields (support level per move, grab/near-fall/fall, safety stop), retest and claim flows, credit application, toggle-in swap wiring; plan-page visual gate at phone/tablet/desktop/wide",
+          "type": "build"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Confirm toggle_session_counting for this row: the finalized draft does not state whether toggled-in work counts toward the plan's own sessions; shelf spec Section 5.4.6 \u2014 where a finalized draft is silent, data entry flags the row for confirmation rather than the engine guessing",
+          "type": "build"
+        }
+      ],
+      "problem": "Balance for walking on uneven ground such as grass and gravel",
+      "shape": {
+        "days_per_week": [
+          1,
+          2
+        ],
+        "levels": "any; entry by member baseline and support needed",
+        "on_ramp_weeks": 8,
+        "routine": "lifelong, complements Flagship",
+        "schedules": [
+          "same-day-after-flagship",
+          "off-day"
+        ],
+        "session_minutes": [
+          5,
+          15
+        ]
+      },
+      "test": {
+        "attempts_per_leg": 1,
+        "baseline": "Day 1, before first session; clock starts on valid baseline",
+        "boundary_symptom_day": "postpone, never recorded as zero",
+        "cap_seconds": 60,
+        "ceiling_cap_seconds": 90,
+        "ceiling_guard": "both legs at 60s cap at baseline = re-baseline next day before training with 90s cap locked for retest; no eyes-closed/unstable variant substituted",
+        "conditions_locked": "flat firm indoor surface, counter/chair within reach untouched, eyes open, surface and counter side, footwear and arm position recorded at baseline and repeated at retest",
+        "guarantee_test_status": "RECOMMENDATION: one attempt per leg capped 60s carries the guarantee; tracking draft best-of-three capped 30s is PROPOSED for bundled tracking; Gavin decides if protocols merge",
+        "improvement": "retest seconds greater than baseline seconds on any one variable (comparison rule DECIDED 2026-11-30)",
+        "name": "Single-leg stance, timed, each leg, eyes open, support within reach untouched",
+        "rest_between_legs_minutes": 2,
+        "retest": "After finish rule met, 48+ hours after last counted session, within retest_deadline_days",
+        "rounding": "whole seconds, rounded down; under 1 second records 0",
+        "variable_directions": {
+          "left_leg_seconds": "higher",
+          "right_leg_seconds": "higher"
+        },
+        "variables": [
+          "right_leg_seconds",
+          "left_leg_seconds"
+        ],
+        "void_attempt": "external interruption only; one redo after 2 minutes, reason logged; wobble/grab/foot-down is the result"
+      },
+      "working_name": "Balance side plan"
+    },
+    {
+      "applicability": "launch-required",
+      "boundary_wording": "Stop and get checked if you have sharp pain, swelling, locking, giving way, dizziness, chest pain, or unusual shortness of breath.",
+      "content_ref": "side-plan-walking-FINALIZED-DRAFT.md",
+      "evidence_date": "2026-12-18",
+      "finish_rule": {
+        "claim_mechanics": "RECOMMENDATION/PROPOSED: one tap in account after no-improvement retest; log cross-check flag non-blocking",
+        "claim_window_days": 30,
+        "counted_week": "block with at least the baseline-locked frequency (1 or 2) of fully logged sessions on different days; extra sessions do not bank; week table numbers are counted weeks; safety-stopped started session fully logged with stop reason counts; voluntary early end without safety reason and main block not attempted does not count; indoor session counts as outdoor",
+        "counted_weeks": 8,
+        "finish_date": "last day of the block in which the 8th counted week completes",
+        "frequency_locks_at_baseline": true,
+        "max_calendar_weeks": 10,
+        "missed_weeks_allowed": 2,
+        "pause": "once, self-declared with start/end dates, up to 28 days; deadline = Day 1 + 70 days + pause days (max 14 weeks); sessions during pause do not count",
+        "pause_max_weeks": 4,
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; RECOMMENDATION eligibility/price read from purchase record; Gavin/legal confirm",
+        "retest_deadline_days": 14,
+        "retest_postponement": "boundary symptoms/illness postpone inside window; one self-declared 7-day extension if symptoms would pass deadline",
+        "status": "RECOMMENDATION defaults in config; Gavin's tap changes values, not code",
+        "week_definition": "consecutive 7-day blocks from valid baseline date",
+        "window_expiry": "finish, premium completion credit, Written Fix award, and guarantee eligibility for that on-ramp end; plan owned forever; no guarantee restart (recommendation)",
+        "written_fix_award": "1 free Written Fix once on finish (DECIDED 2026-11-28), regardless of improvement or retest"
+      },
+      "guarantee": {
+        "credit": "credit only, never cash; auto-applies next billing cycle, rolls forward, never expires",
+        "credit_stacking": "RECOMMENDATION: completion + guarantee credits return price paid once, not twice; Written Fix still stacks; Gavin/legal confirm",
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; stacks with Written Fix; separate from guarantee credit",
+        "price_paid": "RECOMMENDATION: amount actually paid for the plan ($249 list / $149 premium / $0 free grant or subscribe-today free plan = no credit due, Written Fix still earns; $49 first premium month not credited DECIDED 2026-11-29); Gavin/legal confirm",
+        "rule": "Finish first 8 weeks and retest; if nothing improves, price paid back as credit toward membership; any one variable improving is progress"
+      },
+      "id": "side-plan-walking",
+      "maturity": "designed",
+      "name": null,
+      "open_items": [
+        {
+          "blocks_sale": false,
+          "item": "Approve/replace the four-part list (including whether any technique work \u2014 posture, arm swing, stride \u2014 belongs in the plan at all); his cues for each part in his words; demo photos/video, outdoor and indoor versions where both exist; the pace steps members use; confirmation of the entry-level bands (keyed to the route test); the final plan name and exact purpose/shelf copy",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": false,
+          "item": "No-improvement screen encouragement copy and honest real-life examples, if any are used; which gear items, if any, he recommends or sells for this plan, and at what price",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Ideas (10) vs (12): one walking plan or two, and running in or out (this draft builds walking only; the catalog must not sell both); whether a seated or supported variant belongs in this plan for members under the 5-minute entry limit; ratify or reverse the home-route guarantee test (this finalization replaced the 2026-12-04 draft's step-in-place test), with the riding tracking-program questions (self-check cadence ~12 weeks here vs 4 weeks in the tracking proposal; whether tracking tests and the guarantee test are the same protocol); the free-grant guarantee-credit case and the no-double-recovery rule (Gavin/legal confirm before printed); whether a minimum meaningful change (a second, one rest) should ever qualify the any-variable rule",
+          "type": "gavin_decision"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Boundary-line placement, not-medical-advice wording, route/near-fall/fall and not-testing-alone wording, calf-pain-pattern wording, heat wording, pre-test screening-line question, all printed Section 5 terms, non-member credit explanation",
+          "type": "legal_review"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Account counted-weeks/window display, log fields (indoor/outdoor, main block, rests, route record, stumble/near-fall/fall, safety stop), retest and claim flows, credit application, toggle-in swap wiring, the Brisk-Steady Alternation Sequence in the template model; plan-page visual gate at phone/tablet/desktop/wide",
+          "type": "build"
+        }
+      ],
+      "problem": "Walking farther without getting tired",
+      "shape": {
+        "days_per_week": [
+          1,
+          2
+        ],
+        "levels": "any; entry by member baseline; assumes 5 minutes walking/stepping with usual aid",
+        "on_ramp_weeks": 8,
+        "routine": "lifelong, complements Flagship",
+        "schedules": [
+          "same-day-after-flagship",
+          "off-day"
+        ],
+        "session_minutes": [
+          5,
+          15
+        ],
+        "toggle_session_counting": "counts \u2014 the Brisk-Steady Alternation Sequence counts sessions wherever they happen, standalone, toggled into a Flagship day, indoor or outdoor, so the alternation never breaks (finalized draft Section 3.2)"
+      },
+      "test": {
+        "attempts": 1,
+        "baseline": "Day 1, before first session; route picked and recorded at baseline; clock starts on valid baseline",
+        "boundary_symptom_day": "symptoms stop the test: recorded honestly as stopped-for-symptoms and postponed, never recorded as a time, a zero, or a failed attempt",
+        "ceiling_floor": "no ceiling guard needed by design: time can always drop and rests can always drop, so a strong baseline can always be beaten; no harder variant substituted",
+        "conditions_locked": "same route, footwear, walking aid, and time-of-day conditions recorded at baseline and repeated at retest; weather and temperature noted in the log, not chased; a materially different day (storm, dangerous heat, route obstructed or detoured) is a changed condition",
+        "counting_rule": "timer starts at the first step and stops when the route is complete, running through rests; a rest is a stop because she needed to stop (standing or seated); a pause to talk is not a rest",
+        "guarantee_test_status": "RECOMMENDATION: the home-route walk carries the guarantee; the retired 2-minute step-in-place test is optional tracking only; Gavin ratifies the test change (finalized draft Section 8, item 11)",
+        "improvement": "retest route_time lower OR rests_count lower than baseline \u2014 either number better is progress (comparison rule DECIDED 2026-11-30); equal is not improvement; if rests are already 0 at baseline, rests cannot improve and time is the live variable",
+        "name": "Home-route walk \u2014 the member's locked route walked under the identical pace instruction, timed, rests counted",
+        "pace_instruction": "identical both times (draft copy for Gavin's approval): 'Walk your route at your normal, comfortable pace \u2014 the pace you would use if you were walking to get the mail. Do not race, and do not dawdle on purpose. Rest whenever you need to; resting is part of the result, not a failure.' Speed pressure never applies; no target time is ever shown to her as a goal to beat",
+        "retest": "After finish rule met, 48+ hours after last counted session, within retest_deadline_days",
+        "route_lock": "member's home route \u2014 outdoor loop or out-and-back with a fixed turn landmark, or indoor route of counted hallway laps \u2014 taking roughly 5-15 minutes at her normal pace, picked and recorded at baseline (description in her own words: start, turn point or lap count, end; surface, footwear, walking aid, time of day) and repeated exactly at retest; approximate distance may be recorded as context, never required and never app-measured",
+        "tracking_only": "effort 1-10 recorded at the finish both times as a control only (a retest walked at effort 9 against a baseline at effort 4 was not walked under the same instruction, and the log shows it); effort is never a variable and never enters the verdict",
+        "variable_directions": {
+          "route_time": "lower",
+          "rests_count": "lower"
+        },
+        "variables": [
+          "route_time",
+          "rests_count"
+        ],
+        "void_attempt": "external interruption that changes the walk itself only (route blocked mid-test, being stopped by an emergency, timer failure); one redo on a later day inside the applicable window (one 7-day extension if the void falls too late in the retest window); no same-day redo; a slow time or many rests is the result, never a void"
+      },
+      "working_name": "Walking side plan"
+    },
+    {
+      "applicability": "own-plan-decided-2026-12-18",
+      "boundary_wording": "Stop and get checked if you have sharp pain, swelling, locking, giving way, dizziness, chest pain, or unusual shortness of breath.",
+      "content_ref": "side-plan-flexibility-FINALIZED-DRAFT.md",
+      "evidence_date": "2026-12-18",
+      "finish_rule": {
+        "claim_mechanics": "RECOMMENDATION/PROPOSED: one tap in account after no-improvement retest; log cross-check flag non-blocking",
+        "claim_window_days": 30,
+        "counted_week": "block with at least the baseline-locked frequency (1 or 2) of fully logged sessions on different days; extra sessions do not bank; week table numbers are counted weeks; safety-stopped started session fully logged with stop reason counts; voluntary early end without safety reason and main moves not attempted does not count",
+        "counted_weeks": 8,
+        "finish_date": "last day of the block in which the 8th counted week completes",
+        "frequency_locks_at_baseline": true,
+        "max_calendar_weeks": 10,
+        "missed_weeks_allowed": 2,
+        "pause": "once, self-declared with start/end dates, up to 28 days; deadline = Day 1 + 70 days + pause days (max 14 weeks); sessions during pause do not count",
+        "pause_max_weeks": 4,
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; RECOMMENDATION eligibility/price read from purchase record; Gavin/legal confirm",
+        "retest_deadline_days": 14,
+        "retest_postponement": "boundary symptoms/illness postpone inside window; one self-declared 7-day extension if symptoms would pass deadline; becoming test-exempt under safety line = no retest, guarantee comparison cannot run (pre-purchase terms, legal review owed)",
+        "status": "RECOMMENDATION defaults in config; Gavin's tap changes values, not code",
+        "test_exempt_start": "RECOMMENDATION: member excluded from test by safety line starts clock on first fully logged session, can finish and earn Written Fix/premium completion credit, guarantee comparison cannot run; stated before purchase; system records no condition detail; Gavin/legal confirm",
+        "week_definition": "consecutive 7-day blocks from valid baseline date (or first logged session for test-exempt start)",
+        "window_expiry": "finish, premium completion credit, Written Fix award, and guarantee eligibility for that on-ramp end; plan owned forever; no guarantee restart (recommendation)",
+        "written_fix_award": "1 free Written Fix once on finish (DECIDED 2026-11-28), regardless of improvement or retest"
+      },
+      "guarantee": {
+        "credit": "credit only, never cash; auto-applies next billing cycle, rolls forward, never expires",
+        "credit_stacking": "RECOMMENDATION: completion + guarantee credits return price paid once, not twice; Written Fix still stacks; Gavin/legal confirm",
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; stacks with Written Fix; separate from guarantee credit",
+        "price_paid": "RECOMMENDATION: amount actually paid for the plan ($249 list / $149 premium / $0 free grant or subscribe-today free plan = no credit due, Written Fix still earns; $49 first premium month not credited DECIDED 2026-11-29); Gavin/legal confirm",
+        "rule": "Finish first 8 weeks and retest; if nothing improves, price paid back as credit toward membership; any one variable improving is progress"
+      },
+      "id": "side-plan-flexibility",
+      "maturity": "designed",
+      "name": null,
+      "open_items": [
+        {
+          "blocks_sale": false,
+          "item": "Approve/replace the four-move list (including whether hip or ankle work belongs in the plan at all); his cues for each move in his words; demo photos/video (both legs/sides, standing and seated where applicable, plus the solo tape-measure test setup); confirmation of the entry-level bands and the range steps; the final plan name and exact purpose/shelf copy",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": false,
+          "item": "No-improvement screen encouragement copy and honest real-life examples, if any are used; which gear items, if any, he recommends or sells for this plan, and at what price",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": false,
+          "item": "The form decision: flexibility in this decided $249 shape, in the daily-stretch form, or both as clearly different products \u2014 and if the daily form ships, its price, length, and whether the premium/guarantee rules carry over; confirm the shelf split with Overhead Reach holds (task training vs gentle mobility practice) so the two plans never sell the same promise twice; guarantee test basis: chair sit-and-reach alone (recommended) vs reach + back scratch with a required reader, and whether the guarantee test and the tracking test share one protocol; whether a variant for members under the chair/support limit belongs in this plan; self-check/tracking cadence after week 8 (~12 weeks vs 4 weeks); per-exercise toggle flags (Move 2 recommended, Move 3 second); the free-grant guarantee-credit case, the no-double-recovery rule, and premium status read at purchase vs finish (Gavin/legal confirm before printed); whether a minimum meaningful change above 0.5 inch should ever qualify the any-variable rule",
+          "type": "gavin_decision"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Boundary-line placement, not-medical-advice wording, test safety line and test-exempt terms stated before purchase, norm-band reveal exclusion, all printed Section 5 terms, non-member credit explanation",
+          "type": "legal_review"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Account counted-weeks/window display, log fields (seated/standing per move, intensity, move-ended-early, safety stop, test-exempt start with no condition detail, chair height/footwear/reading method), retest and claim flows, credit application, toggle-in swap wiring; plan-page visual gate at phone/tablet/desktop/wide",
+          "type": "build"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Confirm toggle_session_counting for this row: the finalized draft does not state whether toggled-in work counts toward the plan's own sessions; shelf spec Section 5.4.6 \u2014 where a finalized draft is silent, data entry flags the row for confirmation rather than the engine guessing",
+          "type": "build"
+        }
+      ],
+      "problem": "Flexibility for reaching and bending in everyday tasks",
+      "shape": {
+        "days_per_week": [
+          1,
+          2
+        ],
+        "levels": "any; entry by member baseline; assumes sitting on front edge of sturdy chair and standing next to support; test safety line limits test/Move 1",
+        "on_ramp_weeks": 8,
+        "routine": "lifelong, complements Flagship",
+        "schedules": [
+          "same-day-after-flagship",
+          "off-day"
+        ],
+        "session_minutes": [
+          5,
+          15
+        ]
+      },
+      "test": {
+        "attempts_per_side": 2,
+        "baseline": "Day 1, before first session; clock starts on valid baseline (test-exempt start exception in finish_rule)",
+        "boundary_symptom_day": "postpone, never recorded as zero",
+        "conditions_locked": "sturdy chair against wall, chair seat height/footwear/reading method (reader or solo floor tape) recorded at baseline and repeated at retest; standardized warm-up both times; test safety line printed before instructions",
+        "guarantee_test_status": "RECOMMENDATION: chair sit-and-reach alone carries the guarantee; back scratch optional tracking only, never mixed, because a member cannot read their own back scratch; Gavin decides",
+        "hold_seconds": 2,
+        "improvement": "retest inches greater than baseline inches on any one variable (signed inches; comparison rule DECIDED 2026-11-30)",
+        "measurement_resolution_inches": 0.5,
+        "name": "Chair sit-and-reach, signed inches to nearest 0.5, each leg, best of two attempts, 2-second hold",
+        "retest": "After finish rule met, 48+ hours after last counted session, within retest_deadline_days",
+        "signed_variables": true,
+        "variable_directions": {
+          "left_reach_inches": "higher",
+          "right_reach_inches": "higher"
+        },
+        "variables": [
+          "right_reach_inches",
+          "left_reach_inches"
+        ],
+        "void_attempt": "external interruption or setup failure only; one redo of that attempt after reset, reason logged; short reach/wobble/discomfort stop is the result"
+      },
+      "working_name": "Flexibility side plan"
+    },
+    {
+      "applicability": "launch-required",
+      "boundary_wording": "Stop and get checked if you have sharp pain, swelling, locking, giving way, dizziness, chest pain, or unusual shortness of breath.",
+      "content_ref": "side-plan-calves-FINALIZED-DRAFT.md",
+      "evidence_date": "2026-12-18",
+      "finish_rule": {
+        "claim_mechanics": "RECOMMENDATION/PROPOSED: one tap in account after no-improvement retest; log cross-check flag non-blocking",
+        "claim_window_days": 30,
+        "counted_week": "block with at least the baseline-locked frequency (1 or 2) of fully logged sessions on different days; extra sessions do not bank; week table numbers are counted weeks; safety-stopped started session fully logged with stop reason counts; voluntary early end without safety reason and main moves not attempted does not count",
+        "counted_weeks": 8,
+        "finish_date": "last day of the block in which the 8th counted week completes",
+        "frequency_locks_at_baseline": true,
+        "max_calendar_weeks": 10,
+        "missed_weeks_allowed": 2,
+        "pause": "once, self-declared with start/end dates, up to 28 days; deadline = Day 1 + 70 days + pause days (max 14 weeks); sessions during pause do not count",
+        "pause_max_weeks": 4,
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; RECOMMENDATION eligibility/price read from purchase record; Gavin/legal confirm",
+        "retest_deadline_days": 14,
+        "retest_postponement": "boundary symptoms/illness postpone inside window; one self-declared 7-day extension if symptoms would pass deadline; becoming test-exempt under safety line = no retest, guarantee comparison cannot run (pre-purchase terms, legal review owed)",
+        "status": "RECOMMENDATION defaults in config; Gavin's tap changes values, not code",
+        "test_exempt_start": "RECOMMENDATION: member excluded from single-leg test by safety line starts clock on first fully logged session, trains seated/two-leg versions, can finish and earn Written Fix/premium completion credit, guarantee comparison cannot run; stated before purchase; system records no condition detail; Gavin/legal confirm",
+        "week_definition": "consecutive 7-day blocks from valid baseline date (or first logged session for test-exempt start)",
+        "window_expiry": "finish, premium completion credit, Written Fix award, and guarantee eligibility for that on-ramp end; plan owned forever; no guarantee restart (recommendation)",
+        "written_fix_award": "1 free Written Fix once on finish (DECIDED 2026-11-28), regardless of improvement or retest"
+      },
+      "guarantee": {
+        "credit": "credit only, never cash; auto-applies next billing cycle, rolls forward, never expires",
+        "credit_stacking": "RECOMMENDATION: completion + guarantee credits return price paid once, not twice; Written Fix still stacks; Gavin/legal confirm",
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; stacks with Written Fix; separate from guarantee credit",
+        "price_paid": "RECOMMENDATION: amount actually paid for the plan ($249 list / $149 premium / $0 free grant or subscribe-today free plan = no credit due, Written Fix still earns; $49 first premium month not credited DECIDED 2026-11-29); Gavin/legal confirm",
+        "rule": "Finish first 8 weeks and retest; if nothing improves, price paid back as credit toward membership; any one variable improving is progress"
+      },
+      "id": "side-plan-calves",
+      "maturity": "designed",
+      "name": null,
+      "open_items": [
+        {
+          "blocks_sale": false,
+          "item": "Approve/replace the four-move list (including whether added load, step-edge work, or unassisted single-leg work ever belongs \u2014 all three excluded in this draft on safety grounds); his cues for each move in his words; demo photos/video (both legs for Move 3); confirmation of the entry-level bands, repetition steps, and tempos; the final plan name and exact purpose/shelf copy",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": false,
+          "item": "No-improvement screen encouragement copy and honest real-life examples, if any are used; which gear items, if any, he recommends or sells for this plan, and at what price",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Confirm the shelf split holds \u2014 calf training itself as its own $249 problem \u2014 against Walking, Balance, Flexibility, Sit-Stand, and Stairs, before sale; guarantee test as recommended (supported single-leg heel-raise repetitions) vs another measure, including confirming that no range/wall-distance number joins the guarantee; whether a variant for members under the chair/support limit belongs in this plan; the top-dose session-length margin (~14.1 minutes at the top dose \u2014 confirm it is worth the thin margin, or trim); per-exercise toggle flags (Move 2 recommended, Move 3 second); the free-grant guarantee-credit case, the no-double-recovery rule, and premium status read at purchase vs finish (Gavin/legal confirm before printed); whether a minimum meaningful change above 1 repetition should ever qualify the any-variable rule",
+          "type": "gavin_decision"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Boundary-line placement, not-medical-advice wording, test safety line and test-exempt terms stated before purchase, red-flag wording without named conditions, norm-band reveal exclusion, all printed Section 5 terms, non-member credit explanation",
+          "type": "legal_review"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Account counted-weeks/window display, log fields (version per move, effort, move-ended-early, safety stop, test-exempt start with no condition detail, support/footwear/counting method, cap reached per leg), retest and claim flows, credit application, toggle-in swap wiring; plan-page visual gate at phone/tablet/desktop/wide",
+          "type": "build"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Confirm toggle_session_counting for this row: the finalized draft does not state whether toggled-in work counts toward the plan's own sessions; shelf spec Section 5.4.6 \u2014 where a finalized draft is silent, data entry flags the row for confirmation rather than the engine guessing",
+          "type": "build"
+        }
+      ],
+      "problem": "Calf strength for walking and pushing off",
+      "shape": {
+        "days_per_week": [
+          1,
+          2
+        ],
+        "levels": "any; entry by member baseline; assumes sitting in sturdy chair feet flat and standing holding counter/sturdy chair; test safety line limits single-leg test",
+        "on_ramp_weeks": 8,
+        "routine": "lifelong, complements Flagship",
+        "schedules": [
+          "same-day-after-flagship",
+          "off-day"
+        ],
+        "session_minutes": [
+          5,
+          15
+        ]
+      },
+      "test": {
+        "attempts_per_side": 1,
+        "baseline": "Day 1, before first session; clock starts on valid baseline (test-exempt start exception in finish_rule)",
+        "boundary_symptom_day": "postpone, never recorded as zero",
+        "cap_seconds": 60,
+        "ceiling_cap_seconds": 90,
+        "ceiling_guard": "both legs at 60s cap at baseline = re-baseline next day before training with 90s cap locked for retest; no added load/step edge/hands-off variant substituted",
+        "conditions_locked": "flat firm floor, counter/sturdy chair support hands on for balance not pulling, support/footwear/counting method recorded at baseline and repeated at retest; standardized warm-up both times; test safety line printed before instructions",
+        "floor_handling": "0 controlled repetitions is a valid result; cannot attempt position safely = test-exempt start, different from scoring 0",
+        "guarantee_test_status": "RECOMMENDATION: supported single-leg heel-raise repetitions each leg carries the guarantee; Gavin decides",
+        "improvement": "retest repetitions greater than baseline repetitions on any one variable (comparison rule DECIDED 2026-11-30)",
+        "name": "Supported single-leg heel-raise repetitions, each leg, slow tempo, 60-second cap per leg, one attempt per leg",
+        "rest_between_legs_minutes": 2,
+        "retest": "After finish rule met, 48+ hours after last counted session, within retest_deadline_days",
+        "tempo": "about 2 seconds up, 2 seconds down; count only full controlled repetitions, assisting toe light, hands balance not pull",
+        "variable_directions": {
+          "left_calf_raise_reps": "higher",
+          "right_calf_raise_reps": "higher"
+        },
+        "variables": [
+          "right_calf_raise_reps",
+          "left_calf_raise_reps"
+        ],
+        "void_attempt": "external interruption or setup failure only; one redo of that leg after at least 2 minutes seated rest, reason logged; low count/form loss/discomfort stop is the result"
+      },
+      "working_name": "Calves side plan"
+    },
+    {
+      "applicability": "own-plan-decided-2026-12-18",
+      "boundary_wording": "Stop and get checked if you have sharp pain, swelling, locking, giving way, dizziness, chest pain, or unusual shortness of breath.",
+      "content_ref": "side-plan-floor-get-up-FINALIZED-DRAFT.md",
+      "evidence_date": "2026-12-18",
+      "finish_rule": {
+        "claim_mechanics": "RECOMMENDATION/PROPOSED: one tap in account after no-improvement retest; log cross-check flag non-blocking",
+        "claim_window_days": 30,
+        "counted_week": "block with at least the baseline-locked frequency (1 or 2) of fully logged sessions on different days; extra sessions do not bank; week table numbers are counted weeks; safety-stopped started session fully logged with stop reason counts; voluntary early end without safety reason and main moves not attempted does not count",
+        "counted_weeks": 8,
+        "finish_date": "last day of the block in which the 8th counted week completes",
+        "frequency_locks_at_baseline": true,
+        "max_calendar_weeks": 10,
+        "missed_weeks_allowed": 2,
+        "pause": "once, self-declared with start/end dates, up to 28 days; deadline = Day 1 + 70 days + pause days (max 14 weeks); sessions during pause do not count",
+        "pause_max_weeks": 4,
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; RECOMMENDATION eligibility/price read from purchase record; Gavin/legal confirm",
+        "retest_deadline_days": 14,
+        "retest_postponement": "boundary symptoms/illness postpone inside window; one self-declared 7-day extension if symptoms would pass deadline; falling under eligibility limit or becoming test-exempt = no retest, guarantee comparison cannot run (pre-purchase terms, legal review owed); void redo on later day in window",
+        "status": "RECOMMENDATION defaults in config; Gavin's tap changes values, not code",
+        "test_exempt_start": "RECOMMENDATION two cases: under eligibility limit = not-right-plan, no start/test/training/finish/awards/guarantee, purchase consequence Gavin/legal owed, stated before purchase; eligible but test-exempt on safety grounds = clock on first fully logged session, can finish and earn Written Fix/premium completion credit, guarantee comparison cannot run; system records no condition detail; Gavin/legal confirm",
+        "week_definition": "consecutive 7-day blocks from valid baseline date (or first logged session for test-exempt start)",
+        "window_expiry": "finish, premium completion credit, Written Fix award, and guarantee eligibility for that on-ramp end; plan owned forever; no guarantee restart (recommendation)",
+        "written_fix_award": "1 free Written Fix once on finish (DECIDED 2026-11-28), regardless of improvement or retest"
+      },
+      "guarantee": {
+        "credit": "credit only, never cash; auto-applies next billing cycle, rolls forward, never expires",
+        "credit_stacking": "RECOMMENDATION: completion + guarantee credits return price paid once, not twice; Written Fix still stacks; Gavin/legal confirm",
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; stacks with Written Fix; separate from guarantee credit",
+        "price_paid": "RECOMMENDATION: amount actually paid for the plan ($249 list / $149 premium / $0 free grant or subscribe-today free plan = no credit due, Written Fix still earns; $49 first premium month not credited DECIDED 2026-11-29); Gavin/legal confirm",
+        "rule": "Finish first 8 weeks and retest; if nothing improves, price paid back as credit toward membership; any one variable improving is progress"
+      },
+      "id": "side-plan-floor-get-up",
+      "maturity": "designed",
+      "name": null,
+      "open_items": [
+        {
+          "blocks_sale": false,
+          "item": "Approval or replacement of the four-move list and its stage definitions (including whether the full transition, Move 4, belongs in the plan at all); his cues for each move in his words; demo photos/video (full chain, both lead knees, companion-present setup shown); confirmation of the entry-level bands and stage steps; the final plan name and exact purpose/shelf copy",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": false,
+          "item": "No-improvement screen encouragement copy and honest real-life examples, if any are used; which gear items, if any, he recommends or sells for this plan, and at what price",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": true,
+          "item": "Whether this plan ships at all, and when, given its risk class \u2014 and if it ships, whether the eligibility limit sits acceptably beside the shelf's 'any level' shape at the same price, or the shelf presentation changes for this row; companion presence: required or recommended, and the exact pre-purchase wording (faced plainly: a member who lives alone and cannot arrange presence may be excluded in practice); the under-limit purchase consequence \u2014 what happens to a purchase already made by a member under the eligibility limit (refund/credit terms), with legal; the test-exempt path as printed (eligible-but-test-exempt members finish and earn the Written Fix and premium completion credit without a guarantee comparison) confirmed before it is stated to buyers",
+          "type": "gavin_decision"
+        },
+        {
+          "blocks_sale": false,
+          "item": "The guarded time variable: kept, or removed (stages only \u2014 if removed, a 3/3-baseline member has no variable left to improve, and that consequence must be stated before purchase or the plan not sold to them on guarantee terms); per-exercise toggle flags (Move 1 recommended; Moves 2-4 recommended against); the free-grant guarantee-credit case and the no-double-recovery rule (Gavin/legal confirm before printed); self-check retest cadence after week 8 (every ~12 weeks); whether a minimum meaningful change (above one stage / one second) should ever qualify the any-variable rule",
+          "type": "gavin_decision"
+        },
+        {
+          "blocks_sale": true,
+          "item": "Boundary-line placement, not-medical-advice wording, eligibility limit, companion-presence wording, no-fall-recovery-promise wording, test-exempt/not-right-plan terms stated before purchase, norm-band reveal exclusion, all printed Section 5 terms, non-member credit explanation \u2014 a hard gate before sale for this plan (finalized draft Section 8)",
+          "type": "legal_review"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Account counted-weeks/window display, log fields (companion present, highest controlled stage, move-ended-early, safety stop, eligibility/test-exempt status with no condition detail, furniture/seat height/footwear), retest and claim flows, credit application, toggle-in swap wiring; plan-page visual gate at phone/tablet/desktop/wide",
+          "type": "build"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Confirm toggle_session_counting for this row: the finalized draft does not state whether toggled-in work counts toward the plan's own sessions; shelf spec Section 5.4.6 \u2014 where a finalized draft is silent, data entry flags the row for confirmation rather than the engine guessing",
+          "type": "build"
+        }
+      ],
+      "problem": "Getting down to the floor and back up on purpose with sturdy furniture support",
+      "shape": {
+        "days_per_week": [
+          1,
+          2
+        ],
+        "levels": "eligible members only; entry by member baseline stages; stated eligibility limit (chair sit-to-stand + kneel-and-return slowly in control with sturdy furniture and companion present); under limit = not the right plan, do not buy/attempt",
+        "on_ramp_weeks": 8,
+        "routine": "lifelong, complements Flagship",
+        "schedules": [
+          "same-day-after-flagship",
+          "off-day"
+        ],
+        "session_minutes": [
+          5,
+          15
+        ]
+      },
+      "test": {
+        "attempts": 1,
+        "baseline": "Day 1, before first session; clock starts on valid baseline (test-exempt start exception in finish_rule; under eligibility limit = not-right-plan path, no test)",
+        "boundary_symptom_day": "postpone, never recorded as zero",
+        "cap_seconds": 180,
+        "ceiling_guard": "stage ceiling 3/3; improvement then only via guarded time variable; no harder variant (less support/lower furniture/hands-off) substituted; stages-only alternative and 3/3 consequence flagged for Gavin/legal",
+        "conditions_locked": "heavy sturdy furniture that cannot slide/tip, furniture type/seat height/cushion/footwear/companion-present recorded at baseline and repeated at retest; standardized setup check and warm-up both times; eligibility/safety line printed before instructions",
+        "floor_handling": "below eligibility limit = no test and no score, not-right-plan path; inside limit stage 0 is a valid result",
+        "guarantee_test_status": "RECOMMENDATION: controlled floor-transition stage test carries the guarantee, time guarded secondary; Gavin/legal decide time variable kept vs stages-only",
+        "improvement": "descent stage higher OR rise stage higher OR (both stages at least baseline and full chain controlled both times and seconds lower) on any one variable (comparison rule DECIDED 2026-11-30)",
+        "name": "Controlled floor-transition stage test, one slow down-and-up chain beside sturdy furniture, 180-second cap, companion present recommended",
+        "no_rushing_rule": "slow staged pauses required; dropping/momentum/skipped pauses scored at last stage completed in control and time does not count",
+        "retest": "After finish rule met, 48+ hours after last counted session, within retest_deadline_days",
+        "variable_directions": {
+          "controlled_descent_stage": "higher",
+          "controlled_rise_stage": "higher",
+          "floor_transition_seconds": "guarded-lower"
+        },
+        "variables": [
+          "controlled_descent_stage",
+          "controlled_rise_stage",
+          "floor_transition_seconds"
+        ],
+        "void_attempt": "external interruption or setup failure only; one redo on a later day inside applicable window, reason logged; no same-day redo; low stage/assistance/discomfort stop is the result"
+      },
+      "working_name": "Floor get-up side plan"
+    },
+    {
+      "applicability": "own-plan-decided-2026-12-18",
+      "boundary_wording": "Stop and get checked if you have sharp pain, swelling, locking, giving way, dizziness, chest pain, or unusual shortness of breath.",
+      "content_ref": "side-plan-sit-stand-FINALIZED-DRAFT.md",
+      "evidence_date": "2026-12-18",
+      "finish_rule": {
+        "claim_mechanics": "RECOMMENDATION/PROPOSED: one tap in account after no-improvement retest; log cross-check flag non-blocking",
+        "claim_window_days": 30,
+        "counted_week": "block with at least the baseline-locked frequency (1 or 2) of fully logged sessions on different days; extra sessions do not bank; week table numbers are counted weeks; safety-stopped started session fully logged with stop reason counts; voluntary early end without safety reason and main moves not attempted does not count",
+        "counted_weeks": 8,
+        "finish_date": "last day of the block in which the 8th counted week completes",
+        "frequency_locks_at_baseline": true,
+        "max_calendar_weeks": 10,
+        "missed_weeks_allowed": 2,
+        "pause": "once, self-declared with start/end dates, up to 28 days; deadline = Day 1 + 70 days + pause days (max 14 weeks); sessions during pause do not count",
+        "pause_max_weeks": 4,
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; RECOMMENDATION eligibility/price read from purchase record; Gavin/legal confirm",
+        "retest_deadline_days": 14,
+        "retest_postponement": "boundary symptoms/illness postpone inside window; one self-declared 7-day extension if symptoms would pass deadline; can no longer pass eligibility rep at retest = no retest, guarantee comparison cannot run (pre-purchase terms, legal review owed)",
+        "status": "RECOMMENDATION defaults in config; Gavin's tap changes values, not code",
+        "week_definition": "consecutive 7-day blocks from valid baseline date",
+        "window_expiry": "finish, premium completion credit, Written Fix award, and guarantee eligibility for that on-ramp end; plan owned forever; no guarantee restart (recommendation)",
+        "written_fix_award": "1 free Written Fix once on finish (DECIDED 2026-11-28), regardless of improvement or retest"
+      },
+      "guarantee": {
+        "credit": "credit only, never cash; auto-applies next billing cycle, rolls forward, never expires",
+        "credit_stacking": "RECOMMENDATION: completion + guarantee credits return price paid once, not twice; Written Fix still stacks; Gavin/legal confirm",
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; stacks with Written Fix; separate from guarantee credit",
+        "price_paid": "RECOMMENDATION: amount actually paid for the plan ($249 list / $149 premium / $0 free grant or subscribe-today free plan = no credit due, Written Fix still earns; $49 first premium month not credited DECIDED 2026-11-29); Gavin/legal confirm",
+        "rule": "Finish first 8 weeks and retest; if nothing improves, price paid back as credit toward membership; any one variable improving is progress"
+      },
+      "id": "side-plan-sit-stand",
+      "maturity": "designed",
+      "name": null,
+      "open_items": [
+        {
+          "blocks_sale": false,
+          "item": "Approve/replace the four-move list; his cues for each move in his words; demo photos/video (each arm-use level for Move 1, both lead feet for Move 3); confirmation of the entry-level bands and the arm-use/seat-height steps members progress by; the final plan name and exact purpose/shelf copy",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": false,
+          "item": "No-improvement screen encouragement copy and honest real-life examples, if any are used; which gear items, if any, he recommends or sells for this plan, and at what price",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": true,
+          "item": "Whether this plan ships as a separate $249 row at all, given the membership ability-test overlap and the Flagship leg-work overlap \u2014 the routine-vs-test distinction has to carry the price, or the row should not ship (shelf spec TO-4: sale or withhold is this row's blocks_sale decision); guarantee test basis: the locked-arm-use 30-second count (recommended) vs adding any arm-reduction variable \u2014 either way shelf copy sells the routine, never a hands-free result; whether a variant for members under the eligibility limit belongs in this plan; whether Move 4 (supported heel raise) belongs in this plan or overlaps Balance and Walking too much, and whether staggered-feet work (Move 3) is appropriate for every entry level; per-exercise toggle flags (Move 1 recommended); the free-grant guarantee-credit case, the no-double-recovery rule, and premium status read at purchase vs finish (Gavin/legal confirm before printed); shelf guidance when a member buys multiple leg-loading plans (dose stacking is managed inside this plan only); self-check cadence after week 8 (every ~12 weeks); whether a minimum meaningful change above 1 stand should ever qualify the any-variable rule",
+          "type": "gavin_decision"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Boundary-line placement, not-medical-advice wording, eligibility limit and below-limit terms, norm-reveal exclusion, all printed Section 5 terms, non-member credit explanation",
+          "type": "legal_review"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Account counted-weeks/window display, log fields (seat height, arm use per move, effort, move-ended-early, safety stop, eligibility result with no condition detail, footwear/counting method), retest and claim flows, credit application, toggle-in swap wiring; plan-page visual gate at phone/tablet/desktop/wide",
+          "type": "build"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Confirm toggle_session_counting for this row: the finalized draft does not state whether toggled-in work counts toward the plan's own sessions; shelf spec Section 5.4.6 \u2014 where a finalized draft is silent, data entry flags the row for confirmation rather than the engine guessing",
+          "type": "build"
+        }
+      ],
+      "problem": "Getting up and down from a seat without grabbing for help",
+      "shape": {
+        "days_per_week": [
+          1,
+          2
+        ],
+        "levels": "any; entry by member baseline; eligibility limit: can stand once from sturdy chair with arm help and sit back under control without being lifted",
+        "on_ramp_weeks": 8,
+        "routine": "lifelong, complements Flagship",
+        "schedules": [
+          "same-day-after-flagship",
+          "off-day"
+        ],
+        "session_minutes": [
+          5,
+          15
+        ]
+      },
+      "test": {
+        "attempts": 1,
+        "baseline": "Day 1, before first session; clock starts on valid baseline after eligibility rep passed",
+        "boundary_symptom_day": "postpone, never recorded as zero",
+        "cap_seconds": 30,
+        "ceiling_floor": "count uncapped in 30s, no ceiling guard and no harder variant substituted; 0 recordable only after eligibility rep passed, never forced into repeat; below eligibility limit = no baseline, clock does not start",
+        "conditions_locked": "sturdy chair against wall, chair seat height/arm_use_level (2 armrests/seat, 1 hands on thighs, 0 arms crossed)/footwear/counting method recorded at baseline and repeated at retest; standardized warm-up both times",
+        "counting_rule": "full stand plus controlled sit counts; partial stand, dropped sit, or rep finished after timer does not count",
+        "duration_seconds": 30,
+        "guarantee_test_status": "RECOMMENDATION: 30-second chair stand at locked seat height and locked arm use carries the guarantee; reduced grabbing trained/logged, not the guarantee variable; Gavin decides",
+        "improvement": "retest chair_stands_30s_count greater than baseline count (comparison rule DECIDED 2026-11-30)",
+        "measurement_resolution_inches": 0.5,
+        "name": "30-second chair stand at locked seat height and locked arm use, counted full stands, one attempt",
+        "retest": "After finish rule met, 48+ hours after last counted session, within retest_deadline_days",
+        "variable_directions": {
+          "chair_stands_30s_count": "higher"
+        },
+        "variables": [
+          "chair_stands_30s_count"
+        ],
+        "void_attempt": "external interruption or setup failure only; one redo after at least 5 minutes seated rest, reason logged; slow rep/missed count/discomfort stop is the result"
+      },
+      "working_name": "Sit-stand side plan"
+    },
+    {
+      "applicability": "own-plan-decided-2026-12-18",
+      "boundary_wording": "Stop and get checked if you have sharp pain, swelling, locking, giving way, dizziness, chest pain, or unusual shortness of breath.",
+      "content_ref": "side-plan-stairs-FINALIZED-DRAFT.md",
+      "evidence_date": "2026-12-18",
+      "finish_rule": {
+        "claim_mechanics": "RECOMMENDATION/PROPOSED: one tap in account after no-improvement retest; log cross-check flag non-blocking",
+        "claim_window_days": 30,
+        "counted_week": "block with at least the baseline-locked frequency (1 or 2) of fully logged sessions on different days; extra sessions do not bank; week table numbers are counted weeks; safety-stopped started session fully logged with stop reason counts; voluntary early end without safety reason and main moves not attempted does not count",
+        "counted_weeks": 8,
+        "finish_date": "last day of the block in which the 8th counted week completes",
+        "frequency_locks_at_baseline": true,
+        "max_calendar_weeks": 10,
+        "missed_weeks_allowed": 2,
+        "pause": "once, self-declared with start/end dates, up to 28 days; deadline = Day 1 + 70 days + pause days (max 14 weeks); sessions during pause do not count",
+        "pause_max_weeks": 4,
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; RECOMMENDATION eligibility/price read from purchase record; Gavin/legal confirm",
+        "retest_deadline_days": 14,
+        "retest_postponement": "boundary symptoms/illness postpone inside window; one self-declared 7-day extension if symptoms would pass deadline; can no longer pass eligibility cycle at retest = no retest, guarantee comparison cannot run (pre-purchase terms, legal review owed)",
+        "status": "RECOMMENDATION defaults in config; Gavin's tap changes values, not code",
+        "week_definition": "consecutive 7-day blocks from valid baseline date",
+        "window_expiry": "finish, premium completion credit, Written Fix award, and guarantee eligibility for that on-ramp end; plan owned forever; no guarantee restart (recommendation)",
+        "written_fix_award": "1 free Written Fix once on finish (DECIDED 2026-11-28), regardless of improvement or retest"
+      },
+      "guarantee": {
+        "credit": "credit only, never cash; auto-applies next billing cycle, rolls forward, never expires",
+        "credit_stacking": "RECOMMENDATION: completion + guarantee credits return price paid once, not twice; Written Fix still stacks; Gavin/legal confirm",
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; stacks with Written Fix; separate from guarantee credit",
+        "price_paid": "RECOMMENDATION: amount actually paid for the plan ($249 list / $149 premium / $0 free grant or subscribe-today free plan = no credit due, Written Fix still earns; $49 first premium month not credited DECIDED 2026-11-29); Gavin/legal confirm",
+        "rule": "Finish first 8 weeks and retest; if nothing improves, price paid back as credit toward membership; any one variable improving is progress"
+      },
+      "id": "side-plan-stairs",
+      "maturity": "designed",
+      "name": null,
+      "open_items": [
+        {
+          "blocks_sale": false,
+          "item": "Approve/replace the four-move list (including whether Move 4 belongs here given the Balance/Sit-Stand overlap, and whether alternating step-touch, Move 3, is appropriate for every entry level); his cues for each move in his words; demo photos/video (both lead legs for Move 1, both sides for Move 2, rail use shown in every demo); confirmation of the entry-level bands and the step-height steps members use; the final plan name and exact purpose/shelf copy",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": false,
+          "item": "No-improvement screen encouragement copy and honest real-life examples, if any are used; which gear items, if any, he recommends or sells for this plan, and at what price",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Problem framing and shelf wording given the rail rule: the catalog problem names two-handed rail use; this draft frames the problem as confidence and control on stairs and never names letting go as the goal \u2014 he confirms or reframes, and any reframing that names rail-free stairs as the win needs its own safety/legal pass first; guarantee test confirmation: the locked-rail, locked-height low-step 30-second count (recommended) vs any flight-based test (a flight test is not recommended \u2014 it rewards rushing on stairs); whether a variant for members under the eligibility limit, or without a safe home setup, belongs in this plan; per-exercise toggle flags (Move 1 recommended, Move 4 second, Move 2 recommended against); self-check/tracking cadence after week 8 (every ~12 weeks); the free-grant guarantee-credit case, the no-double-recovery rule, and premium status read at purchase vs finish (Gavin/legal confirm before printed); whether a minimum meaningful change above 1 cycle should ever qualify the any-variable rule; shelf guidance when a buyer holds several leg/stepping plans (Balance, Sit-Stand, Stairs, Flagship legs). (Whether stairs ships as its own row is NOT open \u2014 \u00a713.7 DECIDED 2026-12-18: it stands as its own plan, no merge, no cut.)",
+          "type": "gavin_decision"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Boundary-line placement, not-medical-advice wording, the rail rule, the eligibility limit and setup requirement stated before purchase, no-rail-free-promise shelf wording, norm-reveal exclusion, and all printed Section 5 terms (finish/missed-week/pause/expiry/safety-stop/claim) including how membership credit works for a non-member buyer, stated before purchase \u2014 this plan carries the catalog's highest safety bar; legal review gates it accordingly",
+          "type": "legal_review"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Account counted-weeks/window display, log fields (step height, rail use per move, effort, move-ended-early, grab/missed-step/near-fall, safety stop, eligibility result with no condition detail, footwear/counting method), retest and claim flows, credit application, toggle-in swap wiring; plan-page visual gate at phone/tablet/desktop/wide",
+          "type": "build"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Confirm toggle_session_counting for this row: the finalized draft does not state whether toggled-in work counts toward the plan's own sessions; shelf spec Section 5.4.6 \u2014 where a finalized draft is silent, data entry flags the row for confirmation rather than the engine guessing",
+          "type": "build"
+        }
+      ],
+      "problem": "Stairs without holding the rail with both hands",
+      "shape": {
+        "days_per_week": [
+          1,
+          2
+        ],
+        "levels": "any; entry by member baseline; eligibility limit: can climb stairs holding rail, step up onto low sturdy step and down under control holding rail/counter, and has that setup at home; rail always available, never a failure; no carried loads in training",
+        "on_ramp_weeks": 8,
+        "routine": "lifelong, complements Flagship",
+        "schedules": [
+          "same-day-after-flagship",
+          "off-day"
+        ],
+        "session_minutes": [
+          5,
+          15
+        ]
+      },
+      "test": {
+        "attempts": 1,
+        "baseline": "Day 1, before first session; clock starts on valid baseline after eligibility cycle passed",
+        "boundary_symptom_day": "postpone, never recorded as zero",
+        "cap_seconds": 30,
+        "ceiling_floor": "count uncapped in 30s, no ceiling guard and no harder variant (higher step/less rail/load/flight) substituted; 0 recordable only after eligibility cycle passed, never forced into repeat; below eligibility limit = no baseline, clock does not start",
+        "conditions_locked": "low sturdy step beside rail/counter, step height (start cap 6 inches)/rail_use_level (2 both hands, 1 one hand, 0 fingertip; no no-hands category)/footwear/counting method recorded at baseline and repeated at retest; nothing carried; standardized warm-up both times",
+        "counting_rule": "full up-and-down cycle counts only with whole foot on step, stand tall, controlled step-down, locked rail use; second uncontrolled cycle/missed step/foot slip ends test with count so far",
+        "duration_seconds": 30,
+        "guarantee_test_status": "RECOMMENDATION: 30-second low-step step-up count at locked step height and locked rail use carries the guarantee; not a timed flight, never rewards letting go of rail; Gavin decides",
+        "improvement": "retest step_up_cycles_30s_count greater than baseline count (comparison rule DECIDED 2026-11-30)",
+        "max_start_step_height_inches": 6,
+        "max_step_height_increase_inches": 2,
+        "measurement_resolution_inches": 0.5,
+        "name": "30-second low-step step-up count at locked step height and locked rail use, counted controlled cycles, one attempt",
+        "retest": "After finish rule met, 48+ hours after last counted session, within retest_deadline_days",
+        "variable_directions": {
+          "step_up_cycles_30s_count": "higher"
+        },
+        "variables": [
+          "step_up_cycles_30s_count"
+        ],
+        "void_attempt": "external interruption or setup failure only; one redo after at least 5 minutes rest, reason logged; slow cycle/missed count/grab/discomfort stop is the result"
+      },
+      "working_name": "Stairs side plan"
+    },
+    {
+      "applicability": "own-plan-decided-2026-12-18",
+      "boundary_wording": "Stop and get checked if you have sharp pain, swelling, locking, giving way, dizziness, chest pain, or unusual shortness of breath.",
+      "content_ref": "side-plan-overhead-reach-FINALIZED-DRAFT.md",
+      "evidence_date": "2026-12-18",
+      "finish_rule": {
+        "ceiling_baseline": "RECOMMENDATION: both arms at/above ceiling threshold at baseline = can finish and earn Written Fix/premium completion credit, guarantee comparison cannot run (no maximal overhead loading substituted); stated before purchase; system records no condition detail; Gavin/legal confirm",
+        "claim_mechanics": "RECOMMENDATION/PROPOSED: one tap in account after no-improvement retest; log cross-check flag non-blocking",
+        "claim_window_days": 30,
+        "counted_week": "block with at least the baseline-locked frequency (1 or 2) of fully logged sessions on different days; extra sessions do not bank; week table numbers are counted weeks; safety-stopped started session fully logged with stop reason counts; voluntary early end without safety reason and main moves not attempted does not count",
+        "counted_weeks": 8,
+        "finish_date": "last day of the block in which the 8th counted week completes",
+        "frequency_locks_at_baseline": true,
+        "max_calendar_weeks": 10,
+        "missed_weeks_allowed": 2,
+        "pause": "once, self-declared with start/end dates, up to 28 days; deadline = Day 1 + 70 days + pause days (max 14 weeks); sessions during pause do not count",
+        "pause_max_weeks": 4,
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; RECOMMENDATION eligibility/price read from purchase record; Gavin/legal confirm",
+        "retest_deadline_days": 14,
+        "retest_postponement": "boundary symptoms/illness postpone inside window; one self-declared 7-day extension if symptoms would pass deadline",
+        "status": "RECOMMENDATION defaults in config; Gavin's tap changes values, not code",
+        "week_definition": "consecutive 7-day blocks from valid baseline date",
+        "window_expiry": "finish, premium completion credit, Written Fix award, and guarantee eligibility for that on-ramp end; plan owned forever; no guarantee restart (recommendation)",
+        "written_fix_award": "1 free Written Fix once on finish (DECIDED 2026-11-28), regardless of improvement or retest"
+      },
+      "guarantee": {
+        "credit": "credit only, never cash; auto-applies next billing cycle, rolls forward, never expires",
+        "credit_stacking": "RECOMMENDATION: completion + guarantee credits return price paid once, not twice; Written Fix still stacks; Gavin/legal confirm",
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; stacks with Written Fix; separate from guarantee credit",
+        "price_paid": "RECOMMENDATION: amount actually paid for the plan ($249 list / $149 premium / $0 free grant or subscribe-today free plan = no credit due, Written Fix still earns; $49 first premium month not credited DECIDED 2026-11-29); Gavin/legal confirm",
+        "rule": "Finish first 8 weeks and retest; if nothing improves, price paid back as credit toward membership; any one variable improving is progress"
+      },
+      "id": "side-plan-overhead-reach",
+      "maturity": "designed",
+      "name": null,
+      "open_items": [
+        {
+          "blocks_sale": false,
+          "item": "Approve/replace the four-move list (including whether Move 4 belongs here, given Flexibility's dressing-adjacent reach); his cues for each move in his words; demo photos/video (both arms, standing and seated where applicable, plus the solo sticky-note test setup); confirmation of the entry-level bands, the load steps within the cap, and the shelf-height steps; the final plan name and exact purpose/shelf copy",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": false,
+          "item": "No-improvement screen encouragement copy and honest real-life examples, if any are used; which gear items, if any, he recommends or sells for this plan, and at what price",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Guarantee test basis: the unloaded wall-tape reach height (recommended) carries the guarantee vs any shelf/dressing measure \u2014 shelf copy sells the routine, never a promised shelf or dressing outcome, whichever he picks; ceiling threshold/mechanism: the +12-inch draft config value, the pre-purchase self-screen, and whether a ceiling-baseline buyer is steered to another plan instead (Gavin/legal); whether a variant for members under the standing/support limit belongs in this plan; per-exercise toggle flags (Move 1 recommended, Move 3 second, Move 2 not recommended, Move 4 his call with Flexibility in view); self-check retest cadence after week 8 (every ~12 weeks); the free-grant guarantee-credit case, the no-double-recovery rule, and premium status read at purchase vs finish (Gavin/legal confirm before printed); whether a minimum meaningful change above 0.5 inch should ever qualify the any-variable rule",
+          "type": "gavin_decision"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Boundary-line placement, not-medical-advice and no-shoulder-condition-claim wording, eligibility limit and ceiling terms stated before purchase, norm-reveal exclusion, all printed Section 5 terms, non-member credit explanation",
+          "type": "legal_review"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Account counted-weeks/window display, log fields (seated/standing per move, object/surface, effort, move-ended-early, safety stop, ceiling baseline with no condition detail, foot position/footwear/reading method), retest and claim flows, credit application, toggle-in swap wiring; plan-page visual gate at phone/tablet/desktop/wide",
+          "type": "build"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Confirm toggle_session_counting for this row: the finalized draft does not state whether toggled-in work counts toward the plan's own sessions; shelf spec Section 5.4.6 \u2014 where a finalized draft is silent, data entry flags the row for confirmation rather than the engine guessing",
+          "type": "build"
+        }
+      ],
+      "problem": "Reaching overhead for a high shelf and for dressing",
+      "shape": {
+        "days_per_week": [
+          1,
+          2
+        ],
+        "levels": "any; entry by member baseline; assumes standing next to support for test and raising each arm to shoulder height comfortably unloaded",
+        "on_ramp_weeks": 8,
+        "routine": "lifelong, complements Flagship",
+        "schedules": [
+          "same-day-after-flagship",
+          "off-day"
+        ],
+        "session_minutes": [
+          5,
+          15
+        ]
+      },
+      "test": {
+        "attempts_per_arm": 2,
+        "baseline": "Day 1, before first session; clock starts on valid baseline (ceiling-baseline exception in finish_rule)",
+        "boundary_symptom_day": "postpone, never recorded as zero",
+        "cap_seconds": 2,
+        "ceiling_guard": "RECOMMENDATION: both arms at/above ceiling_threshold_inches_above_head=12 at baseline = ceiling baseline, guarantee comparison cannot run; no maximal overhead loading substituted; Gavin/legal confirm",
+        "conditions_locked": "wall tape, foot-position line, footwear, reading method (reader or solo sticky note) recorded at baseline and repeated at retest; support within reach untouched during attempt; unloaded; standardized warm-up both times",
+        "guarantee_test_status": "RECOMMENDATION: unloaded overhead fingertip reach height carries the guarantee; shelf/dressing outcomes not promised; Gavin decides (the merge-vs-flexibility question is closed \u2014 this row stands as its own plan, \u00a713.7 DECIDED 2026-12-18)",
+        "hold_seconds": 2,
+        "improvement": "retest inches greater than baseline inches on any one variable (signed inches relative to top of head; comparison rule DECIDED 2026-11-30)",
+        "measurement_resolution_inches": 0.5,
+        "name": "Standing overhead fingertip reach against wall tape, signed inches relative to top of head to nearest 0.5, each arm, best of two attempts, 2-second hold, unloaded",
+        "rest_between_arms_minutes": 1,
+        "retest": "After finish rule met, 48+ hours after last counted session, within retest_deadline_days",
+        "signed_variables": true,
+        "variable_directions": {
+          "left_overhead_reach_inches": "higher",
+          "right_overhead_reach_inches": "higher"
+        },
+        "variables": [
+          "right_overhead_reach_inches",
+          "left_overhead_reach_inches"
+        ],
+        "void_attempt": "external interruption or setup failure only; one redo of that attempt after reset, reason logged; short reach/wobble/lean/tiptoe/discomfort stop is the result"
+      },
+      "working_name": "Overhead reach side plan"
+    },
+    {
+      "applicability": "own-plan-decided-2026-12-18",
+      "boundary_wording": "Stop and get checked if you have sharp pain, swelling, locking, giving way, dizziness, chest pain, or unusual shortness of breath.",
+      "content_ref": "side-plan-pick-up-off-the-floor-FINALIZED-DRAFT.md",
+      "evidence_date": "2026-12-18",
+      "finish_rule": {
+        "ceiling_baseline": "RECOMMENDATION: baseline at floor height (0 inches) AND top recorded load step AND no-hand support = can finish and earn Written Fix/premium completion credit, guarantee comparison cannot run (no heavier object substituted \u2014 the 2 lb cap excludes it on safety grounds); stated before purchase; system records no condition detail; Gavin/legal confirm",
+        "claim_mechanics": "RECOMMENDATION/PROPOSED: one tap in account after no-improvement retest; log cross-check flag non-blocking",
+        "claim_window_days": 30,
+        "counted_week": "block with at least the baseline-locked frequency (1 or 2) of fully logged sessions on different days; extra sessions do not bank; week table numbers are counted weeks; safety-stopped started session fully logged with stop reason counts; voluntary early end without safety reason and main moves not attempted does not count",
+        "counted_weeks": 8,
+        "finish_date": "last day of the block in which the 8th counted week completes",
+        "frequency_locks_at_baseline": true,
+        "max_calendar_weeks": 10,
+        "missed_weeks_allowed": 2,
+        "pause": "once, self-declared with start/end dates, up to 28 days; deadline = Day 1 + 70 days + pause days (max 14 weeks); sessions during pause do not count",
+        "pause_max_weeks": 4,
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; RECOMMENDATION eligibility/price read from purchase record; Gavin/legal confirm",
+        "retest_deadline_days": 14,
+        "retest_postponement": "boundary symptoms/illness postpone inside window; one self-declared 7-day extension if symptoms would pass deadline",
+        "status": "RECOMMENDATION defaults in config; Gavin's tap changes values, not code",
+        "week_definition": "consecutive 7-day blocks from valid baseline date",
+        "window_expiry": "finish, premium completion credit, Written Fix award, and guarantee eligibility for that on-ramp end; plan owned forever; no guarantee restart (recommendation)",
+        "written_fix_award": "1 free Written Fix once on finish (DECIDED 2026-11-28), regardless of improvement or retest"
+      },
+      "guarantee": {
+        "credit": "credit only, never cash; auto-applies next billing cycle, rolls forward, never expires",
+        "credit_stacking": "RECOMMENDATION: completion + guarantee credits return price paid once, not twice; Written Fix still stacks; Gavin/legal confirm",
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; stacks with Written Fix; separate from guarantee credit",
+        "price_paid": "RECOMMENDATION: amount actually paid for the plan ($249 list / $149 premium / $0 free grant or subscribe-today free plan = no credit due, Written Fix still earns; $49 first premium month not credited DECIDED 2026-11-29); Gavin/legal confirm",
+        "rule": "Finish first 8 weeks and retest; if nothing improves, price paid back as credit toward membership; any one variable improving is progress"
+      },
+      "id": "side-plan-pick-up-floor",
+      "maturity": "designed",
+      "name": null,
+      "open_items": [
+        {
+          "blocks_sale": false,
+          "item": "Approve/replace the four-move list; his cues for each move in his words \u2014 including his hinge cue and his squat cue, the two patterns the whole plan teaches; demo photos/video (both hands for Move 1, both stances for Move 3, at more than one surface height); the standard load steps inside the 2 lb cap, and confirmation of the entry-level bands and surface-height steps; the final plan name and exact purpose/shelf copy",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": false,
+          "item": "No-improvement screen encouragement copy and honest real-life examples, if any are used; which gear items, if any, he recommends or sells for this plan, and at what price",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": true,
+          "item": "The ceiling mechanism and pre-purchase steering (finalized draft Sections 4 and 5.1): a ceiling baseline earns the awards but no guarantee comparison, stated before purchase \u2014 or such a buyer is steered to another plan; Gavin/legal decide before sale",
+          "type": "gavin_decision"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Ratify or revert the test change: this finalization replaced the 2026-12-04 draft's timed 30-second reps variable with load step + support level, on the stated ground that a timed count rewards pace (the catalog row's test fields were updated to match by the 2026-12-18 sync, either way they must match before build); whether a variant for members who cannot yet pick up from the ladder top belongs in this plan; the back-plan shelf question \u2014 \u00a713.7 settled that this plan stands alone (no merge with Flexibility), but how the named back plan ships, and the standing rule that this plan is never sold as its answer, is confirmed with legal before either is sold; per-exercise toggle flags (Move 2 recommended, Move 3 second); the free-grant guarantee-credit case, the no-double-recovery rule, and premium status read at purchase vs finish (Gavin/legal confirm before printed); whether a minimum meaningful change should ever qualify the any-variable rule; self-check cadence after week 8 (every ~12 weeks)",
+          "type": "gavin_decision"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Boundary-line placement, not-medical-advice and no-back-pain-treatment wording, eligibility and ceiling terms stated before purchase, norm-reveal exclusion, all printed Section 5 terms, non-member credit explanation",
+          "type": "legal_review"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Account counted-weeks/window display, log fields (surface heights, object/load step, support levels, pattern breaks, safety stop, ceiling baseline with no condition detail), retest and claim flows, credit application, toggle-in swap wiring; plan-page visual gate at phone/tablet/desktop/wide",
+          "type": "build"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Confirm toggle_session_counting for this row: the finalized draft does not state whether toggled-in work counts toward the plan's own sessions; shelf spec Section 5.4.6 \u2014 where a finalized draft is silent, data entry flags the row for confirmation rather than the engine guessing",
+          "type": "build"
+        }
+      ],
+      "problem": "Picking light things up from low surfaces and the floor",
+      "shape": {
+        "days_per_week": [
+          1,
+          2
+        ],
+        "levels": "any; entry by member baseline; assumes standing next to support and comfortably picking light object up from highest raised ladder surface (about counter height where available); floor never required",
+        "on_ramp_weeks": 8,
+        "routine": "lifelong, complements Flagship",
+        "schedules": [
+          "same-day-after-flagship",
+          "off-day"
+        ],
+        "session_minutes": [
+          5,
+          15
+        ]
+      },
+      "test": {
+        "baseline": "Day 1, before first session; ladder, object and load steps, support level, footwear, and pattern-watching method recorded and locked at baseline; clock starts on valid baseline",
+        "boundary_symptom_day": "do not test, or stop the test; the day is postponed, never recorded as zero",
+        "ceiling_floor": "ceiling: baseline at floor height (0 inches) AND the top recorded load step AND no-hand support leaves no variable room to improve; no heavier object or harder variant is substituted (the load cap excludes it on safety grounds); ceiling-baseline handling in finish_rule, stated before purchase. Floor: failing the ladder top means the member is under the Section 2 eligibility limit and has no baseline",
+        "conditions_locked": "counter or sturdy chair without wheels for support; object placed directly in front on each surface, never under furniture or to the side; same ladder surfaces and heights, object and load steps, support level, footwear, and pattern-watching method (self-called, or a second person watches \u2014 switching methods is a different test) recorded at baseline and repeated at retest; standardized warm-up both times",
+        "counting_rule": "one pick-up attempt per surface, descending from the ladder top, at the recorded starting load step and the recorded support level; a surface succeeds only if the rep is clean under the pattern gates at effort 5 or below, with no dropping and no boundary symptoms; stop descending at the first surface that does not succeed; then a load-step check at the lowest successful surface (one attempt at the next recorded load step up) and a support check (one rep at one support level less, same surface and load step); both checks also run at baseline so both days carry all three numbers; speed never counts",
+        "guarantee_test_status": "RECOMMENDATION: the pattern-gated ladder carries the guarantee; replaces the 2026-12-04 draft's timed 30-second reps variable (a timed count rewards the pace this plan trains out of a bend); Gavin ratifies the test change (finalized draft Section 8, item 2)",
+        "improvement": "any one of the three numbers better at retest: a lower clean height, a heavier load step retrieved cleanly from that height, or less support used for a clean rep at that height (any one variable improving = progress; comparison rule DECIDED 2026-11-30); equal on all three is not improvement",
+        "ladder_lock": "the member's stable raised surfaces from highest to lowest (for example counter, chair seat, stool, step, floor), each height measured in inches to the nearest 0.5 and recorded; the same surfaces at the same recorded heights at retest; ladder top is the highest stable raised surface the member uses; floor (0 inches) is the ladder bottom, attempted only if clean and chosen, never required",
+        "load_steps": "test object is a light household object inside the 2 lb cap; the load steps available to the member (recorded by description and approximate weight) are recorded and locked at baseline; the standard load steps inside the cap are GAVIN MATERIAL OWED \u2014 until he sets them, the member's own recorded steps are the test",
+        "measurement_resolution_inches": 0.5,
+        "name": "Pattern-gated pick-up ladder \u2014 light object retrieved from a locked ladder of surfaces, every rep judged on pattern quality, never on speed (no timer anywhere)",
+        "pattern_gates": "a rep counts as clean only if all hold: back stays flat (no rounding), no twisting, object kept close to the body, stand finished tall with the object held for 2 seconds, replace done under control, breathing normal throughout (no breath-holding to get lower); a pattern break (back rounds, twist creeps in, object swings away, grabbing at support to rescue the rep, breath held) ends the descent at that surface and is recorded as the result, not a failure; one self-correction per surface, a second break at the same surface ends the descent",
+        "retest": "After finish rule met, 48+ hours after last counted session, within retest_deadline_days",
+        "support_levels": "ordinal: resting (free hand resting on support) -> hovering (free hand hovering near support) -> no hand (support still within reach); support is always within reach at every level; 'no support nearby' is never a level in this plan",
+        "variable_directions": {
+          "lowest_clean_height_inches": "lower",
+          "load_step": "higher",
+          "least_support_level": "lower"
+        },
+        "variables": [
+          "lowest_clean_height_inches",
+          "load_step",
+          "least_support_level"
+        ],
+        "void_attempt": "external interruption or setup failure only (surface shifting, a person or pet bumping the member); one redo of that part after resetting and resting, reason logged; dropping the object, a pattern break, stopping for discomfort, or declining a lower surface is the result, never a void"
+      },
+      "working_name": "Pick up off the floor side plan"
+    },
+    {
+      "applicability": "own-plan-decided-2026-12-18",
+      "boundary_wording": "Stop and get checked if you have sharp pain, swelling, locking, giving way, dizziness, chest pain, or unusual shortness of breath.",
+      "content_ref": "side-plan-car-and-bed-transfers-FINALIZED-DRAFT.md",
+      "evidence_date": "2026-12-18",
+      "finish_rule": {
+        "claim_mechanics": "RECOMMENDATION/PROPOSED: one tap in account after no-improvement retest; log cross-check flag non-blocking",
+        "claim_window_days": 30,
+        "counted_week": "block with at least the baseline-locked frequency (1 or 2) of fully logged sessions on different days; extra sessions do not bank; week table numbers are counted weeks; safety-stopped started session fully logged with stop reason counts; voluntary early end without safety reason and main moves/parts not attempted does not count",
+        "counted_weeks": 8,
+        "finish_date": "last day of the block in which the 8th counted week completes",
+        "frequency_locks_at_baseline": true,
+        "max_calendar_weeks": 10,
+        "missed_weeks_allowed": 2,
+        "pause": "once, self-declared with start/end dates, up to 28 days; deadline = Day 1 + 70 days + pause days (max 14 weeks); sessions during pause do not count",
+        "pause_max_weeks": 4,
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; RECOMMENDATION eligibility/price read from purchase record; Gavin/legal confirm",
+        "retest_deadline_days": 14,
+        "retest_postponement": "boundary symptoms/illness postpone inside window; one self-declared 7-day extension if symptoms would pass deadline",
+        "status": "RECOMMENDATION defaults in config; Gavin's tap changes values, not code",
+        "week_definition": "consecutive 7-day blocks from valid baseline date",
+        "window_expiry": "finish, premium completion credit, Written Fix award, and guarantee eligibility for that on-ramp end; plan owned forever; no guarantee restart (recommendation)",
+        "written_fix_award": "1 free Written Fix once on finish (DECIDED 2026-11-28), regardless of improvement or retest"
+      },
+      "guarantee": {
+        "credit": "credit only, never cash; auto-applies next billing cycle, rolls forward, never expires",
+        "credit_stacking": "RECOMMENDATION: completion + guarantee credits return price paid once, not twice; Written Fix still stacks; Gavin/legal confirm",
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; stacks with Written Fix; separate from guarantee credit",
+        "price_paid": "RECOMMENDATION: amount actually paid for the plan ($249 list / $149 premium / $0 free grant or subscribe-today free plan = no credit due, Written Fix still earns; $49 first premium month not credited DECIDED 2026-11-29); Gavin/legal confirm",
+        "rule": "Finish first 8 weeks and retest; if nothing improves, price paid back as credit toward membership; any one variable improving is progress"
+      },
+      "id": "side-plan-car-bed",
+      "maturity": "designed",
+      "name": null,
+      "open_items": [
+        {
+          "blocks_sale": false,
+          "item": "Approve/replace the four-move list, including the Stage 1/Stage 2 structure; his cues for each move in his words; demo photos/video (both legs for Move 3, both sides for Move 4, the full car sequence at a real car, the full bed sequence at a real bed, companion-present setup where the plan requires it); confirmation of the entry-level bands; the final plan name and exact purpose/shelf copy",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": false,
+          "item": "No-improvement screen encouragement copy and honest real-life examples, if any are used; which gear items, if any, he recommends or sells for this plan (for example any transfer aid), and at what price",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": false,
+          "item": "The two design changes from the 2026-12-04 draft \u2014 real-task practice under the plan's environment rules replacing simulation-only, and the whole bed sequence (rolling and sitting up from lying) included \u2014 both recommended with reasoning stated; his tap settles them, and a reversal changes the structure, test, and safety sections with it; confirmation of the \u00a713.22 Transfer Alternation Sequence claim; whether a variant for members under the entry limit (cannot yet stand and turn holding support) belongs in this plan; the support-variable safety property (a support improvement counts only with control no worse \u2014 Gavin/legal confirm before it is printed); per-exercise toggle flags (Move 3 recommended, Move 4 second; the whole-task moves and the chair rise recommended NOT flagged); the free-grant guarantee-credit case, the no-double-recovery rule, and premium status read at purchase vs finish (Gavin/legal confirm before printed); whether a minimum meaningful change should ever qualify the any-variable rule (pauses-and-extra-steps count); self-check cadence after week 8 (every ~12 weeks)",
+          "type": "gavin_decision"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Boundary-line placement, not-medical-advice and not-rehabilitation wording, care-team-restriction wording, car-practice environment wording, companion-rule wording, all printed Section 5 terms including the changed-car/changed-bed term, non-member credit explanation",
+          "type": "legal_review"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Account counted-weeks/window display, log fields (focus task, stage, support used, round trips, stumble/near-fall/fall, safety stop, vehicle/bed/support-object records), the Transfer Alternation Sequence in the template model, retest and claim flows, credit application, toggle-in swap wiring; plan-page visual gate at phone/tablet/desktop/wide",
+          "type": "build"
+        }
+      ],
+      "problem": "Getting in and out of the car and out of bed",
+      "shape": {
+        "days_per_week": [
+          1,
+          2
+        ],
+        "levels": "any; entry by member baseline; assumes sitting on front edge of sturdy chair, standing and turning holding support",
+        "on_ramp_weeks": 8,
+        "routine": "lifelong, complements Flagship",
+        "schedules": [
+          "same-day-after-flagship",
+          "off-day"
+        ],
+        "session_minutes": [
+          5,
+          15
+        ],
+        "toggle_session_counting": "never \u2014 a toggled-in component session is part of the Flagship day, not a plan session; it does not advance the Transfer Alternation Sequence and does not count toward finishing (finalized draft Section 3.5)"
+      },
+      "test": {
+        "attempts": 1,
+        "baseline": "Day 1, before first session; clock starts on valid baseline",
+        "boundary_symptom_day": "do not test, or stop the test; the day is postponed, never recorded as zero; a near-fall during the test ends that task's attempt for the day \u2014 the task is scored as it stood (control is Uncontrolled if the near-fall needed the support or companion to arrest it) and the member is never asked to continue a test they nearly fell in",
+        "conditions_locked": "the member's own car parked under the plan's car rules (flat, firm, dry ground; engine off; brake set; door fully open), vehicle and approximate seat height recorded \u2014 the same car at retest, a different car is a different test; the member's own bed, bed height (floor to top of mattress, nearest inch) and the named support object beside it recorded; time of day recorded per task and repeated approximately at retest; same flat, firm-soled shoes both days, no socks-only testing on a smooth floor; companion present for the whole test; no practice round trips on test day beyond one slow walk-through of each sequence",
+        "control_ratings": "ordinal per round trip: Clean (no grab beyond the planned support, no plop or drop into the seat or bed, no uncontrolled moment) -> Caught (one grab, plop, or hard sit, recovered by the member on their own) -> Uncontrolled (a moment where the member would have fallen or sat down hard without the support or the companion, or the companion had to assist); a better rating is improvement",
+        "counting_rule": "one round trip per task, one attempt per task, order car-then-bed both times (if the two must happen at different times of day to match baseline conditions, each task keeps its own recorded time of day); pauses-and-steps = every full stop mid-transfer to rest or regroup plus every step taken to fix position beyond the small turning steps that are the taught technique, the two parts recorded separately in the log, the variable is their sum; the bed sequence's planned sit-pause is part of the task and is never counted; no timer anywhere in this test",
+        "firm_edge_substitution": "if the member's bed fails the firm-edge check (edge too soft to sit on without sinking, feet cannot sit flat, bed too low to stand from with support), the bed test is done at the recorded firm chair edge instead and the record says so plainly; the plan then measures the bed sequence's shape at a firm edge, not the member's literal bed, and no copy may claim otherwise",
+        "guarantee_test_status": "RECOMMENDATION: the two-task transfer test carries the guarantee; replaces the 2026-12-04 draft's 60-second simulated transfer cycle count, which paid for speed at the task where rushing is the unsafe behaviour; Gavin decides",
+        "improvement": "any one of the six scores better at retest: less support (with that task's control no worse), fewer pauses-and-extra-steps, or a better control rating, on either task (any one variable improving = progress; comparison rule DECIDED 2026-11-30); equal is not improvement",
+        "improvement_condition": "a support_level variable counts as improved only if that task's control_rating is no worse than baseline (support safety property: dropping a support level and grabbing to catch yourself is not progress); the pauses-and-steps and control variables can still improve independently; Gavin/legal confirm before it is printed (finalized draft Section 8, item 5)",
+        "name": "Two-task transfer test \u2014 one round trip out of and back into the member's own car and one round trip out of and back into the member's own bed, untimed, scored on support, pauses-and-steps, and control per task (six scores); speed never counts",
+        "retest": "After finish rule met, 48+ hours after last counted session, within retest_deadline_days",
+        "support_levels": "ordinal, scored against the task's named support (car: the door or door frame; bed: the nightstand, headboard, or sturdy chair beside the bed): 3 = two hands on the support, 2 = one hand on the support, 1 = fingertips or a light touch; 'no support' is never a level \u2014 contact is dosed, never removed; hands on the seat or the mattress are part of the task itself and are not scored as support",
+        "variable_directions": {
+          "car_support_level": "guarded-lower",
+          "car_pauses_and_steps": "lower",
+          "car_control_rating": "higher",
+          "bed_support_level": "guarded-lower",
+          "bed_pauses_and_steps": "lower",
+          "bed_control_rating": "higher"
+        },
+        "variables": [
+          "car_support_level",
+          "car_pauses_and_steps",
+          "car_control_rating",
+          "bed_support_level",
+          "bed_pauses_and_steps",
+          "bed_control_rating"
+        ],
+        "void_attempt": "external interruption only (a person or pet entering the transfer path, the support object moving, a sudden loud startle); one redo on a later day inside the applicable window, reason logged; no same-day redo of a scored task; a pause, a grab, or a low score is the result, never a void"
+      },
+      "working_name": "Car and bed transfers side plan"
+    },
+    {
+      "applicability": "blocked-by-rule",
+      "boundary_wording": "Stop and get checked if you have sharp pain, swelling, locking, giving way, dizziness, chest pain, or unusual shortness of breath.",
+      "content_ref": "side-plan-energy-mood-FINALIZED-DRAFT.md",
+      "evidence_date": "2026-12-18",
+      "finish_rule": {
+        "claim_mechanics": "RECOMMENDATION/PROPOSED: one tap in account after no-improvement retest; log cross-check flag non-blocking",
+        "claim_window_days": 30,
+        "counted_week": "block with at least the baseline-locked frequency (1 or 2) of fully logged sessions on different days; extra sessions do not bank; week table numbers are counted weeks; safety-stopped started session fully logged with stop reason counts; voluntary early end without safety reason and main moves/parts not attempted does not count; optional energy/mood ratings never affect counting",
+        "counted_weeks": 8,
+        "finish_date": "last day of the block in which the 8th counted week completes",
+        "frequency_locks_at_baseline": true,
+        "guarantee_gate": "PARKED (Gavin/legal): no guarantee exists for this plan today. The mechanics are designed (finalized draft Section 5.3) so the decision is a tap, not a blank page; two parked questions sit between the design and any buyer: (a) the ship/no-ship call \u2014 may a plan whose problem is named for a feeling ship on a test that measures the cost of the work, with the problem and shelf copy reframed to say exactly that; and (b) the guarantee interaction \u2014 what 'no progress' honestly means when one test variable is a self-rated effort number. If Gavin unblocks the plan and settles the gate, the DECIDED shape applies: finish the first 8 weeks, retest, and if nothing improves on the test variables the price paid comes back as credit toward membership; any variable improving is progress on the test and the guarantee does not pay, even if the member's energy/mood ratings did not change \u2014 and a better rating with no test variable improved still pays, for the same reason; that symmetry must be stated before purchase in plain words. While parked: the row stays blocked-by-rule, is not shown or sold, and no guarantee is promised",
+        "max_calendar_weeks": 10,
+        "missed_weeks_allowed": 2,
+        "pause": "once, self-declared with start/end dates, up to 28 days; deadline = Day 1 + 70 days + pause days (max 14 weeks); sessions during pause do not count",
+        "pause_max_weeks": 4,
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; RECOMMENDATION eligibility/price read from purchase record; Gavin/legal confirm",
+        "retest_deadline_days": 14,
+        "retest_postponement": "boundary symptoms/illness postpone inside window; one self-declared 7-day extension if symptoms would pass deadline",
+        "status": "RECOMMENDATION defaults in config; Gavin's tap changes values, not code",
+        "week_definition": "consecutive 7-day blocks from valid baseline date",
+        "window_expiry": "finish, premium completion credit, Written Fix award, and guarantee eligibility for that on-ramp end; plan owned forever; no guarantee restart (recommendation)",
+        "written_fix_award": "1 free Written Fix once on finish (DECIDED 2026-11-28), regardless of improvement or retest"
+      },
+      "guarantee": {
+        "credit": "credit only, never cash; auto-applies next billing cycle, rolls forward, never expires",
+        "credit_stacking": "RECOMMENDATION: completion + guarantee credits return price paid once, not twice; Written Fix still stacks; Gavin/legal confirm",
+        "premium_completion_credit": "DECIDED 2026-11-29: premium member completing first 8 weeks gets price paid back as membership credit; stacks with Written Fix; separate from guarantee credit",
+        "price_paid": "RECOMMENDATION: amount actually paid for the plan ($249 list / $149 premium / $0 free grant or subscribe-today free plan = no credit due, Written Fix still earns; $49 first premium month not credited DECIDED 2026-11-29); Gavin/legal confirm",
+        "rule": "PARKED \u2014 no guarantee exists for this plan today (see finish_rule.guarantee_gate). Designed shape if Gavin unblocks the row and settles the gate: finish first 8 weeks and retest the fixed-dose test; if nothing improves on the test variables, price paid back as credit toward membership; any one variable improving is progress on the test; subjective energy/mood ratings never run the comparison and are never the test"
+      },
+      "id": "side-plan-energy-mood",
+      "maturity": "designed",
+      "name": null,
+      "open_items": [
+        {
+          "blocks_sale": false,
+          "item": "Approve/replace the four-part list, including the Part 3 ingredient mix and order; his cues for each part in his words; demo photos/video (each part, and for Part 3 each ingredient); confirmation of the entry-level bands and the test dose sizes; the final plan name and exact purpose/shelf copy \u2014 which must promise no feeling",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": false,
+          "item": "No-improvement screen encouragement copy and honest real-life examples, if any are used \u2014 with the extra honesty load that the copy must not state that energy or mood did or did not improve; which gear items, if any, he recommends or sells for this plan, and at what price",
+          "type": "gavin_material"
+        },
+        {
+          "blocks_sale": true,
+          "item": "SHIP / NO-SHIP \u2014 the biggest call on the shelf: (a) ship the row reframed (problem and shelf copy rewritten to sell the routine and the fixed-dose effort test exactly as designed, the guarantee running on the test variables, and the guarantee interaction below settled with legal); (b) do not ship the row \u2014 the gentle movement break lives as a feature inside the Flagship or membership instead (Parts 2-3 overlap Walking, Sit-Stand, and the Flagship, and two plans must never sell the same promise twice); or (c) keep the row blocked-by-rule until a real repeatable test for the problem as named exists. The \u00a713.17 quiz row stays blocked \u2014 no match offered \u2014 under all three options until he rules. With it, the guarantee interaction (with legal): what 'no progress' means when one test variable is a self-rated effort number, including whether the guarantee may run on the effort variable at all, or only on the counted variables (time, completion) with effort kept as tracking",
+          "type": "gavin_decision"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Session-length floor: the 2026-11-30 idea named 10-15 minutes; the decided shape is 5-15 and this design follows it \u2014 a 10-minute floor, if he wants one, is a week-table config change; whether a seated-only variant belongs in this plan for members under the marching/sit-stand limit; per-exercise toggle flags (Parts 1-2 easy marching recommended; Parts 3-4 recommended not to toggle); self-check retest cadence after week 8 (every ~12 weeks); the free-grant guarantee-credit case, the no-double-recovery rule, and premium status read at purchase vs finish (Gavin/legal confirm before printed); whether a minimum meaningful change (above 1 effort point / 1 second) should ever qualify the any-variable rule",
+          "type": "gavin_decision"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Boundary-line placement, not-medical-advice and not-mental-health-care wording, the signposting question beside the persistent-fatigue screen, whether subjective energy/mood ratings may be stored at all, the pre-purchase guarantee symmetry statement, norm-reveal exclusion, all printed Section 5 terms, non-member credit explanation \u2014 the hardest legal review on the shelf",
+          "type": "legal_review"
+        },
+        {
+          "blocks_sale": false,
+          "item": "Account counted-weeks/window display, log fields (main block, stumble/near-fall/fall, safety stop, optional ratings stored as tracking only with NO improvement readout, test dose size/support/aid/chair), retest and claim flows, credit application, toggle-in swap wiring, the Intervals-Steady Alternation Sequence in the template model; plan-page visual gate at phone/tablet/desktop/wide; hard constraint: no build may present ratings as results, and no build may surface this plan in the quiz or onboarding match while the row is blocked",
+          "type": "build"
+        }
+      ],
+      "problem": "Short movement routine for energy and mood",
+      "shape": {
+        "days_per_week": [
+          1,
+          2
+        ],
+        "levels": "any; entry by member baseline; assumes marching/stepping in place next to support and sit-to-stand holding support; energy/mood rating never sets level",
+        "on_ramp_weeks": 8,
+        "routine": "lifelong, complements Flagship",
+        "schedules": [
+          "same-day-after-flagship",
+          "off-day"
+        ],
+        "session_minutes": [
+          5,
+          15
+        ],
+        "toggle_session_counting": "never \u2014 a toggled-in piece is Flagship training, logged there; it does not count as one of this plan's sessions, because this plan's session is the whole four-part routine (finalized draft Section 3.5)"
+      },
+      "test": {
+        "baseline": "Day 1, before first session; dose size, surface, chair, support pick, footwear, and walking aid recorded and locked at baseline; clock starts on valid baseline",
+        "boundary_symptom_day": "do not test, or stop the test; the day is postponed, never recorded as zero; a low energy/mood rating on retest day is not a postponement ground and not a test condition",
+        "conditions_locked": "flat, firm indoor floor, same spot both days, counter or sturdy chair without wheels within arm's reach; the member's own sturdy chair for the sit-to-stand portion, recorded; support pick (both hands, one hand, or fingertips on the chair/counter, or the member's usual walking aid) picked at baseline and locked for the retest \u2014 needing more support for safety always wins over the test; same flat, firm-soled shoes both days, no socks-only testing on a smooth floor; same time-of-day conditions where practical; no practice dose on test day beyond a few easy steps in place to settle; a member who has fallen before does not test alone the first time",
+        "counting_rule": "do the locked dose at a comfortable pace \u2014 the member's own easy pace, the same instruction both days ('do it the way you'd do it on an ordinary day'); timer runs from the first step to the last step; resting mid-dose is allowed (standing with support, clock running) and is part of the result, not a failure; immediately on finishing the member rates the effort of the whole dose 1-10 on the plan's plain-words scale, written down before the time is looked at so the clock cannot coach the rating; stopping early from ordinary fatigue is a result, never a failure and never a void \u2014 steps completed, sit-to-stands completed, elapsed seconds, and the effort rating at stopping are the result; steps counted by tally, a step is one foot lifting and landing in place; sit-to-stands are full stands from the recorded chair holding the recorded support",
+        "dose_options": "Dose A (standard): 60 steps in place, then 5 sit-to-stands, then 60 steps in place. Dose B (short): 30 steps, then 3 sit-to-stands, then 30 steps. Picked at baseline by comfort and locked; Dose B exists so the frailest member this plan admits can still be tested honestly \u2014 a member who picks B is not marked down for it; B is their test, whole and entire, at baseline and retest alike",
+        "floor_handling": "floor guard, stated plainly: a baseline effort rating of 1 leaves the effort variable no room to improve; the time and completion variables still can; if all three variables have effectively no room at baseline, the test may show little \u2014 a property of where the member started, stated rather than fixed by inventing a harder test, because a harder test would break the easy-dose discipline that is this plan's whole design; no harder dose is substituted; no norm table or age band is printed",
+        "guarantee_test_status": "PARKED: no guarantee exists for this plan today; the fixed-dose test is designed to carry it if Gavin unblocks the plan and settles the guarantee/effort interaction (finish_rule.guarantee_gate); while parked the engine runs no guarantee comparison on this row",
+        "improvement": "any one of the three numbers better at retest: the same dose rated at least 1 point easier, or finished faster, or more of it completed (any one variable improving = progress; comparison rule DECIDED 2026-11-30, applied to these variables as a RECOMMENDATION pending the parked guarantee call in finish_rule.guarantee_gate); equal is not improvement",
+        "name": "Fixed-dose effort test \u2014 one locked gentle dose (Dose A or B, picked at baseline) done at the member's own easy pace; measures what the same gentle work costs (effort, time, completion), never energy or mood",
+        "retest": "After finish rule met, 48+ hours after last counted session, within retest_deadline_days",
+        "tracking_only": "subjective energy/mood ratings are tracking only \u2014 optional, private, never a test variable, never an improvement variable, never compared baseline-to-retest, never shown as proof the plan worked, and never part of a claim or its review; energy/mood ratings are not recorded as part of the test; LEGAL REVIEW OWED on storing feeling ratings at all",
+        "variable_directions": {
+          "fixed_dose_effort": "lower",
+          "fixed_dose_seconds": "lower",
+          "fixed_dose_completed": "higher"
+        },
+        "variables": [
+          "fixed_dose_effort",
+          "fixed_dose_seconds",
+          "fixed_dose_completed"
+        ],
+        "void_attempt": "external interruption only (a person or pet bumping the member, timer failure); one redo on a later day inside the applicable window (one 7-day extension if the void falls too late in the retest window); no same-day redo \u2014 a second effort test the same day measures the first test, not the member; a slow pace, a rest, a low completion, or stopping early from fatigue is the result, never a void"
+      },
+      "working_name": "Energy and mood movement side plan"
+    }
+  ],
+  "catalog_count": {
+    "drafted": "12 catalog rows drafted (grip, balance, walking, flexibility, calves, floor-get-up, sit-stand, stairs, overhead-reach, pick-up-floor, car-bed, energy-mood); all 12 rows are finalized designs as of 2026-12-18; denominator history: flexibility was extra to the 12 brainstorm ideas and walking merged ideas (10)/(12) \u2014 recorded as resolved history 2026-12-18 (no merges, no cuts); knee/back/challenge named plans not drafted and not rows; energy-mood blocked-by-rule",
+    "shipped": "0"
+  },
+  "purpose": "Draft catalog schema + 12 rows for the $249 side-plan shelf. Fits the Stan plan rule that profile config is schema-validated data and the plan-doc rule that each side plan is one config row, never a code change. Validated by ../hidden_files/validate-side-plan-catalog.mjs (unknown or missing fields fail). Development phase: system drafts now, Gavin content/cues/demos later seams; nothing sellable.",
+  "schema": {
+    "catalog_entry_fields": {
+      "applicability": "launch-required | post-launch | parked-until-trigger | blocked-by-rule | own-plan-decided-2026-12-18 (row stands as its own plan per \u00a713.7, DECIDED 2026-12-18; undecided-merge-or-cut retired 2026-12-18 \u2014 no row carries it and the no-merge/no-cut decision killed it)",
+      "boundary_wording": "exact safety line printed in the plan; must appear verbatim in content_ref",
+      "content_ref": "plan content document; a plan is not shown or sold until content AND test exist",
+      "evidence_date": "date maturity was last verified, or null",
+      "finish_rule": "operational finish/missed-week/pause/retest-window/claim values; recommendation defaults in config, never hardcoded",
+      "guarantee": "nothing-improves credit terms; comparison rule is framework-level, not per-plan",
+      "id": "stable slug, never reused",
+      "maturity": "designed | built | preview-proven | operating | proven (Stan maturity axis)",
+      "name": "customer-facing name; null until Gavin names it (allowed only while maturity is designed)",
+      "open_items": "typed blockers (gavin_material | gavin_decision | legal_review | build) blocking maturity above designed; must be non-empty while maturity is designed; each item carries a blocks_sale boolean \u2014 true means the item parks the plan (not shown, sold, or matched) until it clears (shelf spec \u00a75.1.4)",
+      "problem": "the one problem, framed as the task it makes easier; no condition, no medical claim",
+      "shape": "decided side-plan shape values (lifelong routine, on-ramp weeks, days/week, session minutes, schedules); toggle_session_counting (optional, inside shape): whether toggled-in work counts toward the plan's own sessions, where the finalized draft states it (shelf spec \u00a75.4.6)",
+      "test": "baseline/retest definition: variables, protocol values, timing",
+      "working_name": "internal label used in drafts"
+    },
+    "enums": {
+      "applicability": [
+        "launch-required",
+        "post-launch",
+        "parked-until-trigger",
+        "blocked-by-rule",
+        "own-plan-decided-2026-12-18"
+      ],
+      "maturity": [
+        "designed",
+        "built",
+        "preview-proven",
+        "operating",
+        "proven"
+      ],
+      "open_item_type": [
+        "gavin_material",
+        "gavin_decision",
+        "legal_review",
+        "build"
+      ]
+    }
+  },
+  "status": "DRAFT / REVIEW \u2014 synced 2026-12-18 to the twelve finalized drafts (SYNC-1..14; side-plan-catalog-sync-report-2026-12-18.md). 12 catalog rows, all finalized designs, 0 shipped. Not wired to live code, not live, nothing sellable from this file. Denominator/merge questions are resolved history (no merges, no cuts, DECIDED 2026-12-18): the seven \u00a713.7 rows stand as their own plans; flexibility is one of the 12; walking is one plan (the ideas (10)/(12) one-vs-two question is parked in the walking row's open items, not a denominator question); energy-mood blocked-by-rule; knee/back/challenge named plans not drafted and not rows."
+}
