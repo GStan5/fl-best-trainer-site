@@ -112,15 +112,20 @@ test("a trial started after the window closed holds NO lock and ends at list", (
 
 // ——— Starter completer: the earned road back ———
 
-test("Starter completer: $763 package / $463 program-only, no clock on it", () => {
+test("Starter completer: $651 package / $351 program-only, no clock on it", () => {
+  // CORRECTED 2026-12-18 (S1 build): this test previously asserted
+  // $763/$463 — the window/trial-lock prices — as the completer prices.
+  // The decided record (Gavin tap 2026-11-28; spec §4) separates them:
+  // the standalone Starter path's $149 counts, so completer is
+  // $651/$351 and every path totals $800/$500.
   const r = createRegistry();
   const p = viaAccount(r);
   startStarter(r, p, T0 + 30 * DAY);
   completeStarter(r, p, T0 + 72 * DAY);
   const muchLater = T0 + 300 * DAY;
-  assert.equal(resolvePrice(p, "package", muchLater).price, 763);
+  assert.equal(resolvePrice(p, "package", muchLater).price, 651);
   assert.equal(resolvePrice(p, "package", muchLater).state, "completer");
-  assert.equal(resolvePrice(p, "program_only", muchLater).price, 463);
+  assert.equal(resolvePrice(p, "program_only", muchLater).price, 351);
 });
 
 // ——— The $463-in-window switch (DECIDED 2026-12-11: ON) ———
@@ -147,8 +152,8 @@ test("a program-only window purchase consumes the window; the next resolution is
   const r = createRegistry();
   const p = viaAccount(r);
   const out = checkout(r, p.person_id, "program_only", "card-1", T0 + DAY);
-  assert.equal(out.purchase.price_paid, 463);
-  assert.equal(out.purchase.price_state, "window");
+  assert.equal(out.purchase.amount_paid, 463);
+  assert.equal(out.purchase.door, "window");
   assert.ok(p.window?.consumed_at);
   assert.equal(resolvePrice(p, "program_only", T0 + 2 * DAY).price, 900);
 });
@@ -167,7 +172,7 @@ test("a window purchase consumes the window; the next resolution is list", () =>
   const r = createRegistry();
   const p = viaAccount(r);
   const out = checkout(r, p.person_id, "package", "card-1", T0 + DAY);
-  assert.equal(out.purchase.price_paid, 763);
+  assert.equal(out.purchase.amount_paid, 763);
   assert.ok(p.window?.consumed_at);
   assert.equal(resolvePrice(p, "package", T0 + 2 * DAY).price, 1200);
 });
@@ -184,7 +189,7 @@ test("farming: same person (spine signals agree — shared email + same card) ge
   const a = assessWindowUseAtPayment(r, second, "card-farm");
   assert.equal(a.verdict, "void");
   const out = checkout(r, second.person_id, "package", "card-farm", T0 + 2 * DAY);
-  assert.equal(out.purchase.price_paid, 1200); // corrected BEFORE payment
+  assert.equal(out.purchase.amount_paid, 1200); // corrected BEFORE payment
   assert.match(out.window_voided_reason ?? "", /once per person/);
   assert.match(out.window_voided_reason ?? "", /Starter/);
 });
@@ -195,7 +200,7 @@ test("household: a different person paying with a shared card gets the BENEFIT O
   checkout(r, spouseA.person_id, "package", "card-house", T0 + DAY);
   const spouseB = createAccount(r, "acct-b", "b@example.com", T0 + 2 * DAY);
   const out = checkout(r, spouseB.person_id, "package", "card-house", T0 + 2 * DAY);
-  assert.equal(out.purchase.price_paid, 763); // her own window, her own price
+  assert.equal(out.purchase.amount_paid, 763); // her own window, her own price
   assert.match(out.benefit_of_doubt_note ?? "", /benefit|shared-card|review/i);
 });
 

@@ -11,7 +11,7 @@
 // the training record it reads.
 
 import { PURCHASE_CONFIG as C } from "./config";
-import { getPerson, iso, ms } from "./spine";
+import { getPerson, iso, ms, nextId } from "./spine";
 import { onPurchaseRefunded } from "./referral";
 import type { GuaranteeClaim, GuaranteeStatus, Person, Registry } from "./types";
 import {
@@ -120,6 +120,11 @@ export function evaluateGuarantee(
   claim.claim_opens_at = opens;
   claim.claim_closes_at = closes;
   book.claims[purchaseId] = claim;
+  // S1: the guarantee state lives ON the purchase record (spec §5.2),
+  // formally linked to this claim by id — the record mirrors the
+  // claim's status whenever the guarantee machinery writes it.
+  buy.guarantee_state = status;
+  buy.guarantee_claim_id = claim.claim_id;
   return claim;
 }
 
@@ -146,6 +151,24 @@ export function claimGuarantee(
   const effects: string[] = [];
 
   buy.ownership_ended_at = iso(now);
+  buy.fulfilment_state = "refunded";
+  buy.events.push(
+    {
+      event_id: nextId(r, "event"), type: "guarantee_claimed", at: iso(now),
+      reason: "The first-retest cash guarantee was claimed — nothing improved on the retest.",
+      ticket_ref: null,
+    },
+    {
+      event_id: nextId(r, "event"), type: "ownership_ended", at: iso(now),
+      reason: "Flagship ownership ended — the purchase is returned under the guarantee.",
+      ticket_ref: null,
+    },
+    {
+      event_id: nextId(r, "event"), type: "refunded", at: iso(now),
+      reason: "Full cash refund of the amount actually paid, under the guarantee.",
+      ticket_ref: null,
+    },
+  );
   effects.push("Flagship ownership ended — the purchase is returned.");
 
   // A settled guarantee claim IS a full cash refund of this purchase, so
@@ -179,10 +202,17 @@ export function claimGuarantee(
   effects.push("Membership, if any, is untouched.");
 
   claim.status = "settled";
-  claim.refund_amount = buy.price_paid;
+  claim.refund_amount = buy.amount_paid;
   claim.claimed_at = iso(now);
   claim.settled_at = iso(now);
   claim.effects = effects;
+  buy.guarantee_state = "settled";
+  buy.guarantee_claim_id = claim.claim_id;
+  buy.events.push({
+    event_id: nextId(r, "event"), type: "guarantee_settled", at: iso(now),
+    reason: "The guarantee claim settled — the amount paid was refunded in cash.",
+    ticket_ref: null,
+  });
   return claim;
 }
 

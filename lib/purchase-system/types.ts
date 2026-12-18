@@ -2,11 +2,42 @@
 // behind these shapes, which mirror the real tables the launch build will
 // persist (identity spine, window, price_lock, purchases, credit ledger,
 // referral counters, guarantee claims, promo windows). No database.
+//
+// S1 (2026-12-18) completed the record model to the Stan spec
+// (stan-spec-purchase-persistence-and-checkout-DRAFT.md §5): the purchase
+// record carries every §5.2 field, an entitlement-row model, append-only
+// post-fulfilment events, the config-defined product catalogue, the
+// spec's door taxonomy, the instance's business identity on every
+// record, and the guarantee state on the record itself. Persistence
+// (S2), the bridge grants (S3), and provider wiring (S5) build on
+// these shapes unchanged.
 
-export type ProductKind = "package" | "program_only";
+// The Profile's product catalogue (spec §5.2): a config-defined set
+// (PRODUCT_CATALOGUE in config.ts), not a code list. The record carries
+// one of these kinds; the resolver prices only the flagship kinds.
+export type ProductKind =
+  | "flagship_package"
+  | "flagship_program_only"
+  | "starter"
+  | "side_plan"
+  | "membership_cycle"
+  | "membership_annual";
+
+// The two flagship products the resolver prices today. Pages and the
+// hero flow speak in these; checkout maps them onto catalogue kinds
+// for the record (package → flagship_package, etc.).
+export type FlagshipProduct = "package" | "program_only";
+
+export const flagshipKind = (product: FlagshipProduct): ProductKind =>
+  product === "package" ? "flagship_package" : "flagship_program_only";
+
+export const isFlagshipKind = (kind: ProductKind): boolean =>
+  kind === "flagship_package" || kind === "flagship_program_only";
 
 // The price states the resolver can return. PROMO is Phase 4; the rest are
 // the decided fairness states. "list" is the absence of any entitlement.
+// This is the resolver's internal vocabulary — the finer of the two
+// taxonomies (see Door).
 export type PriceState =
   | "window"
   | "lock_return"
@@ -14,6 +45,29 @@ export type PriceState =
   | "completer"
   | "promo"
   | "list";
+
+// The DOOR recorded on the purchase record (spec §5.2): the entitlement
+// state the price came from. Fairness is auditable only if the reason
+// for every price survives, so the record carries the spec's canonical
+// door, not the resolver's finer internal state.
+//
+// S1 MAPPING DECISION (build plan §5, item 3 — explicit, not a rename
+// by habit): the spec's `trial_lock` is ONE door — the 48-hour finisher
+// lock — and the preview's two internal states are its two moments:
+// `trial_early` (buying during the trial at the armed lock) and
+// `lock_return` (buying inside the 48-hour return) both record as
+// `trial_lock`. The moment itself is preserved in the record's
+// `window_reference`. Every other state maps by identity. `none` is
+// for catalogue products with no door pricing (starter, side plan,
+// membership) — the resolver never returns it. The mapping itself is
+// `doorForPriceState` in resolver.ts, and it is total.
+export type Door =
+  | "list"
+  | "window"
+  | "trial_lock"
+  | "completer"
+  | "promo"
+  | "none";
 
 export type WindowDoor = "guide_download" | "account_creation";
 
@@ -23,6 +77,7 @@ export type WindowDoor = "guide_download" | "account_creation";
 // an account — a second account for the same human finds the same record.
 export interface Person {
   person_id: string;
+  business_id: string; // the instance this record lives in (spec §5.1.1)
   account_ids: string[];
   emails: string[];
   // Payment identities (card fingerprints) this person has paid with.
@@ -69,13 +124,139 @@ export interface TrialRecord {
   completed_at: string | null;
 }
 
+// ——— Entitlement rows (spec §5.2, S1) ———
+// Each entitlement a purchase grants is a row on the record, with its
+// own state machine (granted → active / banked / redeemed / paused /
+// revoked / expired) and the timestamps of each change. S1 defines the
+// model and records the program-ownership row at purchase; the bridge
+// rows (premium months, free side plan, host unlock) are granted by
+// S3's grant step, keyed to this same record.
+export type EntitlementKind =
+  | "program_ownership" // lifetime ownership of the program bought
+  | "premium_months" // the bridge's 3 free premium months (S3)
+  | "free_side_plan" // package doors only; banked until chosen (S3)
+  | "host_unlock"; // side-plan unlocks while the host is active (S3)
+
+export type EntitlementState =
+  | "granted"
+  | "active"
+  | "banked"
+  | "redeemed"
+  | "paused"
+  | "revoked"
+  | "expired";
+
+export interface EntitlementStateChange {
+  state: EntitlementState;
+  at: string; // ISO
+}
+
+export interface EntitlementRow {
+  entitlement_id: string;
+  kind: EntitlementKind;
+  state: EntitlementState;
+  state_history: EntitlementStateChange[]; // every change, in order
+  detail: string; // one line naming what the row is
+  plan_id: string | null; // free side plan: the chosen plan; null while unchosen
+}
+
+// ——— Post-fulfilment events (spec §5.2 / §5.18, S1) ———
+// Append-only: a purchase record is never edited in place and never
+// deleted; corrections and lifecycle changes are new events on the
+// record, each dated, each with its one-sentence reason, each linked
+// to its support ticket where one exists. This is the raw material
+// §5.18's chargeback evidence packs assemble from.
+export type PurchaseEventType =
+  | "purchased"
+  | "window_price_voided" // a window price refused at payment (criterion 20)
+  | "problem_reported"
+  | "resolution_pending"
+  | "refunded"
+  | "replaced"
+  | "credited"
+  | "ownership_ended"
+  | "guarantee_claimed"
+  | "guarantee_settled"
+  | "chargeback_opened"
+  | "chargeback_won"
+  | "chargeback_lost"
+  | "closed";
+
+export interface PurchaseEvent {
+  event_id: string;
+  type: PurchaseEventType;
+  at: string; // ISO (UTC)
+  reason: string; // one sentence
+  ticket_ref: string | null; // support ticket link, where one exists
+}
+
+// The record's current post-fulfilment state (spec §5.18's chain:
+// fulfilled → problem_reported → resolution_pending → refunded /
+// replaced / credited → closed). Chargebacks ride as events above,
+// with their deadline stored on the event's reason until S7.
+export type FulfilmentState =
+  | "fulfilled"
+  | "problem_reported"
+  | "resolution_pending"
+  | "refunded"
+  | "replaced"
+  | "credited"
+  | "closed";
+
+// The bridge credit's state on a flagship record (spec §5.2). Null on
+// products that carry no credit basis.
+export type CreditState = "pending_retest" | "open" | "redeemed" | "expired";
+
+// The guarantee state ON the purchase record (spec §5.2). The detailed
+// claim lives in the GuaranteeBook (guarantee.ts) and is formally
+// linked by guarantee_claim_id; this field mirrors the claim's status
+// whenever the guarantee machinery writes it, so the record alone
+// shows where the guarantee stands. The vocabulary is the preview's
+// GuaranteeStatus, which refines the spec's chain (armed ≈ in_block /
+// awaiting_retest; the spec's claimable ≈ eligible here). Products the
+// guarantee does not cover record "not_applicable".
+export type PurchaseGuaranteeState = GuaranteeStatus | "not_applicable";
+
+// ——— The purchase record (spec §5.2, completed by S1) ———
 export interface PurchaseRecord {
   purchase_id: string;
-  product: ProductKind;
-  price_paid: number;
-  price_state: PriceState;
-  purchased_at: string; // ISO
+  business_id: string; // the instance's business identity (§5.1.1)
+  // Both keys, deliberately (build plan §5, item 7): the ACCOUNT is
+  // the record's identity spine (spec §5.2); the PERSON is the
+  // fairness key — one window per person is enforced against it.
+  account_id: string;
+  person_id: string;
+  // The provider's identifier for the settled charge. Null in the
+  // preview: checkout() is the settlement seam until S5's webhook
+  // creates records from real settlement events and fills this in.
+  provider_transaction_id: string | null;
+  purchased_at: string; // ISO (UTC)
+  currency: string;
+  amount_paid: number; // what the buyer actually paid
+  list_price: number; // the undiscounted price of the item, at purchase time
+  product_kind: ProductKind;
+  door: Door; // the entitlement state the price came from (see Door)
+  // The one-sentence reason the resolver printed on the order summary
+  // before payment, stored verbatim. A record with no reason is a
+  // defect (spec §5.2).
+  price_reason: string;
+  // Where a door price was used, the entitlement it rested on (window
+  // opened at / lock armed at / completer earned at / promo window
+  // id), so one-window-per-person enforcement is provable from
+  // records, not memory. Null at list and for door-less products.
+  window_reference: string | null;
   payment_identity_id: string;
+  entitlements: EntitlementRow[];
+  // Credit basis (flagship purchases): the amount actually paid —
+  // never list, never counted twice. Null where no basis exists.
+  credit_basis: number | null;
+  credit_window_opens_at: string | null; // set at the first retest result (S3)
+  credit_window_closes_at: string | null; // computed by S3 from the config length
+  credit_state: CreditState | null;
+  guarantee_state: PurchaseGuaranteeState;
+  guarantee_claim_id: string | null;
+  fulfilment_state: FulfilmentState;
+  events: PurchaseEvent[]; // append-only
   refunded_at: string | null; // full refund only; a guarantee CREDIT is not a refund
   // Guarantee bookkeeping (Phase 2): set when the purchase's Flagship
   // ownership has ended via a settled cash-guarantee claim.
@@ -160,6 +341,7 @@ export interface GuaranteeClaim {
 
 // ——— The registry (the spine, in memory) ———
 export interface Registry {
+  business_id: string; // every record in this registry lives in this instance (§5.1.1)
   persons: Record<string, Person>;
   account_to_person: Record<string, string>;
   email_to_person: Record<string, string>;
@@ -170,7 +352,7 @@ export interface Registry {
 
 // ——— Resolver output ———
 export interface ResolvedPrice {
-  product: ProductKind;
+  product: FlagshipProduct;
   price: number;
   list_price: number;
   state: PriceState;

@@ -60,6 +60,7 @@ function requireStage(state: FlowState, stages: FlowState["stage"][], what: stri
 export function toResolverPerson(state: FlowState): Person {
   return {
     person_id: state.account_id ?? "hero-flow-visitor",
+    business_id: "fl-best-trainer",
     account_ids: state.account_id ? [state.account_id] : [],
     emails: state.account_email ? [state.account_email] : [],
     payment_identity_ids: [],
@@ -93,11 +94,33 @@ export function toResolverPerson(state: FlowState): Person {
     purchases: state.purchase
       ? [{
           purchase_id: "hero-flow-purchase",
-          product: state.purchase.kind,
-          price_paid: state.purchase.price,
-          price_state: state.purchase.via,
+          business_id: "fl-best-trainer",
+          account_id: state.account_id ?? "hero-flow-visitor",
+          person_id: state.account_id ?? "hero-flow-visitor",
+          provider_transaction_id: null,
           purchased_at: state.window_opens_at ?? iso(0),
+          currency: "USD",
+          amount_paid: state.purchase.price,
+          list_price: state.purchase.price,
+          product_kind: state.purchase.kind === "package" ? "flagship_package" : "flagship_program_only",
+          // The spec door for the flow's finer `via` state (S1 mapping,
+          // lib/purchase-system/types.ts): both lock moments record as
+          // the one trial_lock door.
+          door: state.purchase.via === "lock_return" || state.purchase.via === "trial_early"
+            ? "trial_lock"
+            : state.purchase.via,
+          price_reason: "Hero-flow preview purchase — priced by the one resolver.",
+          window_reference: null,
           payment_identity_id: "hero-flow-preview",
+          entitlements: [],
+          credit_basis: state.purchase.price,
+          credit_window_opens_at: null,
+          credit_window_closes_at: null,
+          credit_state: "pending_retest",
+          guarantee_state: "in_block",
+          guarantee_claim_id: null,
+          fulfilment_state: "fulfilled",
+          events: [],
           refunded_at: null,
           ownership_ended_at: null,
         }]

@@ -6,6 +6,7 @@
 // retest, and a January promo week. Mock state only — no database, no real
 // email, no real payments.
 
+import { INSTANCE_CONFIG } from "./config";
 import type { Person } from "./types";
 
 export const PS_DEMO_NOW = new Date("2026-12-10T15:00:00Z").getTime();
@@ -31,6 +32,7 @@ export const PS_SPOUSE_EMAIL = "spouse@example.com";
 export function createDirectBuyer(now: number): Person {
   return {
     person_id: "person-direct-buyer",
+    business_id: INSTANCE_CONFIG.business_id,
     account_ids: ["acct-direct-buyer"],
     emails: ["direct-buyer@example.com"],
     payment_identity_ids: [],

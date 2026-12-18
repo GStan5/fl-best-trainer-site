@@ -214,7 +214,7 @@ export default function PurchasePreview() {
           <button style={S.btn} onClick={() => doCheckout("package")}>Buy the package</button>
           <button style={S.btnAlt} onClick={() => doCheckout("program_only")}>Buy program only</button>
           {visitor && visitor.purchases.length > 0 && (
-            <pre style={S.pre}>{visitor.purchases.map((x) => `${fmtD(x.purchased_at)} — ${x.product} $${x.price_paid} via ${x.price_state} on ${x.payment_identity_id}${x.refunded_at ? " (refunded)" : ""}${x.ownership_ended_at ? " (ownership ended — guarantee)" : ""}`).join("\n")}</pre>
+            <pre style={S.pre}>{visitor.purchases.map((x) => `${fmtD(x.purchased_at)} — ${x.product_kind} $${x.amount_paid} via ${x.door} on ${x.payment_identity_id}${x.refunded_at ? " (refunded)" : ""}${x.ownership_ended_at ? " (ownership ended — guarantee)" : ""}`).join("\n")}</pre>
           )}
           <p style={S.note}>
             The price and its reason print BEFORE payment (G96) — checkout applies the best entitled price, and the
@@ -260,10 +260,10 @@ export default function PurchasePreview() {
             } catch (e) { say(`Spouse checkout refused: ${(e as Error).message}`); }
           }}>Spouse buys on the shared household card</button>
           {spouse && spouse.purchases.length > 0 && (
-            <pre style={S.pre}>{spouse.purchases.map((x) => `spouse — ${x.product} $${x.price_paid} via ${x.price_state} on ${x.payment_identity_id}`).join("\n")}</pre>
+            <pre style={S.pre}>{spouse.purchases.map((x) => `spouse — ${x.product_kind} $${x.amount_paid} via ${x.door} on ${x.payment_identity_id}`).join("\n")}</pre>
           )}
           {farmer && farmer.purchases.length > 0 && (
-            <pre style={S.pre}>{farmer.purchases.map((x) => `farmer — ${x.product} $${x.price_paid} via ${x.price_state} on ${x.payment_identity_id}`).join("\n")}</pre>
+            <pre style={S.pre}>{farmer.purchases.map((x) => `farmer — ${x.product_kind} $${x.amount_paid} via ${x.door} on ${x.payment_identity_id}`).join("\n")}</pre>
           )}
         </div>
 

@@ -57,13 +57,14 @@ test("the five-part test: each disqualifier fails eligibility on its own", () =>
     assert.equal(promoEligibility(p, JAN + DAY).eligible, false);
     assert.equal(resolvePrice(p, "package", JAN + DAY).price, 763); // their window price, not the promo
   }
-  // 4. Starter completer (holds $763 with no clock — promo never quoted)
+  // 4. Starter completer (holds $651 with no clock — promo never quoted;
+  // corrected 2026-12-18, S1: completer is $651, not the $763 lock price)
   {
     const { r, p } = lapsedPerson("comp@example.com");
     startStarter(r, p, BEFORE + DAY);
     completeStarter(r, p, BEFORE + 50 * DAY);
     assert.equal(promoEligibility(p, JAN + DAY).eligible, false);
-    assert.equal(resolvePrice(p, "package", JAN + DAY).price, 763);
+    assert.equal(resolvePrice(p, "package", JAN + DAY).price, 651);
   }
   // 5. mid-trial
   {
@@ -73,20 +74,20 @@ test("the five-part test: each disqualifier fails eligibility on its own", () =>
   }
 });
 
-test("the promo never beats an entitlement: a completer inside a promo window still sees $763, not $999", () => {
+test("the promo never beats an entitlement: a completer inside a promo window still sees $651, not $999", () => {
   const { r, p } = lapsedPerson();
   startStarter(r, p, BEFORE + DAY);
   completeStarter(r, p, BEFORE + 50 * DAY);
   const res = resolvePrice(p, "package", JAN + DAY);
-  assert.equal(res.price, 763);
+  assert.equal(res.price, 651);
   assert.equal(res.state, "completer");
 });
 
 test("a promo purchase is a purchase: it ends eligibility forever after", () => {
   const { r, p } = lapsedPerson();
   const out = checkout(r, p.person_id, "package", "card-1", JAN + DAY);
-  assert.equal(out.purchase.price_paid, 999);
-  assert.equal(out.purchase.price_state, "promo");
+  assert.equal(out.purchase.amount_paid, 999);
+  assert.equal(out.purchase.door, "promo");
   assert.equal(promoEligibility(p, MAY + DAY).eligible, false);
 });
 

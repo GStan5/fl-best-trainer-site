@@ -12,15 +12,33 @@
 // - A buyer with no entitlement checks out at list, with the doors shown
 //   (directBuySurface) — trial first, per the pairing principle.
 
-import { PURCHASE_CONFIG as C } from "./config";
+import { INSTANCE_CONFIG, PURCHASE_CONFIG as C } from "./config";
 import { activePromoWindow, promoEligibility } from "./promo";
 import { getPerson, iso, ms, nextId } from "./spine";
+import { flagshipKind } from "./types";
 import type {
-  CheckoutResult, Person, PriceState, ProductKind, Registry, ResolvedPrice,
+  CheckoutResult, Door, EntitlementRow, FlagshipProduct, Person, PriceState,
+  PurchaseEvent, PurchaseRecord, Registry, ResolvedPrice,
 } from "./types";
 
-const listFor = (product: ProductKind) =>
+const listFor = (product: FlagshipProduct) =>
   product === "package" ? C.package_list_price : C.program_only_list_price;
+
+/**
+ * The S1 door mapping (see the Door type in types.ts for the decision):
+ * the spec's canonical door for a resolver price state. Total — every
+ * state maps; `none` is never returned, because door-less catalogue
+ * products do not pass through the resolver.
+ */
+export function doorForPriceState(state: PriceState): Door {
+  switch (state) {
+    case "lock_return":
+    case "trial_early":
+      return "trial_lock";
+    default:
+      return state;
+  }
+}
 
 interface Candidate {
   state: PriceState;
@@ -28,7 +46,7 @@ interface Candidate {
   reason: string;
 }
 
-function candidates(p: Person, product: ProductKind, now: number, cfg: typeof C = C): Candidate[] {
+function candidates(p: Person, product: FlagshipProduct, now: number, cfg: typeof C = C): Candidate[] {
   const out: Candidate[] = [];
   const fmt = (isoStr: string) =>
     new Date(isoStr).toLocaleDateString("en-US", { month: "long", day: "numeric" });
@@ -110,7 +128,7 @@ function candidates(p: Person, product: ProductKind, now: number, cfg: typeof C 
  * lower price; the promo is quoted only when it is strictly the best price
  * the person holds (it is never shown to someone holding better).
  */
-export function resolvePrice(p: Person, product: ProductKind, now: number, cfg: typeof C = C): ResolvedPrice {
+export function resolvePrice(p: Person, product: FlagshipProduct, now: number, cfg: typeof C = C): ResolvedPrice {
   const list = listFor(product);
   const cands = candidates(p, product, now, cfg);
   const best = cands.reduce<Candidate | null>(
@@ -148,7 +166,7 @@ export function assessWindowUseAtPayment(
 ): WindowUseAssessment {
   for (const other of Object.values(r.persons)) {
     const prior = other.purchases.find(
-      (x) => x.payment_identity_id === paymentIdentityId && x.price_state === "window" && x.refunded_at === null,
+      (x) => x.payment_identity_id === paymentIdentityId && x.door === "window" && x.refunded_at === null,
     );
     if (!prior) continue;
     const samePerson =
@@ -157,7 +175,7 @@ export function assessWindowUseAtPayment(
     if (samePerson) {
       return {
         verdict: "void",
-        reason: "The first-week price is once per person, and this payment method already used it — so this purchase is at the price below. Finish Starter and the $763 is yours again, with no clock on it.",
+        reason: `The first-week price is once per person, and this payment method already used it — so this purchase is at the price below. Finish Starter and the $${C.completer_package_price} completer price is yours again, with no clock on it.`,
       };
     }
     return {
@@ -177,8 +195,52 @@ export function assessWindowUseAtPayment(
  * window price, the price is corrected BEFORE the purchase is recorded —
  * the buyer is never charged the voided price and never surprised after.
  */
+/** The entitlement a door price rested on, recorded on the purchase so
+ *  one-window-per-person enforcement is provable from records (§5.2).
+ *  Read from the person's state BEFORE checkout consumes anything. */
+function windowReference(p: Person, state: PriceState, now: number): string | null {
+  switch (state) {
+    case "window":
+      return p.window ? `window opened ${p.window.opened_at}` : null;
+    case "trial_early":
+      return p.lock?.armed_at ? `trial lock armed ${p.lock.armed_at}` : null;
+    case "lock_return":
+      return p.lock
+        ? `trial lock armed ${p.lock.armed_at ?? "unknown"}; 48-hour return opened ${p.lock.return_opens_at ?? "unknown"}`
+        : null;
+    case "completer":
+      return p.starter?.completed_at ? `starter completed ${p.starter.completed_at}` : null;
+    case "promo": {
+      const w = activePromoWindow(now);
+      return w ? `promo window ${w.id}` : null;
+    }
+    default:
+      return null;
+  }
+}
+
+/** The program-ownership entitlement row every flagship purchase
+ *  carries from the moment of purchase (spec §5.2). The bridge rows
+ *  (premium months, free side plan, host unlock) are granted by S3's
+ *  grant step against this same record — they are not created here. */
+function ownershipRow(r: Registry, product: FlagshipProduct, now: number): EntitlementRow {
+  return {
+    entitlement_id: nextId(r, "entitlement"),
+    kind: "program_ownership",
+    state: "active",
+    state_history: [
+      { state: "granted", at: iso(now) },
+      { state: "active", at: iso(now) },
+    ],
+    detail: product === "package"
+      ? "Flagship package — owned for life."
+      : "Flagship program only — owned for life.",
+    plan_id: null,
+  };
+}
+
 export function checkout(
-  r: Registry, personId: string, product: ProductKind, paymentIdentityId: string, now: number,
+  r: Registry, personId: string, product: FlagshipProduct, paymentIdentityId: string, now: number,
 ): CheckoutResult {
   const p = getPerson(r, personId);
   if (p.account_ids.length === 0) {
@@ -202,13 +264,55 @@ export function checkout(
     }
   }
 
-  const purchase = {
+  // The full §5.2 record (S1). In the preview, checkout() is the
+  // settlement seam: provider_transaction_id stays null until S5's
+  // settlement webhook creates records from real provider events.
+  const events: PurchaseEvent[] = [];
+  if (windowVoidedReason) {
+    // Criterion 20: the refusal is RECORDED, on the record it produced.
+    events.push({
+      event_id: nextId(r, "event"),
+      type: "window_price_voided",
+      at: iso(now),
+      reason: windowVoidedReason,
+      ticket_ref: null,
+    });
+  }
+  events.push({
+    event_id: nextId(r, "event"),
+    type: "purchased",
+    at: iso(now),
+    reason: resolved.reason,
+    ticket_ref: null,
+  });
+
+  const purchase: PurchaseRecord = {
     purchase_id: nextId(r, "purchase"),
-    product,
-    price_paid: resolved.price,
-    price_state: resolved.state,
+    business_id: p.business_id,
+    account_id: p.account_ids[0],
+    person_id: p.person_id,
+    provider_transaction_id: null,
     purchased_at: iso(now),
+    currency: INSTANCE_CONFIG.currency,
+    amount_paid: resolved.price,
+    list_price: resolved.list_price,
+    product_kind: flagshipKind(product),
+    door: doorForPriceState(resolved.state),
+    price_reason: resolved.reason, // stored verbatim (§5.2)
+    window_reference: windowReference(p, resolved.state, now),
     payment_identity_id: paymentIdentityId,
+    entitlements: [ownershipRow(r, product, now)],
+    // Credit basis (§5.2): the amount actually paid, recorded at
+    // purchase in state pending_retest. S3 owns opening the window
+    // at the first retest and computing its close.
+    credit_basis: resolved.price,
+    credit_window_opens_at: null,
+    credit_window_closes_at: null,
+    credit_state: "pending_retest",
+    guarantee_state: "in_block", // flagship only; the hoop is not yet met
+    guarantee_claim_id: null,
+    fulfilment_state: "fulfilled",
+    events,
     refunded_at: null,
     ownership_ended_at: null,
   };
@@ -236,11 +340,21 @@ export function refundPurchase(r: Registry, personId: string, purchaseId: string
   const buy = p.purchases.find((x) => x.purchase_id === purchaseId);
   if (!buy) throw new Error(`unknown purchase ${purchaseId}`);
   buy.refunded_at = iso(now);
+  buy.fulfilment_state = "refunded";
+  buy.events.push({
+    event_id: nextId(r, "event"),
+    type: "refunded",
+    at: iso(now),
+    reason: "This purchase was fully refunded.",
+    ticket_ref: null,
+  });
 }
 
 // ——— The direct-buy route (built for the first time) ———
 
-export interface Door {
+// A direct-buy door CARD (not the record's Door taxonomy in types.ts —
+// renamed in S1 when the spec's Door landed, to end the collision).
+export interface BuyDoor {
   id: "trial" | "guide" | "account" | "starter";
   title: string;
   line: string;
@@ -253,12 +367,12 @@ export interface Door {
  * plus any live promo (carried in the resolved price when eligible).
  * The discount is one real step away, never handed over for arriving.
  */
-export function directBuySurface(p: Person, product: ProductKind, now: number): {
+export function directBuySurface(p: Person, product: FlagshipProduct, now: number): {
   resolved: ResolvedPrice;
-  doors: Door[];
+  doors: BuyDoor[];
 } {
   const resolved = resolvePrice(p, product, now);
-  const doors: Door[] = [
+  const doors: BuyDoor[] = [
     {
       id: "trial",
       title: "Start the free 4-week trial",
@@ -277,7 +391,7 @@ export function directBuySurface(p: Person, product: ProductKind, now: number): 
     {
       id: "starter",
       title: "Finish Starter",
-      line: "Finishing Starter earns the $763 completer price any time, with no clock on it.",
+      line: `Finishing Starter earns the $${C.completer_package_price} completer price any time, with no clock on it.`,
     },
   ];
   return { resolved, doors };
@@ -291,5 +405,5 @@ export function lapsedStatement(p: Person, now: number): string | null {
   if (!p.window || now < ms(p.window.closes_at) || p.window.consumed_at) return null;
   const fmt = (isoStr: string) =>
     new Date(isoStr).toLocaleDateString("en-US", { month: "long", day: "numeric" });
-  return `The first-week price is once per person. Yours ran ${fmt(p.window.opened_at)} through ${fmt(p.window.closes_at)}. Starter is the road back to $763 — finish it and the price is yours again, with no clock on it.`;
+  return `The first-week price is once per person. Yours ran ${fmt(p.window.opened_at)} through ${fmt(p.window.closes_at)}. Starter is the road back to $${C.completer_package_price} — finish it and the completer price is yours again, with no clock on it.`;
 }

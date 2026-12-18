@@ -3,7 +3,7 @@
 // lock, completer, purchases, credits, referral counters) hangs off the
 // PERSON, so a second account for the same human finds the same record.
 
-import { PURCHASE_CONFIG as C } from "./config";
+import { INSTANCE_CONFIG, PURCHASE_CONFIG as C } from "./config";
 import type { Person, Registry, WindowDoor } from "./types";
 
 const DAY = 24 * 3600_000;
@@ -13,6 +13,7 @@ export const ms = (s: string) => new Date(s).getTime();
 
 export function createRegistry(): Registry {
   return {
+    business_id: INSTANCE_CONFIG.business_id,
     persons: {},
     account_to_person: {},
     email_to_person: {},
@@ -28,6 +29,7 @@ function newPerson(r: Registry, email: string | null, now: number): Person {
   const id = nextId(r, "person");
   const p: Person = {
     person_id: id,
+    business_id: r.business_id,
     account_ids: [],
     emails: email ? [email] : [],
     payment_identity_ids: [],

@@ -128,8 +128,11 @@ test("takeStarter from the list choice screen; finishing Starter earns the compl
   const s = takeStarter(lapsed, "premium_first_month", doneAt + 48 * HOUR);
   assert.equal(s.stage, "starter_active");
   assert.equal(s.starter_via, "premium_first_month");
-  assert.equal(starterCompletionPrice("package"), 763);
-  assert.equal(starterCompletionPrice("program_only"), 463);
+  // CORRECTED 2026-12-18 (S1): completer is $651/$351 on the standalone
+  // Starter path (the $149 counts; totals $800/$500) — $763/$463 is the
+  // window/trial-lock pair. See lib/purchase-system/config.ts.
+  assert.equal(starterCompletionPrice("package"), 651);
+  assert.equal(starterCompletionPrice("program_only"), 351);
 });
 
 test("price display: $37 is NEVER Starter's price — it is the first month of premium, plan free", () => {
@@ -236,9 +239,9 @@ test("finishing Starter: the buy transitions charge the completer price the page
   const finished = completeStarter(started, doneAt + 49 * HOUR + 42 * DAY);
   assert.equal(finished.stage, "starter_completed");
   const pkg = buyPackage(finished, doneAt + 200 * DAY); // no clock on the completer price
-  assert.deepEqual(pkg.purchase, { kind: "package", price: 763, via: "completer" });
+  assert.deepEqual(pkg.purchase, { kind: "package", price: 651, via: "completer" });
   const po = buyProgramOnly(finished, doneAt + 200 * DAY);
-  assert.deepEqual(po.purchase, { kind: "program_only", price: 463, via: "completer" });
+  assert.deepEqual(po.purchase, { kind: "program_only", price: 351, via: "completer" });
 });
 
 // ——— Illegal transitions throw (fail closed) ———

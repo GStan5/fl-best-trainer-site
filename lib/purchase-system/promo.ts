@@ -59,8 +59,8 @@ export function priceProtectionCandidates(r: Registry, w: PromoWindowConfig): Pr
   for (const p of Object.values(r.persons)) {
     for (const buy of p.purchases) {
       if (
-        buy.product === "package" &&
-        buy.price_state === "list" &&
+        buy.product_kind === "flagship_package" &&
+        buy.door === "list" &&
         buy.refunded_at === null &&
         ms(buy.purchased_at) >= from &&
         ms(buy.purchased_at) < opens &&

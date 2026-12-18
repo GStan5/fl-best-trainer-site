@@ -8,19 +8,29 @@ export const PURCHASE_CONFIG = {
   package_list_price: 1200, // Flagship package, list
   program_only_list_price: 900, // Flagship program only, list
   window_package_price: 763, // first-week window price, package (decided)
-  completer_package_price: 763, // earned by finishing Starter (decided)
-  completer_program_only_price: 463, // earned by finishing Starter (decided)
+  // Starter-path completer prices — CORRECTED 2026-12-18 (S1 build):
+  // these were 763/463, which merged the completer price with the
+  // window/trial-lock price. The decided record separates them (Gavin
+  // tap 2026-11-28; spec §4): the standalone Starter path pays $149 for
+  // Starter, and the $149 counts — completer is $651 package / $351
+  // program-only, so every path totals $800 / $500. $763/$463 remains
+  // the window and trial-lock price (and the membership path's pair).
+  completer_package_price: 651, // earned by finishing Starter — standalone path (decided)
+  completer_program_only_price: 351, // earned by finishing Starter — standalone path (decided)
   promo_package_price: 999, // quarterly promo, package only in v1 (adopted)
+  starter_price: 149, // Starter, standalone (decided record; spec §4)
 
   // ——— Program-only in the window (plan item 10 sub-item — DECIDED
   // 2026-12-11, Gavin, agreeing with the joint Grim/Alex/Stan
   // recommendation) ———
   // The first-week window discounts program-only to $463, the same
   // first-week deal the package carries ($763): in the first week both
-  // versions carry the same deal. After the week, the only way back to
-  // $463 is earning it by finishing Starter — and the finisher's $463
-  // never expires, while the window's does. Program-only stays an
-  // unadvertised product; the Flagship + premium pair is the hero offer.
+  // versions carry the same deal. After the week, the window's $463 is
+  // gone; finishing Starter earns the completer price instead ($351
+  // program-only on the standalone path — see the correction note
+  // above), and the finisher's price never expires, while the window's
+  // does. Program-only stays an unadvertised product; the Flagship +
+  // premium pair is the hero offer.
   program_only_window_price_enabled: true,
   program_only_window_price: 463, // value used only when the switch is ON
 
@@ -87,3 +97,43 @@ export const PROMO_CALENDAR: PromoWindowConfig[] = [
 ];
 
 export type PurchaseConfig = typeof PURCHASE_CONFIG;
+
+// ——— Instance identity (spec §5.1.1, S1) ———
+// Every record the purchase system creates carries the instance's
+// business identity, so Profile 1's store can never be confused with
+// another business's. Instance data, not a tunable: it changes only
+// when a new instance is stood up, never as a pricing decision.
+export const INSTANCE_CONFIG = {
+  business_id: "fl-best-trainer", // Profile 1's instance identity
+  currency: "USD", // the currency every transaction in this instance settles in
+} as const;
+
+// ——— Product catalogue (spec §5.2, S1) ———
+// The Profile's product catalogue is CONFIG-DEFINED, not a code list:
+// adding a product is a config change here, never a code change in the
+// record model. `list_price` is null where the decided record carries
+// no single list price for the kind (membership is tier-priced).
+// Only the two flagship kinds are priced by the resolver today; the
+// rest exist so purchase records can carry them from day one.
+import type { ProductKind } from "./types";
+
+export interface CatalogueProduct {
+  kind: ProductKind;
+  label: string;
+  list_price: number | null;
+}
+
+export const PRODUCT_CATALOGUE: CatalogueProduct[] = [
+  { kind: "flagship_package", label: "Flagship — package", list_price: PURCHASE_CONFIG.package_list_price },
+  { kind: "flagship_program_only", label: "Flagship — program only", list_price: PURCHASE_CONFIG.program_only_list_price },
+  { kind: "starter", label: "Starter", list_price: PURCHASE_CONFIG.starter_price },
+  { kind: "side_plan", label: "Side plan", list_price: PURCHASE_CONFIG.side_plan_list_value },
+  { kind: "membership_cycle", label: "Membership — 4-week cycle", list_price: null },
+  { kind: "membership_annual", label: "Membership — annual", list_price: null },
+];
+
+export const catalogueProduct = (kind: ProductKind): CatalogueProduct => {
+  const row = PRODUCT_CATALOGUE.find((x) => x.kind === kind);
+  if (!row) throw new Error(`product kind ${kind} is not in the Profile catalogue`);
+  return row;
+};
