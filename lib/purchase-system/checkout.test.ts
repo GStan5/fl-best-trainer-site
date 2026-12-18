@@ -392,6 +392,7 @@ test("a failed grant is retryable: the retry completes it, once, with no operato
     status: "settled", created_at: iso(T0),
     settled_purchase_id: buy.purchase_id, settled_provider_transaction_id: "fake_txn_manual",
     referral_done: false, bridge_granted: false,
+    credit_plan: null, provider_amount: 1200, credit_spent: true, // no credit on this fixture attempt
   };
   book.attempts.push(attempt);
 

@@ -27,12 +27,14 @@
 //     double-counted" — spec §4).
 
 import {
-  CREDIT_TYPE_CONFIG, MANUAL_CREDIT_AUTHORITY, membershipTier,
-  PURCHASE_CONFIG as C, type CreditTypeConfig, type ManualCreditAuthorityTier,
+  CREDIT_CONSUMPTION, CREDIT_TYPE_CONFIG, MANUAL_CREDIT_AUTHORITY, membershipTier,
+  PURCHASE_CONFIG as C, shelfPlanById,
+  type CreditConsumptionConfig, type CreditTypeConfig, type ManualCreditAuthorityTier,
 } from "./config";
-import { getPerson, iso, nextId } from "./spine";
+import { getPerson, iso, ms, nextId } from "./spine";
 import type {
-  CreditEntry, CreditStatus, CreditType, Person, PurchaseRecord, Registry,
+  CreditEntry, CreditStatus, CreditType, PaymentComposition,
+  PaymentCompositionLine, Person, PurchaseRecord, Registry,
 } from "./types";
 
 const DAY_MS = 24 * 3600_000;
@@ -48,8 +50,9 @@ export interface IssueCreditInput {
   issued_by?: string | null;
   /** Spend-restriction override. Absent, the entry carries its
    *  TYPE's restriction from CREDIT_TYPE_CONFIG (the side_plan_promo
-   *  row's "side_plans" is the one restriction in force today). */
-  restricted_to?: "side_plans" | null;
+   *  row's "side_plans" and the first_block row's "flagship" are the
+   *  restrictions in force today). */
+  restricted_to?: "side_plans" | "flagship" | null;
 }
 
 /** The expiry a new entry of this type carries, from the type's
@@ -87,6 +90,9 @@ export function issueCredit(
     restricted_to: input.restricted_to !== undefined ? input.restricted_to : types[input.type].restricted_to,
     pair_person_id: null,
     pair_event_key: null,
+    held_amount: 0,
+    held_attempt_id: null,
+    spent_amount: 0,
   };
   person.credits.push(entry);
   return entry;
@@ -95,21 +101,42 @@ export function issueCredit(
 // ——— The spend guard: the ledger's surface restriction ———
 
 /** The surfaces a general credit can be spent on. */
-export type CreditSpendSurface = "side_plan" | "membership" | "flagship";
+export type CreditSpendSurface = "side_plan" | "membership" | "flagship" | "starter";
+
+/** Does an entry's restriction confine it to this surface, match
+ *  this surface, or not apply? The planner (below) and the guard
+ *  read the same answer — the restriction is data, the match is
+ *  this one function. */
+export function restrictionMatches(
+  restrictedTo: CreditEntry["restricted_to"], surface: CreditSpendSurface,
+): boolean {
+  if (restrictedTo === "side_plans") return surface === "side_plan";
+  if (restrictedTo === "flagship") return surface === "flagship";
+  return true;
+}
 
 /**
  * The ledger's spend guard (shelf spec §5.6.4: the restriction is
- * the LEDGER's per-type surface restriction). An entry whose
- * restricted_to names a surface family spends ONLY there; any other
- * surface is refused, here, by the ledger that issued it — callers
- * (the shelf included) defer to this guard rather than re-deriving
- * the rule from the entry's type. Unrestricted entries pass every
- * surface. This is the one spend rule; a future checkout consumer
- * calls it before applying any entry.
+ * the LEDGER's per-type surface restriction; credit-consumption
+ * spec A.8: this guard is the enforcement point for A.2 and A.3
+ * step 1). An entry whose restricted_to names a surface family
+ * spends ONLY there; any other surface is refused, here, by the
+ * ledger that issued it — callers (the shelf included) defer to
+ * this guard rather than re-deriving the rule from the entry's
+ * type. Unrestricted entries pass every surface. Bridge credit
+ * never passes at all: it is not general credit (A.2) and spends
+ * only through its own redemption mechanics (bridge.ts), toward
+ * the first annual premium, inside its window.
  */
 export function assertCreditSpendable(entry: CreditEntry, surface: CreditSpendSurface): void {
+  if (entry.type === "bridge") {
+    throw new Error(`credit ${entry.credit_id} is bridge credit — it spends only toward the first annual premium, through its own redemption, never at a ${surface} checkout`);
+  }
   if (entry.restricted_to === "side_plans" && surface !== "side_plan") {
     throw new Error(`credit ${entry.credit_id} is spendable only toward a side plan, not ${surface}`);
+  }
+  if (entry.restricted_to === "flagship" && surface !== "flagship") {
+    throw new Error(`credit ${entry.credit_id} is spendable only toward a Flagship purchase, not ${surface}`);
   }
 }
 
@@ -121,6 +148,292 @@ export function creditBySource(
   return person.credits.find(
     (c) => c.type === type && c.source_ref === sourceRef && c.status !== "revoked",
   ) ?? null;
+}
+
+// ——— Consumption: plan, hold, spend, release (credit-consumption
+// spec A.1, A.3, A.4) ———
+// Issuance above records what the business owes its buyers; this
+// section is how that money is SPENT at a checkout. The shape is
+// the amendment's: the resolver prices first and alone (credit
+// never touches price, door, or reason); the planner computes an
+// application plan in the A.3 order; the plan's dollars are HELD
+// under the checkout attempt, so one dollar can never be promised
+// to two checkouts; and they are SPENT only at settlement, through
+// the spend guard above, linked to the purchase record the
+// settlement creates. A hold releases back to the entry's exact
+// prior state on every attempt end state that is not a settlement.
+//
+// The DP defaults are config (the credit_consumption row): DP-1
+// first-block auto-apply, DP-2 general-credit auto-apply. Both are
+// DEFAULT-PENDING-GAVIN recommended defaults — the switches exist
+// so a ruling is a row edit, and the build proceeds under them.
+
+/** Dollars of this entry not yet spent (its amount never moves). */
+export function creditRemaining(entry: CreditEntry): number {
+  return entry.amount - (entry.spent_amount ?? 0);
+}
+
+/** Dollars of this entry a new plan may promise: unspent and
+ *  unheld. A held entry is excluded from new plans whole
+ *  (criterion 4) — its unheld remainder is not re-promised either,
+ *  so a plan never has to reason about another attempt's hold. */
+export function creditAvailable(entry: CreditEntry): number {
+  if ((entry.held_amount ?? 0) > 0) return 0;
+  return creditRemaining(entry);
+}
+
+function creditUnexpired(entry: CreditEntry, now: number): boolean {
+  return entry.expires_at === null || ms(entry.expires_at) > now;
+}
+
+export interface CreditApplicationLine {
+  credit_id: string;
+  type: CreditType;
+  amount: number; // dollars this entry pays toward the purchase
+  restricted_to: CreditEntry["restricted_to"];
+  line: string; // the A.5 summary line for this application (DRAFT copy, from config)
+}
+
+export interface CreditApplicationPlan {
+  lines: CreditApplicationLine[];
+  credit_total: number;
+  remainder: number; // what the provider is asked for (0 = credit covers the price in full)
+}
+
+/** Where an applied credit came from, in the buyer's words — the
+ *  {source} the A.5 applied line names. From the config row's
+ *  source labels; a completion credit names the plan the buyer
+ *  finished (its reason carries the plan's name or catalog id —
+ *  an id is rendered through the shelf's display name, never
+ *  printed raw). */
+export function creditSourceLabel(
+  entry: CreditEntry, cfg: CreditConsumptionConfig = CREDIT_CONSUMPTION,
+): string {
+  const labels = cfg.copy.source_labels;
+  if (entry.type === "completion") {
+    const m = /^You finished (.+?) —/.exec(entry.reason);
+    const raw = m?.[1] ?? null;
+    const planName = raw ? (shelfPlanById(raw)?.name ?? raw) : null;
+    const template = labels["completion"] ?? "finishing {plan}";
+    return template.replace("{plan}", planName ?? "your side plan");
+  }
+  return labels[entry.type] ?? CREDIT_TYPE_CONFIG[entry.type].label.toLowerCase();
+}
+
+/** The A.5 order-summary line for one applied credit (DRAFT copy
+ *  from the config row — the wording gate is the owner's). */
+export function creditApplicationLine(
+  entry: CreditEntry, amount: number, cfg: CreditConsumptionConfig = CREDIT_CONSUMPTION,
+): string {
+  if (entry.type === "first_block") {
+    return cfg.copy.first_block_line.replace("{amount}", String(amount));
+  }
+  return cfg.copy.applied_line
+    .replace("{amount}", String(amount))
+    .replace("{source}", creditSourceLabel(entry, cfg));
+}
+
+/**
+ * Compute the application plan for one purchase (A.3): matching
+ * restricted credit first, oldest first; then general credit,
+ * oldest first (FIFO); the provider takes the remainder. Bridge
+ * credit never enters the order (A.2). Pending referral credit is
+ * not spendable — only vested entries plan. An entry already held
+ * by another attempt is excluded whole (criterion 4). Pure: this
+ * function moves nothing — the hold is holdCreditPlan's act, and
+ * the spend is spendHeldCredit's, at settlement.
+ */
+export function planCreditApplication(
+  person: Person, surface: CreditSpendSurface, amount: number, now: number,
+  cfg: CreditConsumptionConfig = CREDIT_CONSUMPTION,
+): CreditApplicationPlan {
+  const eligible = person.credits.filter((c) =>
+    c.type !== "bridge"
+    && c.status === "vested"
+    && creditUnexpired(c, now)
+    && creditAvailable(c) > 0);
+  const oldestFirst = [...eligible].sort((a, b) =>
+    a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1
+      : a.credit_id < b.credit_id ? -1 : 1);
+  const restricted = oldestFirst.filter((c) =>
+    c.restricted_to !== null && restrictionMatches(c.restricted_to, surface)
+    && (c.type !== "first_block" || cfg.defaults.first_block_auto_apply));
+  const general = cfg.defaults.general_credit_auto_apply
+    ? oldestFirst.filter((c) => c.restricted_to === null)
+    : [];
+
+  const lines: CreditApplicationLine[] = [];
+  let need = amount;
+  for (const entry of [...restricted, ...general]) {
+    if (need <= 0) break;
+    const take = Math.min(creditAvailable(entry), need);
+    if (take <= 0) continue;
+    lines.push({
+      credit_id: entry.credit_id,
+      type: entry.type,
+      amount: take,
+      restricted_to: entry.restricted_to,
+      line: creditApplicationLine(entry, take, cfg),
+    });
+    need -= take;
+  }
+  return { lines, credit_total: amount - need, remainder: need };
+}
+
+/**
+ * Hold a plan's dollars under an attempt (A.1.4). Every line is
+ * re-checked at hold time — the guard, the entry's state, its
+ * availability — and a line that fails throws BEFORE any hold is
+ * placed, so a hold is all-or-nothing: the caller recomputes the
+ * plan from the current ledger and starts the checkout at the
+ * summary again (A.3), never silently substituting after the buyer
+ * has seen the lines. An entry whose hold covers its whole
+ * remaining balance stands in status `held`; a partially held
+ * entry stays `vested` with its held_amount standing.
+ */
+export function holdCreditPlan(
+  person: Person, attemptId: string, plan: CreditApplicationPlan, surface: CreditSpendSurface, now: number,
+): void {
+  const entries: CreditEntry[] = [];
+  for (const line of plan.lines) {
+    const entry = person.credits.find((c) => c.credit_id === line.credit_id);
+    if (!entry) throw new Error(`credit ${line.credit_id} is not on this account — the plan cannot be held`);
+    assertCreditSpendable(entry, surface);
+    if (entry.status !== "vested" || !creditUnexpired(entry, now) || creditAvailable(entry) < line.amount) {
+      throw new Error(`credit ${line.credit_id} changed since the plan was computed — the checkout restarts at the summary with corrected lines`);
+    }
+    entries.push(entry);
+  }
+  for (let i = 0; i < plan.lines.length; i++) {
+    const entry = entries[i];
+    entry.held_amount = plan.lines[i].amount;
+    entry.held_attempt_id = attemptId;
+    if (entry.held_amount >= creditRemaining(entry)) entry.status = "held";
+  }
+}
+
+/**
+ * Release every hold an attempt placed (A.1.4): each entry returns
+ * to its exact prior state — held_amount 0, no attempt, status
+ * `vested` — so the ledger after an abandoned, declined, expired,
+ * or refused checkout is byte-identical to before it (criterion
+ * 5). Idempotent: an attempt holding nothing releases nothing.
+ */
+export function releaseCreditHolds(person: Person, attemptId: string): void {
+  for (const entry of person.credits) {
+    if (entry.held_attempt_id !== attemptId) continue;
+    entry.held_amount = 0;
+    entry.held_attempt_id = null;
+    if (entry.status === "held") entry.status = "vested";
+  }
+}
+
+/**
+ * Spend an attempt's holds against its settled purchase (A.1.5) —
+ * called by the settlement trigger, after the purchase record
+ * exists, and safe under the settlement retry: an attempt whose
+ * holds already converted spends nothing twice. Validation runs
+ * over ALL held entries before any converts (the guard, the
+ * state, the expiry): a failure spends nothing and names the
+ * entries, so the caller can stand the record in grant_pending
+ * and the retry completes the spend once the state is fixed —
+ * the checkout never charges a remainder computed from credit it
+ * then failed to spend. The composition the record carries comes
+ * back with the spend.
+ */
+export function spendHeldCredit(
+  person: Person, attemptId: string, surface: CreditSpendSurface, now: number,
+  orderedCreditIds: string[] = [],
+): { composition_lines: PaymentCompositionLine[]; failed: string[] } {
+  const held = person.credits.filter((c) => c.held_attempt_id === attemptId);
+  if (held.length === 0) return { composition_lines: [], failed: [] };
+  const failed: string[] = [];
+  for (const entry of held) {
+    try {
+      assertCreditSpendable(entry, surface);
+      if ((entry.status !== "vested" && entry.status !== "held") || !creditUnexpired(entry, now)) {
+        throw new Error(`credit ${entry.credit_id} is no longer spendable (status ${entry.status})`);
+      }
+    } catch {
+      failed.push(entry.credit_id);
+    }
+  }
+  if (failed.length > 0) return { composition_lines: [], failed };
+  const composition_lines: PaymentCompositionLine[] = [];
+  for (const entry of held) {
+    const amount = entry.held_amount ?? 0;
+    entry.spent_amount = (entry.spent_amount ?? 0) + amount;
+    entry.held_amount = 0;
+    entry.held_attempt_id = null;
+    entry.status = entry.spent_amount >= entry.amount ? "spent" : "vested";
+    composition_lines.push({
+      credit_id: entry.credit_id, type: entry.type, amount,
+      restricted_to: entry.restricted_to,
+    });
+  }
+  // Composition lines stand in APPLICATION order (A.5): the
+  // attempt's plan order, which the caller passes — restricted
+  // first, then general FIFO — not the ledger's issuance order.
+  const rank = new Map(orderedCreditIds.map((id, i) => [id, i]));
+  composition_lines.sort((a, b) => (rank.get(a.credit_id) ?? 0) - (rank.get(b.credit_id) ?? 0));
+  return { composition_lines, failed: [] };
+}
+
+// ——— Restoration: a refunded purchase's credit comes back (A.6) ———
+// DP-4's recommended default is LIKE-FOR-LIKE: the buyer gets back
+// the same buckets they paid from — each spent credit line returns
+// as a new entry of the same type and restriction (the original
+// entries stay spent: history is append-only, and a restored
+// first-block credit has not been "credited twice," because the
+// purchase it paid for was unwound). Where the caller rules it
+// (ordinary refunds, A.6.1), the purchase's CARD portion also
+// returns — as general credit, never cash (the standing rule).
+// Every restoration is idempotent per (purchase, source line): a
+// refund path that runs twice restores once.
+
+export interface CreditRestoration {
+  entries: CreditEntry[]; // the entries this call created (empty on a replay)
+  credit_restored: number; // dollars of spent credit restored by this call
+  card_portion_restored: number; // dollars of card money returned as credit by this call
+}
+
+export function restoreSpentCredit(
+  r: Registry, person: Person, purchase: PurchaseRecord,
+  opts: { tag: string; include_card_portion: boolean },
+  now: number, cfg: CreditConsumptionConfig = CREDIT_CONSUMPTION,
+): CreditRestoration {
+  const out: CreditRestoration = { entries: [], credit_restored: 0, card_portion_restored: 0 };
+  const composition: PaymentComposition | null = purchase.payment_composition;
+  if (!composition) return out;
+  for (const line of composition.credit_lines) {
+    const sourceRef = `${opts.tag}:${purchase.purchase_id}:${line.credit_id}`;
+    if (creditBySource(person, line.type, sourceRef)) continue;
+    const entry = issueCredit(r, person, {
+      type: line.type,
+      amount: line.amount,
+      reason: cfg.copy.restored_line
+        .replace("{amount}", String(line.amount))
+        .replace("{source}", cfg.copy.composition_labels[line.type] ?? line.type),
+      source_ref: sourceRef,
+      restricted_to: line.restricted_to,
+    }, now);
+    out.entries.push(entry);
+    out.credit_restored += line.amount;
+  }
+  if (opts.include_card_portion && composition.provider_amount > 0) {
+    const sourceRef = `${opts.tag}:${purchase.purchase_id}:card`;
+    if (!creditBySource(person, "refund_credit", sourceRef)) {
+      const entry = issueCredit(r, person, {
+        type: "refund_credit",
+        amount: composition.provider_amount,
+        reason: cfg.copy.card_portion_restored_line.replace("{amount}", String(composition.provider_amount)),
+        source_ref: sourceRef,
+      }, now);
+      out.entries.push(entry);
+      out.card_portion_restored += composition.provider_amount;
+    }
+  }
+  return out;
 }
 
 // ——— Membership-guarantee cycle credit ———
@@ -287,9 +600,13 @@ const bridgeStatusFor = (purchase: PurchaseRecord): CreditStatus => {
 
 function bridgeReason(purchase: PurchaseRecord): string {
   const basis = purchase.credit_basis ?? 0;
+  // DP-6: a partial redemption leaves the remainder standing as
+  // bridge credit — the open line names what is LEFT, not the
+  // original basis. With nothing redeemed the line is unchanged.
+  const remaining = basis - (purchase.credit_redeemed_amount ?? 0);
   switch (purchase.credit_state) {
     case "open":
-      return `Your $${basis} bridge credit is open — put it toward your first annual premium by ${purchase.credit_window_closes_at?.slice(0, 10) ?? "the date on your account"}.`;
+      return `Your $${remaining} bridge credit is open — put it toward your first annual premium by ${purchase.credit_window_closes_at?.slice(0, 10) ?? "the date on your account"}.`;
     case "redeemed":
       return `Your $${basis} bridge credit went toward your first annual premium.`;
     case "expired":
@@ -353,6 +670,9 @@ export function syncBridgeLedgerEntry(
     restricted_to: null, // the bridge's restriction is its credit window, not this field (types.ts)
     pair_person_id: null,
     pair_event_key: null,
+    held_amount: 0, // bridge credit never enters the A.3 hold/spend path (A.2)
+    held_attempt_id: null,
+    spent_amount: 0, // its redemption is tracked on the purchase record (credit_redeemed_amount)
   };
   person.credits.push(entry);
   return entry;

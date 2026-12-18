@@ -250,6 +250,7 @@ test("reconciliation: a credit that cannot trace to its source is an exception",
     reason: "A credit with no recorded source.", created_at: iso(T0), vested_at: iso(T0),
     source_ref: null, expires_at: null, authority_tier: null, issued_by: null,
     restricted_to: null, pair_person_id: null, pair_event_key: null,
+    held_amount: 0, held_attempt_id: null, spent_amount: 0,
   });
   const bridgeEntry = a.person.credits.find((c) => c.type === "bridge");
   assert.ok(bridgeEntry);
@@ -485,6 +486,7 @@ test("the rendered close is plain language: no internal vocabulary, no tenancy w
     reason: "A credit with no recorded source.", created_at: iso(T0), vested_at: iso(T0),
     source_ref: null, expires_at: null, authority_tier: null, issued_by: null,
     restricted_to: null, pair_person_id: null, pair_event_key: null,
+    held_amount: 0, held_attempt_id: null, spent_amount: 0,
   });
   ctx.book.cost_events.push({
     cost_event_id: "cost-scan-1", business_id: ctx.r.business_id,

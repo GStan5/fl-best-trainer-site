@@ -124,6 +124,8 @@ export function toResolverPerson(state: FlowState): Person {
           credit_window_opens_at: null,
           credit_window_closes_at: null,
           credit_state: "pending_retest",
+          credit_redeemed_amount: 0, // consumption field — the hero flow spends no bridge credit
+          payment_composition: null, // consumption field — the hero flow applies no credit
           guarantee_state: "in_block",
           guarantee_claim_id: null,
           failure_state: null, // S6 field — this adapter record stands in no failure state

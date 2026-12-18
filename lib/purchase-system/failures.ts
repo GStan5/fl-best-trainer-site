@@ -35,10 +35,11 @@ import {
   openCaseForAttempt, resolveFailureCase, retrySettlementEffects,
   type CheckoutAttempt, type CheckoutBook, type FailureCase, type RefundRemedy,
 } from "./checkout-flow";
+import { releaseCreditHolds, spendHeldCredit } from "./ledger";
 import type { PaymentsAdapter } from "./payments";
-import { ownershipRow } from "./resolver";
+import { creditBasisFor, ownershipRow } from "./resolver";
 import { getPerson, iso, ms, nextId } from "./spine";
-import type { Registry } from "./types";
+import type { PaymentComposition, Registry } from "./types";
 
 // ——— Buyer-facing views ———
 
@@ -148,11 +149,13 @@ export interface AmountMismatchResolution {
  *
  * complete_at_entitled_price (settled MORE than the order total):
  * the purchase completes at the resolver's price — ownership row,
- * credit basis set exactly once to the entitled amount, the door
- * state the price rested on consumed now that the price is
- * honoured, the guarantee armed, and the settlement effects run
- * (a failure there lands in grant_pending like any other). The
- * excess is recorded as a RefundRemedy for S7's rail.
+ * credit basis set exactly once to the entitled amount (DP-3's
+ * basis when credit paid part of it), the door state the price
+ * rested on consumed now that the price is honoured, the
+ * guarantee armed, and the settlement effects run (a failure
+ * there lands in grant_pending like any other). The excess —
+ * provider money above the entitled provider portion — is
+ * recorded as a RefundRemedy for S7's rail.
  *
  * refund_settled_amount: the full settled amount is recorded as a
  * RefundRemedy for S7's rail; the record keeps its amount_mismatch
@@ -178,8 +181,18 @@ export function resolveAmountMismatch(
   }
   const expected = attempt.resolved.price;
   const settled = purchase.amount_paid;
+  // With credit applied (consumption spec A.1), the provider was
+  // asked for the REMAINDER: `settled` is provider money only, and
+  // the entitled provider amount is the attempt's provider_amount.
+  // The credit side of the order is the attempt's holds, which
+  // stood through the mismatch — the refund remedy releases them,
+  // the completion remedy spends them. No credit → provider_amount
+  // IS the order total and every figure below is the one it has
+  // always been.
+  const providerExpected = attempt.provider_amount;
 
   if (remedy === "refund_settled_amount") {
+    releaseCreditHolds(person, attempt.attempt_id); // A.1.4: the mismatch refusal releases the holds in full
     const remedyRecord = createRefundRemedy(book, attempt.business_id, {
       person_id: person.person_id,
       purchase_id: purchase.purchase_id,
@@ -205,13 +218,37 @@ export function resolveAmountMismatch(
   // the buyer has already paid at least the entitled price. An
   // underpayment's remedy is the refund above (the buyer checks
   // out again at the right price); this function invents no debt.
-  if (settled <= expected) {
+  // With credit held, "the entitled price" splits: the provider
+  // must have settled at least the provider portion, and the held
+  // credit covers the rest — the spend runs FIRST, before the
+  // record is touched, so a spend that cannot validate leaves the
+  // case exactly as it stood.
+  if (settled < providerExpected || (attempt.credit_plan === null && settled <= expected)) {
     throw new Error(
       `case ${caseId}: the settled $${settled} does not cover the entitled $${expected} — completing at the entitled price is not available; the remedy is refund_settled_amount`,
     );
   }
+  let composition: PaymentComposition | null = null;
+  if (attempt.credit_plan) {
+    const spend = spendHeldCredit(
+      person, attempt.attempt_id, "flagship", now,
+      attempt.credit_plan.lines.map((l) => l.credit_id),
+    );
+    if (spend.failed.length > 0) {
+      throw new Error(
+        `case ${caseId}: the held credit (${spend.failed.join(", ")}) can no longer be spent — the case stands open until the ledger state is put right`,
+      );
+    }
+    attempt.credit_spent = true;
+    composition = {
+      credit_lines: spend.composition_lines,
+      provider_amount: providerExpected,
+      provider_transaction_id: purchase.provider_transaction_id,
+    };
+    purchase.payment_composition = composition;
+  }
   purchase.entitlements.push(ownershipRow(r, attempt.product, now));
-  purchase.credit_basis = expected; // set exactly once — the store's fill-once guard carries it
+  purchase.credit_basis = creditBasisFor(expected, composition); // set exactly once — the store's fill-once guard carries it; DP-3 when credit paid part
   purchase.credit_state = "pending_retest";
   purchase.guarantee_state = "in_block";
   purchase.failure_state = null;
@@ -224,11 +261,12 @@ export function resolveAmountMismatch(
   if ((attempt.resolved.state === "lock_return" || attempt.resolved.state === "trial_early") && person.lock) {
     person.lock = { ...person.lock, status: "spent" };
   }
+  const excess = settled - providerExpected; // provider money above the entitled provider portion (the whole excess, when no credit applied)
   purchase.events.push({
     event_id: nextId(r, "event"),
     type: "amount_mismatch_resolved",
     at: iso(now),
-    reason: `We completed your purchase at the order total of $${expected}. The extra $${settled - expected} is being refunded to your card.`,
+    reason: `We completed your purchase at the order total of $${expected}. The extra $${excess} is being refunded to your card.`,
     ticket_ref: null,
   });
 
@@ -237,15 +275,15 @@ export function resolveAmountMismatch(
     purchase_id: purchase.purchase_id,
     case_id: failureCase.case_id,
     provider_transaction_id: purchase.provider_transaction_id ?? "",
-    amount: settled - expected,
-    reason: `You paid $${settled} on an order totalling $${expected} — the extra $${settled - expected} is being refunded.`,
+    amount: excess,
+    reason: `You paid $${settled} on an order totalling $${expected} — the extra $${excess} is being refunded.`,
   }, now);
   failureCase.remedy_id = remedyRecord.remedy_id;
   // The case resolves on the REMEDY — recorded here, before the
   // grant step runs, so a grant failure opens its own grant_pending
   // incident instead of rewriting this case.
   resolveFailureCase(failureCase,
-    `Remedy recorded under the ${failureCase.routed_to_tier} tier: the purchase completed at the entitled $${expected} and the extra $${settled - expected} is refunded through the provider.`, now);
+    `Remedy recorded under the ${failureCase.routed_to_tier} tier: the purchase completed at the entitled $${expected} and the extra $${excess} is refunded through the provider.`, now);
 
   // The grant step runs against the completed record — and can
   // itself land in grant_pending, like any settlement's.
@@ -310,6 +348,7 @@ export async function recheckAttemptPayment(
   // attempt and is logged already_final for the close — never
   // silently granted.
   attempt.status = "abandoned";
+  releaseCreditHolds(getPerson(r, attempt.person_id), attempt.attempt_id); // A.1.4: the closed checkout releases its holds
   const failureCase = openCaseForAttempt(book, attempt.attempt_id);
   if (failureCase) {
     resolveFailureCase(failureCase,
@@ -343,7 +382,7 @@ export async function runFailureSweep(
     abandoned_attempt_ids: [], rechecked: [], grant_retries: [], expired_window_purchase_ids: [],
   };
 
-  summary.abandoned_attempt_ids = expireStaleAttempts(book, now).map((a) => a.attempt_id);
+  summary.abandoned_attempt_ids = expireStaleAttempts(book, now, r).map((a) => a.attempt_id);
 
   const recheckAge = C.payment_confirming_recheck_minutes * 60_000;
   for (const attempt of book.attempts) {

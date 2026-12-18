@@ -120,8 +120,50 @@ export interface CreditTypeRow {
   label: string;
   expires_days: number | null; // null = never expires
   // The type's spend restriction (shelf spec §5.6.4): "side_plans"
-  // spends toward side-plan purchases only; null spends anywhere.
-  restricted_to: "side_plans" | null;
+  // spends toward side-plan purchases only; "flagship" spends
+  // toward Flagship purchases only (the first-block $147 —
+  // credit-consumption spec A.3 step 1); null spends anywhere.
+  restricted_to: "side_plans" | "flagship" | null;
+}
+
+/** The credit-consumption row (credit-consumption spec §5): the
+ *  DP-1..DP-6 recommended defaults the build proceeds under, plus
+ *  the A.5 buyer-visible copy. ALL of it is DEFAULT-PENDING-GAVIN:
+ *  the defaults are recommendations the owner has not ruled on, and
+ *  the copy is DRAFT wording that has not passed the wording gate.
+ *  Both live here as data so a ruling changes behaviour and wording
+ *  with no code change (the amendment's criterion 11). */
+export interface CreditConsumptionRow {
+  defaults: {
+    first_block_auto_apply: boolean; // DP-1
+    general_credit_auto_apply: boolean; // DP-2
+    bridge_basis_rule: "resolver_minus_general_credit" | "full_resolver_amount"; // DP-3
+    refund_restoration: "like_for_like"; // DP-4
+    guarantee_payout_split: "cash_for_card_portion_credit_restored"; // DP-5
+    bridge_excess: "stays_bridge_credit"; // DP-6
+  };
+  copy: {
+    // A.5 order-summary lines — DRAFT copy, {amount} and {source}
+    // are the only substitutions. No line calls credit a discount.
+    first_block_line: string;
+    applied_line: string; // every other type, with {source} naming where it came from
+    remainder_line: string;
+    covered_line: string; // the zero-remainder summary line
+    // Where each type came from, in the buyer's words — the
+    // {source} an applied line names. Never a type code.
+    source_labels: Record<string, string>;
+    // The statement's composition words (A.5): how a spent credit
+    // line is named inside a purchase's payment split.
+    composition_labels: Record<string, string>;
+    card_word: string;
+    // Restoration lines (A.6 / DP-4 / DP-5) — DRAFT copy.
+    restored_line: string; // a credit line comes back onto the account
+    card_portion_restored_line: string; // a refunded purchase's card portion returns as credit
+    // The guarantee claim screen's split lines (DP-5) — DRAFT copy,
+    // printed BEFORE the buyer confirms the claim.
+    guarantee_split_cash_line: string;
+    guarantee_split_credit_line: string;
+  };
 }
 
 export interface AuthorityRow {
@@ -134,6 +176,7 @@ export interface LoadedProfileConfig {
   promo_calendar: PromoWindowRow[];
   membership_tiers: TierRow[];
   credit_type_config: Record<string, CreditTypeRow>;
+  credit_consumption: CreditConsumptionRow;
   manual_credit_authority: AuthorityRow[];
   checkout_paths: { success_path: string; cancel_path: string };
   instance_config: { business_id: string; currency: string };
@@ -268,11 +311,61 @@ export const PROFILE_CONFIG_ROWS: ProfileConfigRow[] = [
       side_plan_promo: { label: "Side-plan promo credit — toward another side plan", expires_days: null, restricted_to: "side_plans" },
       price_protection: { label: "Price-protection credit", expires_days: null, restricted_to: null },
       referral: { label: "Referral credit", expires_days: null, restricted_to: null },
-      first_block: { label: "First-block credit", expires_days: null, restricted_to: null },
+      first_block: { label: "First-block credit", expires_days: null, restricted_to: "flagship" },
+      refund_credit: { label: "Refund credit", expires_days: null, restricted_to: null },
       manual: { label: "Credit added by our team", expires_days: null, restricted_to: null },
     },
     status: "decided",
-    source: "Standing rule (spec §5.3): credit never expires unless a specific adopted rule says otherwise for a specific type — every expires_days is null today, and any expiry is a config value printed on the statement. Labels are the account statement's copy (S4). The bridge type's null is deliberate: its usable life is the credit WINDOW on the purchase record (credit_window_days), not a per-type expiry. The two side-plan rows are the shelf spec's types (§5.3.3 guarantee, §5.6.4 promo): the promo credit is RESTRICTED to side-plan purchases (restricted_to), never expiring — the restriction is data on the type row and on every entry, enforced by the ledger's spend guard",
+    source: "Standing rule (spec §5.3): credit never expires unless a specific adopted rule says otherwise for a specific type — every expires_days is null today, and any expiry is a config value printed on the statement. Labels are the account statement's copy (S4). The bridge type's null is deliberate: its usable life is the credit WINDOW on the purchase record (credit_window_days), not a per-type expiry. The two side-plan rows are the shelf spec's types (§5.3.3 guarantee, §5.6.4 promo): the promo credit is RESTRICTED to side-plan purchases (restricted_to), never expiring — the restriction is data on the type row and on every entry, enforced by the ledger's spend guard. The first-block row's restriction is the credit-consumption amendment (A.3 step 1): the $147 spends toward Flagship purchases only. The refund_credit row is that amendment's A.6.1 type: a refunded purchase's card portion, returned as general credit under the standing never-cash rule",
+  },
+  {
+    key: "credit_consumption",
+    value: {
+      defaults: {
+        first_block_auto_apply: true,
+        general_credit_auto_apply: true,
+        bridge_basis_rule: "resolver_minus_general_credit",
+        refund_restoration: "like_for_like",
+        guarantee_payout_split: "cash_for_card_portion_credit_restored",
+        bridge_excess: "stays_bridge_credit",
+      },
+      copy: {
+        first_block_line: "Your ${amount} first-block credit is applied — you paid for your first block, and it counts toward Flagship.",
+        applied_line: "Your ${amount} credit from {source} is applied.",
+        remainder_line: "Left to pay today: ${amount}.",
+        covered_line: "Your credit covers the full price — there is no card charge today.",
+        source_labels: {
+          completion: "finishing {plan}",
+          side_plan_promo: "finishing a side plan, saved for your next one",
+          referral: "your referral thank-you",
+          membership_guarantee: "your membership guarantee",
+          side_plan_guarantee: "your side-plan guarantee",
+          price_protection: "price protection on an earlier purchase",
+          refund_credit: "a refunded purchase",
+          manual: "our team",
+          first_block: "your first block",
+        },
+        composition_labels: {
+          first_block: "first-block credit",
+          completion: "completion credit",
+          side_plan_promo: "side-plan promo credit",
+          referral: "referral credit",
+          membership_guarantee: "membership guarantee credit",
+          side_plan_guarantee: "side-plan guarantee credit",
+          price_protection: "price-protection credit",
+          refund_credit: "refund credit",
+          manual: "credit from our team",
+          bridge: "bridge credit",
+        },
+        card_word: "card",
+        restored_line: "Your ${amount} {source} credit is back on your account — the purchase it paid toward was refunded.",
+        card_portion_restored_line: "The ${amount} you paid by card for the refunded purchase is back on your account as credit.",
+        guarantee_split_cash_line: "${amount} of what you paid comes back to your card as cash.",
+        guarantee_split_credit_line: "The other ${amount} — credit you paid with — goes back onto your account as credit, in the same kinds you paid with.",
+      },
+    },
+    status: "working_value",
+    source: "DEFAULT-PENDING-GAVIN (credit-consumption spec §5, DP-1..DP-6) — the RECOMMENDED defaults, implemented until the owner rules: DP-1 first-block auto-apply, DP-2 general credit auto-apply (no opt-out toggle), DP-3 bridge basis = resolver amount minus the general-credit portion (the first-block portion counts), DP-4 like-for-like refund restoration, DP-5 the guarantee split (cash for the card portion, credit restored as credit, printed before confirmation), DP-6 bridge excess stays bridge credit in its window. The copy block is the amendment's A.5 DRAFT wording — draft, not approved; the wording gate is the owner's. Nothing in this row is a decided record",
   },
   {
     key: "manual_credit_authority",
@@ -341,7 +434,7 @@ const SCALAR_SHAPES: Record<string, "number" | "boolean" | "string"> = {
 };
 
 const STRUCTURED_KEYS = [
-  "membership_tiers", "promo_calendar", "credit_type_config",
+  "membership_tiers", "promo_calendar", "credit_type_config", "credit_consumption",
   "manual_credit_authority", "checkout_paths", "instance_config",
 ] as const;
 
@@ -403,6 +496,19 @@ export function loadProfileConfig(rows: ProfileConfigRow[]): LoadedProfileConfig
     || Object.values(creditTypes).some((t) => typeof t.label !== "string" || (t.expires_days !== null && typeof t.expires_days !== "number"))) {
     throw new Error("profile config: credit_type_config must map each credit type to { label, expires_days }");
   }
+  const consumption = byKey.get("credit_consumption")!.value as CreditConsumptionRow;
+  if (!consumption || typeof consumption !== "object" || !consumption.defaults || !consumption.copy
+    || typeof consumption.defaults.first_block_auto_apply !== "boolean"
+    || typeof consumption.defaults.general_credit_auto_apply !== "boolean"
+    || consumption.defaults.bridge_basis_rule !== "resolver_minus_general_credit"
+      && consumption.defaults.bridge_basis_rule !== "full_resolver_amount"
+    || typeof consumption.copy.first_block_line !== "string"
+    || typeof consumption.copy.applied_line !== "string"
+    || typeof consumption.copy.remainder_line !== "string"
+    || typeof consumption.copy.covered_line !== "string"
+    || !consumption.copy.source_labels || !consumption.copy.composition_labels) {
+    throw new Error("profile config: credit_consumption must carry the DP defaults (two auto-apply switches, the bridge basis rule) and the A.5 draft copy block (summary lines, source labels, composition labels)");
+  }
   const authority = byKey.get("manual_credit_authority")!.value as AuthorityRow[];
   if (!Array.isArray(authority) || authority.length === 0
     || authority.some((t) => !t.tier || (t.max_amount !== null && typeof t.max_amount !== "number"))
@@ -423,6 +529,7 @@ export function loadProfileConfig(rows: ProfileConfigRow[]): LoadedProfileConfig
     promo_calendar: calendar,
     membership_tiers: tiers,
     credit_type_config: creditTypes,
+    credit_consumption: consumption,
     manual_credit_authority: authority,
     checkout_paths: paths,
     instance_config: instance,

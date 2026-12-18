@@ -244,7 +244,12 @@ export class FilePurchaseStore implements PurchaseStore {
     // old immutability), but an amount_mismatch record is born with
     // NO basis — nothing was granted — and its one recorded remedy
     // (complete at the entitled price) sets the basis exactly once.
-    for (const f of ["provider_transaction_id", "refunded_at", "ownership_ended_at", "credit_basis"] as const) {
+    // The consumption slice added payment_composition to the same
+    // list: a normal record is born with its composition (or null,
+    // where no credit touched it — an amount_mismatch record is the
+    // one born null that a completion remedy later sets, exactly
+    // once, like its credit_basis).
+    for (const f of ["provider_transaction_id", "refunded_at", "ownership_ended_at", "credit_basis", "payment_composition"] as const) {
       if (oldBuy[f] !== null && oldBuy[f] !== newBuy[f]) {
         throw new AppendOnlyViolation(
           `purchase ${oldBuy.purchase_id}: field ${f} was already set and cannot change`,
@@ -367,11 +372,20 @@ export class FilePurchaseStore implements PurchaseStore {
           || oldCredit.vested_at !== credit.vested_at
           || oldCredit.reason !== credit.reason
           || oldCredit.expires_at !== credit.expires_at
+          // The consumption slice's lifecycle fields ride the same
+          // transition lines: a hold placed, a hold released, a
+          // spend — each is a ledger transition, logged, never an
+          // unlogged edit.
+          || (oldCredit.held_amount ?? 0) !== (credit.held_amount ?? 0)
+          || (oldCredit.held_attempt_id ?? null) !== (credit.held_attempt_id ?? null)
+          || (oldCredit.spent_amount ?? 0) !== (credit.spent_amount ?? 0)
         ) {
           creditLines.push(JSON.stringify({
             kind: "transition", person_id: person.person_id, credit_id: credit.credit_id,
             status: credit.status, vested_at: credit.vested_at, reason: credit.reason,
             expires_at: credit.expires_at,
+            held_amount: credit.held_amount ?? 0, held_attempt_id: credit.held_attempt_id ?? null,
+            spent_amount: credit.spent_amount ?? 0,
           }));
         }
       }

@@ -12,13 +12,14 @@
 // - A buyer with no entitlement checks out at list, with the doors shown
 //   (directBuySurface) — trial first, per the pairing principle.
 
-import { INSTANCE_CONFIG, PURCHASE_CONFIG as C } from "./config";
+import { CREDIT_CONSUMPTION, INSTANCE_CONFIG, PURCHASE_CONFIG as C } from "./config";
 import { voidBridgeCreditForRefundedPurchase } from "./bridge";
+import { restoreSpentCredit } from "./ledger";
 import { activePromoWindow, promoEligibility } from "./promo";
 import { getPerson, iso, ms, nextId } from "./spine";
 import { flagshipKind } from "./types";
 import type {
-  CheckoutResult, Door, EntitlementRow, FlagshipProduct, Person, PriceState,
+  CheckoutResult, Door, EntitlementRow, FlagshipProduct, PaymentComposition, Person, PriceState,
   PurchaseEvent, PurchaseRecord, Registry, ResolvedPrice,
 } from "./types";
 
@@ -276,6 +277,13 @@ export interface SettlementInput {
   // passes it here; undefined computes it from the person's state,
   // exactly as checkout always has.
   windowReferenceOverride?: string | null;
+  // The payment composition (credit-consumption spec A.4): how the
+  // settled price was paid — the credit lines the attempt's plan
+  // spent plus the provider portion. The wired flow passes it from
+  // the attempt's snapshot; the synchronous seam never applies
+  // credit and leaves it null. It also drives the bridge basis
+  // (DP-3, below).
+  paymentComposition?: PaymentComposition | null;
 }
 
 /**
@@ -332,11 +340,22 @@ export function recordSettledPurchase(
     entitlements: [ownershipRow(r, product, now)],
     // Credit basis (§5.2): the amount actually paid, recorded at
     // purchase in state pending_retest. S3 owns opening the window
-    // at the first retest and computing its close.
-    credit_basis: resolved.price,
+    // at the first retest and computing its close. The consumption
+    // amendment's DP-3 (DEFAULT-PENDING, config-ruled) settles what
+    // the basis is when CREDIT paid part of the price: the resolver
+    // amount minus the GENERAL-credit portion — general credit is
+    // money already returned once as a remedy or reward, and
+    // crediting it again as basis would count it twice — while the
+    // restricted first-block portion counts, being prepaid Flagship
+    // money never returned anywhere else. No composition (the
+    // synchronous seam, a card-only purchase) → the basis is the
+    // amount paid, exactly as before.
+    credit_basis: creditBasisFor(resolved.price, input.paymentComposition ?? null),
     credit_window_opens_at: null,
     credit_window_closes_at: null,
     credit_state: "pending_retest",
+    credit_redeemed_amount: 0,
+    payment_composition: input.paymentComposition ?? null,
     guarantee_state: "in_block", // flagship only; the hoop is not yet met
     guarantee_claim_id: null,
     failure_state: null, // S6: the normal course stands in no failure state
@@ -363,6 +382,29 @@ export function recordSettledPurchase(
   }
 
   return purchase;
+}
+
+/**
+ * The bridge basis of a settled purchase (credit-consumption spec
+ * A.7 / DP-3): under the config's recommended default, the
+ * resolver amount minus the composition's general-credit portion
+ * (restricted lines — the first-block $147 — count in full). The
+ * alternative reading (the full resolver amount) is the config
+ * row's other value; the ruling is the owner's, the behaviour is
+ * data either way.
+ */
+export function creditBasisFor(
+  resolverAmount: number, composition: PaymentComposition | null,
+  cfg: typeof CREDIT_CONSUMPTION = CREDIT_CONSUMPTION,
+): number {
+  if (!composition) return resolverAmount;
+  if (cfg.defaults.bridge_basis_rule !== "resolver_minus_general_credit") {
+    return resolverAmount;
+  }
+  const generalPortion = composition.credit_lines
+    .filter((l) => l.restricted_to === null)
+    .reduce((sum, l) => sum + l.amount, 0);
+  return resolverAmount - generalPortion;
 }
 
 export interface MismatchedSettlementInput {
@@ -413,6 +455,8 @@ export function recordMismatchedPurchase(
     credit_state: null,
     guarantee_state: "not_applicable", // nothing was granted, so no guarantee armed
     guarantee_claim_id: null,
+    credit_redeemed_amount: 0,
+    payment_composition: null, // nothing settled into a purchase — no composition exists to record
     failure_state: "amount_mismatch",
     fulfilment_state: "resolution_pending", // §5.18: the case is with the resolution path
     chargeback: null, // S7: nothing was granted, and no dispute stands on a mismatched record
@@ -489,6 +533,28 @@ export function refundPurchase(r: Registry, personId: string, purchaseId: string
     reason: "This purchase was fully refunded.",
     ticket_ref: null,
   });
+  // Consumption amendment A.6.1 / DP-4: an ordinary refund of a
+  // credit-paid purchase returns the FULL amount as ledger credit
+  // — the spent credit lines like-for-like (same types, same
+  // restrictions) and the card portion as general credit — and
+  // touches no provider refund: refunds are credit, never cash
+  // (the standing rule; the error-correction refunds of §6.4 are a
+  // different thing and are untouched). A purchase no credit
+  // touched has no composition and restores nothing here — its
+  // desk refund behaves exactly as it always has.
+  if (buy.payment_composition) {
+    const restored = restoreSpentCredit(r, p, buy, { tag: "refund-restore", include_card_portion: true }, now);
+    const total = restored.credit_restored + restored.card_portion_restored;
+    if (total > 0) {
+      buy.events.push({
+        event_id: nextId(r, "event"),
+        type: "credited",
+        at: iso(now),
+        reason: `The $${total} you paid for this purchase is back on your account as credit — refunds come back as credit, and it never expires.`,
+        ticket_ref: null,
+      });
+    }
+  }
   // S7 (S4 open item 4): a full refund ends the purchase's unspent
   // bridge credit with it — the buyer has their money back, so the
   // credit the purchase carried cannot also be spent. The helper

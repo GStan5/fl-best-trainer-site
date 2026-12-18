@@ -350,23 +350,51 @@ export function expireCreditWindows(r: Registry, now: number): PurchaseRecord[] 
  * toward (§5.2); S4's ledger entry mirrors it below, so the
  * statement renders the redemption from the ledger. Only an open
  * window redeems.
+ *
+ * DP-6 (credit-consumption spec A.2 — DEFAULT-PENDING recommended
+ * default): when the annual premium costs LESS than the standing
+ * credit, only what the purchase needs is redeemed and the excess
+ * STAYS bridge credit in its window state — it never converts to
+ * general credit. The caller passes the annual purchase's amount;
+ * omitted, the redemption takes the whole standing credit, as it
+ * always has. The redeemed total accumulates on the record
+ * (credit_redeemed_amount); the basis itself never moves.
  */
 export function redeemBridgeCredit(
   r: Registry, personId: string, purchaseId: string, annualPurchaseId: string, now: number,
+  annualAmount?: number,
 ): PurchaseRecord {
   const person = getPerson(r, personId);
   const purchase = findPurchase(person, purchaseId);
   if (purchase.credit_state !== "open") {
     throw new Error(`bridge credit on ${purchaseId} is ${purchase.credit_state ?? "absent"} — only an open window redeems`);
   }
-  purchase.credit_state = "redeemed";
-  purchase.events.push({
-    event_id: nextId(r, "event"),
-    type: "credit_redeemed",
-    at: iso(now),
-    reason: `Your $${purchase.credit_basis} bridge credit went toward your first annual premium (purchase ${annualPurchaseId}).`,
-    ticket_ref: null,
-  });
+  const basis = purchase.credit_basis ?? 0;
+  const standing = basis - (purchase.credit_redeemed_amount ?? 0);
+  const spend = annualAmount === undefined ? standing : Math.min(standing, annualAmount);
+  if (spend <= 0) {
+    throw new Error(`bridge credit on ${purchaseId} has nothing standing to redeem toward purchase ${annualPurchaseId}`);
+  }
+  purchase.credit_redeemed_amount = (purchase.credit_redeemed_amount ?? 0) + spend;
+  const remaining = basis - purchase.credit_redeemed_amount;
+  if (remaining <= 0) {
+    purchase.credit_state = "redeemed";
+    purchase.events.push({
+      event_id: nextId(r, "event"),
+      type: "credit_redeemed",
+      at: iso(now),
+      reason: `Your $${basis} bridge credit went toward your first annual premium (purchase ${annualPurchaseId}).`,
+      ticket_ref: null,
+    });
+  } else {
+    purchase.events.push({
+      event_id: nextId(r, "event"),
+      type: "credit_redeemed",
+      at: iso(now),
+      reason: `$${spend} of your bridge credit went toward your first annual premium (purchase ${annualPurchaseId}). The other $${remaining} stays as bridge credit, open until ${purchase.credit_window_closes_at?.slice(0, 10) ?? "its closing date"}.`,
+      ticket_ref: null,
+    });
+  }
   mirrorBridgeLedgerEntry(person, purchase);
   return purchase;
 }

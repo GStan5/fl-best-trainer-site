@@ -51,9 +51,12 @@
 // types are ignored-and-consumed; events for unseen sessions are
 // deferred WITHOUT consuming their id, for provider redelivery.
 
-import { INSTANCE_CONFIG, PURCHASE_CONFIG as C } from "./config";
+import { CREDIT_CONSUMPTION, INSTANCE_CONFIG, PURCHASE_CONFIG as C } from "./config";
 import { grantBridgeEntitlements } from "./bridge";
-import { authorityTierFor } from "./ledger";
+import {
+  authorityTierFor, holdCreditPlan, planCreditApplication, releaseCreditHolds,
+  spendHeldCredit, type CreditApplicationPlan,
+} from "./ledger";
 import type { PaymentsAdapter } from "./payments";
 import { onFlagshipPurchase } from "./referral";
 import { applyChargebackClosed, applyChargebackOpened } from "./refunds";
@@ -64,7 +67,7 @@ import {
 import { getPerson, iso, ms, nextId } from "./spine";
 import { flagshipKind } from "./types";
 import type {
-  Door, FlagshipProduct, ProductKind, PurchaseRecord, Registry, ResolvedPrice,
+  Door, FlagshipProduct, PaymentComposition, ProductKind, PurchaseRecord, Registry, ResolvedPrice,
 } from "./types";
 
 // ——— The attempt book ———
@@ -104,6 +107,23 @@ export interface CheckoutAttempt {
   // each is applied once, and a retry applies only what is missing.
   referral_done: boolean;
   bridge_granted: boolean;
+  // ——— Credit consumption (credit-consumption spec A.1) ———
+  // The application plan, computed ONCE from the resolver's amount
+  // at session creation and snapshotted beside the resolver
+  // snapshot: which credit entries pay, in the A.3 order, with
+  // their rendered summary lines. Null when no credit applied.
+  // The plan's dollars are HELD on the ledger under this attempt
+  // from creation until settlement or release (ledger.ts).
+  credit_plan: CreditApplicationPlan | null;
+  // What the provider session was created for: the resolver amount
+  // minus the planned credit (the full resolver amount when no
+  // credit applied; 0 on a credit-only checkout, which creates no
+  // provider session at all — A.1.6).
+  provider_amount: number;
+  // The settlement effect that converts the holds to spends
+  // (A.1.5), tracked like the other effects: applied once, retried
+  // if it fails, never re-run blindly.
+  credit_spent: boolean;
 }
 
 export type WebhookOutcome =
@@ -445,18 +465,55 @@ export async function beginCheckout(
   const attemptId = nextId(r, "attempt");
   const idempotencyKey = `${r.business_id}:${attemptId}`;
   const door = doorForPriceState(resolved.state);
-  const session = await adapter.createCheckoutSession({
-    business_id: r.business_id,
-    attempt_id: attemptId,
-    idempotency_key: idempotencyKey,
-    account_id: person.account_ids[0],
-    person_id: person.person_id,
-    product_kind: flagshipKind(product),
-    door,
-    amount: resolved.price,
-    currency: INSTANCE_CONFIG.currency,
-    base_url: opts.base_url,
-  });
+
+  // Consumption runs SECOND (A.1.2): the resolver has priced, and
+  // credit now decides how that price is PAID — never what it is.
+  // The plan snapshots onto the attempt beside the resolver
+  // snapshot, and its dollars are held under the attempt before
+  // any session exists, so the same dollar cannot be promised to
+  // two checkouts (criterion 4). If a hold fails because an entry
+  // changed under the plan, the plan is recomputed ONCE from the
+  // current ledger — the buyer has seen no summary yet, so the
+  // recompute IS the summary's first rendering (A.3's restart
+  // rule, at the one moment it costs nothing).
+  let plan = planCreditApplication(person, "flagship", resolved.price, now);
+  if (plan.lines.length > 0) {
+    try {
+      holdCreditPlan(person, attemptId, plan, "flagship", now);
+    } catch {
+      plan = planCreditApplication(person, "flagship", resolved.price, now);
+      if (plan.lines.length > 0) holdCreditPlan(person, attemptId, plan, "flagship", now);
+    }
+  }
+  const providerAmount = plan.remainder;
+
+  // The provider session is created for the REMAINDER only
+  // (A.1.3) — and, on a zero-remainder checkout, not at all
+  // (A.1.6): no session, no card; the attempt settles through
+  // settleCreditOnlyCheckout's consumption event instead.
+  let session: Awaited<ReturnType<PaymentsAdapter["createCheckoutSession"]>> | null = null;
+  if (providerAmount > 0) {
+    try {
+      session = await adapter.createCheckoutSession({
+        business_id: r.business_id,
+        attempt_id: attemptId,
+        idempotency_key: idempotencyKey,
+        account_id: person.account_ids[0],
+        person_id: person.person_id,
+        product_kind: flagshipKind(product),
+        door,
+        amount: providerAmount,
+        currency: INSTANCE_CONFIG.currency,
+        base_url: opts.base_url,
+      });
+    } catch (e) {
+      // No session, no attempt: the holds release in full, so a
+      // checkout that never began strands none of the buyer's
+      // credit (A.1.4's release rule, at the earliest end state).
+      releaseCreditHolds(person, attemptId);
+      throw e;
+    }
+  }
 
   const attempt: CheckoutAttempt = {
     attempt_id: attemptId,
@@ -470,17 +527,151 @@ export async function beginCheckout(
     window_reference: windowReference(person, resolved.state, now),
     idempotency_key: idempotencyKey,
     provider: adapter.provider,
-    provider_session_id: session.provider_session_id,
-    session_url: session.url,
+    provider_session_id: session?.provider_session_id ?? `credit-only:${attemptId}`,
+    session_url: session?.url ?? null,
     status: "open",
     created_at: iso(now),
     settled_purchase_id: null,
     settled_provider_transaction_id: null,
     referral_done: false,
     bridge_granted: false,
+    credit_plan: plan.lines.length > 0 ? plan : null,
+    provider_amount: providerAmount,
+    credit_spent: plan.lines.length === 0,
   };
   book.attempts.push(attempt);
-  return { attempt, session_url: session.url };
+  return { attempt, session_url: attempt.session_url };
+}
+
+// ——— The order summary (A.5) ———
+
+export interface CheckoutSummary {
+  attempt_id: string;
+  price: number; // the resolver's price — credit never changes it (A.1.1)
+  price_reason: string; // the resolver's one sentence, verbatim
+  credit_lines: string[]; // one per applied entry, in A.3 order (DRAFT copy)
+  remainder: number; // what the provider charges (0 when credit covers the price)
+  remainder_line: string | null; // "Left to pay today: $X." — null at a zero remainder
+  covered_line: string | null; // the zero-remainder line — set only when credit covers the price in full
+}
+
+/**
+ * Render the order summary from the attempt's snapshots: the
+ * resolver's price and verbatim reason, one applied-credit line
+ * per entry in application order naming its source, and the
+ * remainder as the amount to pay. Copy is the amendment's DRAFT
+ * copy from the config row (the wording gate is the owner's); no
+ * line calls credit a discount, and a checkout no credit touches
+ * renders no credit lines and does not advertise balances (A.5).
+ */
+export function checkoutSummary(book: CheckoutBook, attemptId: string): CheckoutSummary {
+  const attempt = book.attempts.find((a) => a.attempt_id === attemptId);
+  if (!attempt) throw new Error(`unknown checkout attempt ${attemptId}`);
+  const copy = CREDIT_CONSUMPTION.copy;
+  const remainder = attempt.provider_amount;
+  return {
+    attempt_id: attempt.attempt_id,
+    price: attempt.resolved.price,
+    price_reason: attempt.resolved.reason,
+    credit_lines: attempt.credit_plan?.lines.map((l) => l.line) ?? [],
+    remainder,
+    remainder_line: remainder > 0
+      ? copy.remainder_line.replace("{amount}", String(remainder))
+      : null,
+    covered_line: remainder === 0 && attempt.credit_plan !== null ? copy.covered_line : null,
+  };
+}
+
+// ——— Zero-remainder settlement (A.1.6) ———
+
+/** The provider-transaction marker a credit-only purchase carries:
+ *  no provider money moved, so there is no provider transaction —
+ *  the record says so, in words, and the spend set on the record is
+ *  its settlement evidence (spec A.1.6). */
+export const CREDIT_ONLY_PROVIDER_TRANSACTION = "none — paid in full by credit";
+
+/**
+ * Settle a zero-remainder checkout: the recorded CONSUMPTION EVENT
+ * is the settlement trigger (the single named exception to "the
+ * webhook is the only trigger" — no provider money exists to
+ * settle). The held credit converts to spent through the same
+ * settlement-effects path every settlement uses, and the purchase
+ * record is built by the same builder, carrying the composition
+ * and the credit-only marker. Idempotent under the attempt key:
+ * replaying the event returns the standing purchase and spends
+ * nothing twice (criterion 3).
+ */
+export function settleCreditOnlyCheckout(
+  book: CheckoutBook, r: Registry, attemptId: string, now: number,
+): { purchase: PurchaseRecord; failed_effects: string[] } {
+  const attempt = book.attempts.find((a) => a.attempt_id === attemptId);
+  if (!attempt) throw new Error(`unknown checkout attempt ${attemptId}`);
+  const person = getPerson(r, attempt.person_id);
+  if (attempt.status === "settled" && attempt.settled_purchase_id) {
+    const standing = person.purchases.find((x) => x.purchase_id === attempt.settled_purchase_id);
+    if (!standing) throw new Error(`attempt ${attemptId} names settled purchase ${attempt.settled_purchase_id}, which is gone`);
+    return { purchase: standing, failed_effects: [] }; // the replay: no second record, no second spend
+  }
+  if (attempt.status !== "open" || attempt.provider_amount !== 0 || !attempt.credit_plan) {
+    throw new Error(`attempt ${attemptId} is not a zero-remainder credit checkout (status ${attempt.status}, provider amount $${attempt.provider_amount}) — only the consumption event settles those`);
+  }
+
+  // The one-per-person payment check, with the credit marker as
+  // this purchase's payment identity: a void refuses the
+  // consumption event exactly as it refuses a settlement — holds
+  // release, a case records it, and the buyer checks out again at
+  // the price they're entitled to. Nothing was charged, so no
+  // refund remedy exists to record.
+  if (attempt.resolved.state === "window") {
+    const a = assessWindowUseAtPayment(r, person, `credit:${attempt.person_id}`);
+    if (a.verdict === "void") {
+      releaseCreditHolds(person, attempt.attempt_id);
+      attempt.status = "refused";
+      const failureCase = openFailureCase(book, attempt.business_id, {
+        state: "window_void",
+        person_id: attempt.person_id,
+        account_id: attempt.account_id,
+        attempt_id: attempt.attempt_id,
+        expected_amount: attempt.resolved.price,
+        settled_amount: 0,
+        note: `window price void at the consumption event: ${a.reason}`,
+      }, now);
+      resolveFailureCase(failureCase,
+        "No charge was made — the credit holds were released in full, and the buyer can check out again at the price shown on their account.", now);
+      throw new Error(`window price void at the consumption event for attempt ${attemptId}: ${a.reason}`);
+    }
+  }
+
+  const composition: PaymentComposition = {
+    credit_lines: attempt.credit_plan.lines.map((l) => ({
+      credit_id: l.credit_id, type: l.type, amount: l.amount, restricted_to: l.restricted_to,
+    })),
+    provider_amount: 0,
+    provider_transaction_id: CREDIT_ONLY_PROVIDER_TRANSACTION,
+  };
+  const purchase = recordSettledPurchase(r, person, attempt.product, attempt.resolved, {
+    paymentIdentityId: `credit:${attempt.person_id}`,
+    providerTransactionId: CREDIT_ONLY_PROVIDER_TRANSACTION,
+    windowVoidedReason: null,
+    windowReferenceOverride: attempt.window_reference,
+    paymentComposition: composition,
+  }, now);
+  attempt.status = "settled";
+  attempt.settled_purchase_id = purchase.purchase_id;
+  attempt.settled_provider_transaction_id = CREDIT_ONLY_PROVIDER_TRANSACTION;
+
+  const { failed } = runSettlementEffects(book, r, attempt, now);
+  if (failed.length === 0) {
+    const confirming = openCaseForAttempt(book, attempt.attempt_id);
+    if (confirming && confirming.state === "payment_confirming") {
+      confirming.purchase_id = purchase.purchase_id;
+      resolveFailureCase(confirming, "Your payment is confirmed and your purchase is on your account.", now);
+    }
+    resolveOpenDeclinedCases(book, attempt.person_id, attempt.product, now);
+  }
+  log(book, attempt.provider, null, "settled", true,
+    `settled by consumption event: purchase ${purchase.purchase_id} created at the resolver's $${attempt.resolved.price} (${attempt.door}), paid in full by credit — no provider session, no card`, now);
+  return { purchase, failed_effects: failed };
 }
 
 // ——— Return handling (§6.2.2) ———
@@ -524,12 +715,18 @@ export function checkoutReturnView(book: CheckoutBook, attemptId: string): Check
  * charge was made and no remedy is owed; the case is the record
  * that the state existed and what the buyer was told.
  */
-export function expireStaleAttempts(book: CheckoutBook, now: number): CheckoutAttempt[] {
+export function expireStaleAttempts(book: CheckoutBook, now: number, r?: Registry): CheckoutAttempt[] {
   const ttl = C.checkout_attempt_expires_minutes * 60_000;
   const expired: CheckoutAttempt[] = [];
   for (const attempt of book.attempts) {
     if (attempt.status === "open" && now - ms(attempt.created_at) >= ttl) {
       attempt.status = "abandoned";
+      // A.1.4: abandonment releases the attempt's credit holds —
+      // the hold's lifetime is the attempt's lifetime, and this TTL
+      // (the checkout_attempt_expires_minutes config row) is it.
+      // The registry is optional only because the book alone cannot
+      // reach the ledger; every production caller passes it.
+      if (r) releaseCreditHolds(getPerson(r, attempt.person_id), attempt.attempt_id);
       expired.push(attempt);
       const failureCase = openFailureCase(book, attempt.business_id, {
         state: "abandoned",
@@ -602,6 +799,24 @@ export function runSettlementEffects(
   const purchase = person.purchases.find((x) => x.purchase_id === attempt.settled_purchase_id);
   if (!purchase) throw new Error(`attempt ${attempt.attempt_id} has no settled purchase to grant against`);
 
+  // The credit spend runs FIRST among the effects (A.1.5): the
+  // holds convert to spends against this record, through the
+  // ledger's spend guard. A validation failure spends nothing and
+  // fails the effect — the record stands in grant_pending below,
+  // and the retry completes the spend with no operator edit, like
+  // every other effect here.
+  if (!attempt.credit_spent) {
+    try {
+      const res = spendHeldCredit(
+        person, attempt.attempt_id, "flagship", now,
+        attempt.credit_plan?.lines.map((l) => l.credit_id) ?? [],
+      );
+      if (res.failed.length > 0) failed.push("credit spend");
+      else attempt.credit_spent = true;
+    } catch {
+      failed.push("credit spend");
+    }
+  }
   if (!attempt.referral_done) {
     try {
       onFlagshipPurchase(r, person, purchase, null, now);
@@ -760,13 +975,23 @@ export function applySettlement(
     return { kind: "duplicate_charge", purchase: standing, failure_case: failureCase };
   }
 
-  // 3. The settled amount must BE the resolver's amount — the same
-  //    figure the order summary printed and the session carried.
-  //    A difference grants nothing: the record is created standing
+  // 3. The settled amount must BE the amount the session carried —
+  //    with credit applied, that is the REMAINDER (A.1.3): the
+  //    provider was asked for the resolver's amount minus the held
+  //    credit, and it is that figure the settlement must match.
+  //    (No credit → the remainder IS the resolver's amount, and
+  //    this check is exactly the one it has always been.) A
+  //    difference grants nothing: the record is created standing
   //    in `amount_mismatch` (resolver.ts), the case routes to the
   //    resolution authority matrix by the size of the difference,
-  //    and only a recorded remedy (failures.ts) resolves it.
-  const expectedMinor = Math.round(attempt.resolved.price * 100);
+  //    and only a recorded remedy (failures.ts) resolves it. The
+  //    attempt's credit HOLDS STAND through the mismatch: the
+  //    completion remedy spends them, the refund remedy releases
+  //    them — releasing here would strand the completion remedy
+  //    with no credit to complete from (A.1.4's release names the
+  //    mismatch REFUSAL, which is the refund remedy, not the
+  //    state's opening).
+  const expectedMinor = Math.round(attempt.provider_amount * 100);
   if (facts.amount_minor !== expectedMinor || facts.currency.toLowerCase() !== INSTANCE_CONFIG.currency.toLowerCase()) {
     const person = getPerson(r, attempt.person_id);
     const purchase = recordMismatchedPurchase(r, person, attempt.product, attempt.resolved, {
@@ -779,16 +1004,17 @@ export function applySettlement(
     attempt.status = "settled";
     attempt.settled_purchase_id = purchase.purchase_id;
     attempt.settled_provider_transaction_id = facts.provider_transaction_id;
-    const tier = authorityTierFor(facts.amount_minor / 100 - attempt.resolved.price);
+    const tier = authorityTierFor(facts.amount_minor / 100 - attempt.provider_amount);
     const confirming = openCaseForAttempt(book, attempt.attempt_id);
     let failureCase: FailureCase;
     if (confirming) {
       confirming.purchase_id = purchase.purchase_id;
       confirming.provider_transaction_id = facts.provider_transaction_id;
+      confirming.expected_amount = attempt.provider_amount;
       confirming.settled_amount = facts.amount_minor / 100;
       confirming.routed_to_tier = tier;
       failureCase = transitionFailureCase(confirming, "amount_mismatch",
-        `the provider settled ${facts.amount_minor} ${facts.currency} against the resolver's ${expectedMinor} ${INSTANCE_CONFIG.currency} — routed to the ${tier} tier`, now);
+        `the provider settled ${facts.amount_minor} ${facts.currency} against the expected ${expectedMinor} ${INSTANCE_CONFIG.currency} — routed to the ${tier} tier`, now);
     } else {
       failureCase = openFailureCase(book, attempt.business_id, {
         state: "amount_mismatch",
@@ -797,11 +1023,11 @@ export function applySettlement(
         attempt_id: attempt.attempt_id,
         purchase_id: purchase.purchase_id,
         provider_transaction_id: facts.provider_transaction_id,
-        expected_amount: attempt.resolved.price,
+        expected_amount: attempt.provider_amount,
         settled_amount: facts.amount_minor / 100,
         currency: facts.currency,
         routed_to_tier: tier,
-        note: `the provider settled ${facts.amount_minor} ${facts.currency} against the resolver's ${expectedMinor} ${INSTANCE_CONFIG.currency} — nothing granted; routed to the ${tier} tier`,
+        note: `the provider settled ${facts.amount_minor} ${facts.currency} against the expected ${expectedMinor} ${INSTANCE_CONFIG.currency} (the order total was $${attempt.resolved.price}${attempt.credit_plan ? `, with $${attempt.credit_plan.credit_total} of credit held toward it` : ""}) — nothing granted; routed to the ${tier} tier`,
       }, now);
     }
     return { kind: "amount_mismatch", purchase, failure_case: failureCase };
@@ -821,6 +1047,10 @@ export function applySettlement(
     const person = getPerson(r, attempt.person_id);
     const a = assessWindowUseAtPayment(r, person, facts.payment_identity_id);
     if (a.verdict === "void") {
+      // The settlement is refused: the attempt's credit holds
+      // release in full (A.1.4) — no purchase exists for the
+      // credit to have paid toward.
+      releaseCreditHolds(person, attempt.attempt_id);
       attempt.status = "refused";
       const amount = facts.amount_minor / 100;
       const confirming = openCaseForAttempt(book, attempt.attempt_id);
@@ -862,12 +1092,25 @@ export function applySettlement(
   // 5. Create the record — the same builder checkout() uses, fed
   //    the attempt's snapshotted resolver result — then run the
   //    settlement effects (referral + the bridge grant step).
+  //    The record carries the payment composition (A.4) from the
+  //    attempt's plan snapshot: credit applied + provider amount =
+  //    the resolver amount, to the cent, by construction.
   const person = getPerson(r, attempt.person_id);
+  const composition: PaymentComposition | null = attempt.credit_plan
+    ? {
+        credit_lines: attempt.credit_plan.lines.map((l) => ({
+          credit_id: l.credit_id, type: l.type, amount: l.amount, restricted_to: l.restricted_to,
+        })),
+        provider_amount: facts.amount_minor / 100,
+        provider_transaction_id: facts.provider_transaction_id,
+      }
+    : null;
   const purchase = recordSettledPurchase(r, person, attempt.product, attempt.resolved, {
     paymentIdentityId: facts.payment_identity_id ?? `provider:${attempt.provider}`,
     providerTransactionId: facts.provider_transaction_id,
     windowVoidedReason: null,
     windowReferenceOverride: attempt.window_reference,
+    paymentComposition: composition,
   }, now);
   attempt.status = "settled";
   attempt.settled_purchase_id = purchase.purchase_id;
@@ -1012,6 +1255,7 @@ export async function receiveWebhook(
   if (event.kind === "session_expired") {
     if (attempt && attempt.status === "open") {
       attempt.status = "abandoned";
+      releaseCreditHolds(getPerson(r, attempt.person_id), attempt.attempt_id); // A.1.4: expiry releases the holds
       const failureCase = openFailureCase(book, attempt.business_id, {
         state: "abandoned",
         person_id: attempt.person_id,
@@ -1040,6 +1284,7 @@ export async function receiveWebhook(
     if (attempt && (attempt.status === "open" || attempt.status === "payment_confirming")) {
       const wasConfirming = attempt.status === "payment_confirming";
       attempt.status = "payment_failed";
+      releaseCreditHolds(getPerson(r, attempt.person_id), attempt.attempt_id); // A.1.4: a decline releases the holds — the retry re-plans from the full ledger
       const confirming = openCaseForAttempt(book, attempt.attempt_id);
       if (confirming) {
         transitionFailureCase(confirming, "declined",

@@ -294,6 +294,28 @@ export type PurchaseFailureState = "grant_pending" | "amount_mismatch";
 // guarantee does not cover record "not_applicable".
 export type PurchaseGuaranteeState = GuaranteeStatus | "not_applicable";
 
+// ——— Payment composition (credit-consumption spec A.4) ———
+// How a settled purchase was PAID, line by line: one line per credit
+// entry spent (its id, type, restriction, and the dollars it paid),
+// plus the provider portion and its transaction id. Stored on the
+// record at settlement so the statement, the monthly close, and any
+// later refund (A.6) read the split from the record — never
+// re-derived from the ledger. Null on purchases no credit touched
+// (their composition is the provider portion alone, which
+// amount_paid and provider_transaction_id already state).
+export interface PaymentCompositionLine {
+  credit_id: string;
+  type: CreditType;
+  amount: number; // dollars this entry paid toward the purchase
+  restricted_to: "side_plans" | "flagship" | null; // the entry's restriction, as spent
+}
+
+export interface PaymentComposition {
+  credit_lines: PaymentCompositionLine[];
+  provider_amount: number; // dollars the provider settled (0 on a credit-only purchase)
+  provider_transaction_id: string | null; // the settled charge; the credit-only marker on a zero-remainder purchase
+}
+
 // ——— The purchase record (spec §5.2, completed by S1) ———
 export interface PurchaseRecord {
   purchase_id: string;
@@ -330,6 +352,17 @@ export interface PurchaseRecord {
   credit_window_opens_at: string | null; // set at the first retest result (S3)
   credit_window_closes_at: string | null; // computed by S3 from the config length
   credit_state: CreditState | null;
+  // How much of this record's bridge basis has been redeemed toward
+  // annual premiums, cumulative (credit-consumption spec DP-6: a
+  // redemption smaller than the basis leaves the remainder standing
+  // as bridge credit in its window state). 0 until a redemption;
+  // credit_basis itself never moves (it is the store's fill-once
+  // fact of what the purchase carried).
+  credit_redeemed_amount: number;
+  // How this purchase was paid (credit-consumption spec A.4): the
+  // credit lines spent against it plus the provider portion. Null
+  // where no credit touched the purchase.
+  payment_composition: PaymentComposition | null;
   guarantee_state: PurchaseGuaranteeState;
   guarantee_claim_id: string | null;
   // S6 (§6.4): the failure state this record stands in, or null. A
@@ -583,6 +616,7 @@ export type CreditType =
   | "price_protection" // winback price protection, as credit (G71)
   | "referral" // the $10 thank-you, pending → vested on the friend's first buy
   | "first_block" // the $147 first-block credit, credited once (spec §4)
+  | "refund_credit" // a refunded purchase's card portion, returned as general credit (credit-consumption spec A.6.1 / DP-4)
   | "manual"; // issued by the desk under the resolution authority matrix (§5.13)
 
 // The general credits move pending → vested (or revoked). The bridge
@@ -593,6 +627,8 @@ export type CreditType =
 export type CreditStatus =
   | "pending"
   | "vested"
+  | "held" // consumption spec A.1.4: the entry's remaining balance is held under a checkout attempt
+  | "spent" // consumption spec A.1.5: fully spent at a settlement — history, never spendable again
   | "revoked"
   | "pending_retest" // bridge: recorded, waiting for the first retest
   | "open" // bridge: window open
@@ -626,14 +662,27 @@ export interface CreditEntry {
   issued_by: string | null;
   // The spend restriction, as data (shelf spec §5.6.4: the ledger's
   // per-type surface restriction carries it): "side_plans" means the
-  // credit spends toward side-plan purchases only; null means it
-  // spends anywhere general credit spends. Set once at issuance —
-  // from the type's config row unless the issuance path overrides —
-  // and enforced by the ledger's spend guard (ledger.ts
-  // assertCreditSpendable). The bridge entry's restriction is NOT
-  // modelled here: it lives in the credit window on the purchase
-  // record and the entry never carries the general "vested" status.
-  restricted_to: "side_plans" | null;
+  // credit spends toward side-plan purchases only; "flagship" means
+  // Flagship purchases only (the first-block $147 — credit-consumption
+  // spec A.3 step 1); null means it spends anywhere general credit
+  // spends. Set once at issuance — from the type's config row unless
+  // the issuance path overrides — and enforced by the ledger's spend
+  // guard (ledger.ts assertCreditSpendable). The bridge entry's
+  // restriction is NOT modelled here: it lives in the credit window
+  // on the purchase record and the entry never carries the general
+  // "vested" status.
+  restricted_to: "side_plans" | "flagship" | null;
+  // ——— Consumption lifecycle (credit-consumption spec A.1/A.4) ———
+  // Lifecycle fields, like status: they move only through the
+  // ledger's hold / spend / release operations (ledger.ts), and the
+  // store logs every move as a transition line. The entry's AMOUNT
+  // never changes (it is an identity field): a partial spend is
+  // spent_amount rising, a hold is held_amount standing under one
+  // attempt, and the spendable remainder is always
+  // amount − spent_amount − held_amount.
+  held_amount: number; // dollars of the remainder currently held (0 when unheld)
+  held_attempt_id: string | null; // the checkout attempt holding it, or null
+  spent_amount: number; // dollars of this entry spent at settlements, cumulative
   // For pending referral thank-yous: the other side of the pair, so vesting
   // and step-back always move both entries together.
   pair_person_id: string | null;
@@ -706,6 +755,19 @@ export interface GuaranteeClaim {
   payout_ref: string | null; // the provider refund reference, or the fallback's traceable reference
   payout_at: string | null; // ISO
   payout_note: string | null; // one line: how the money went, or why it hasn't yet
+  // ——— The DP-5 split (credit-consumption spec A.6.2) ———
+  // On a claim against a credit-paid purchase, refund_amount above
+  // is the CASH leg only (the provider-paid portion). The credit
+  // portion is restored to the ledger as credit, like-for-like, at
+  // the claim — and the split is recorded here and printed on the
+  // claim screen BEFORE the buyer confirms (guarantee.ts
+  // guaranteeClaimPreview), so nothing about it is silent (D4).
+  // Null on claims whose purchase no credit touched.
+  payout_split: {
+    cash_amount: number; // = refund_amount on a split claim
+    credit_restored_amount: number;
+    credit_lines: { credit_id: string; type: CreditType; amount: number }[];
+  } | null;
 }
 
 // ——— The registry (the spine, in memory) ———

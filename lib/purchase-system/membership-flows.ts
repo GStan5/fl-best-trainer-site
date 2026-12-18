@@ -95,7 +95,10 @@ export function spendableCreditBalance(person: Person, now: number): number {
     if (c.status !== "vested") continue;
     if (c.restricted_to !== null) continue; // restricted credit spends only on its own surface (ledger.ts)
     if (c.expires_at !== null && ms(c.expires_at) <= now) continue;
-    total += c.amount;
+    // The entry's REMAINING balance (consumption spec A.4): dollars
+    // already spent at a checkout, or held under one, are not
+    // standing on the account to spend again.
+    total += c.amount - (c.spent_amount ?? 0) - (c.held_amount ?? 0);
   }
   return total;
 }
@@ -378,6 +381,8 @@ export function recordMembershipPurchase(
     credit_window_opens_at: null,
     credit_window_closes_at: null,
     credit_state: null,
+    credit_redeemed_amount: 0,
+    payment_composition: null, // membership-cycle credit application is its own decided machinery (§2.6 of the amendment — out of its scope)
     guarantee_state: "not_applicable",
     guarantee_claim_id: null,
     failure_state: null,

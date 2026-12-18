@@ -173,13 +173,27 @@ import type { CreditType } from "./types";
 export interface CreditTypeConfigRow {
   label: string; // the words the statement prints for this type
   expires_days: number | null; // null = never expires
-  restricted_to: "side_plans" | null; // the type's spend restriction (shelf spec §5.6.4)
+  restricted_to: "side_plans" | "flagship" | null; // the type's spend restriction (shelf spec §5.6.4; consumption spec A.3)
 }
 
 export const CREDIT_TYPE_CONFIG: Record<CreditType, CreditTypeConfigRow> =
   PROFILE.credit_type_config as Record<CreditType, CreditTypeConfigRow>;
 
 export type CreditTypeConfig = typeof CREDIT_TYPE_CONFIG;
+
+// ——— Credit consumption (a config row: profile-config.ts) ———
+// The consumption amendment's DP-1..DP-6 recommended defaults and
+// its A.5 DRAFT copy, assembled from the credit_consumption row.
+// DEFAULT-PENDING-GAVIN throughout: the row's status is
+// working_value, its source names the pending decisions, and no
+// surface may present the defaults as decided or the copy as
+// approved wording. Behaviour reads the defaults from here, so an
+// owner's ruling is a row edit (criterion 11).
+import type { CreditConsumptionRow } from "./profile-config";
+
+export const CREDIT_CONSUMPTION: CreditConsumptionRow = PROFILE.credit_consumption;
+
+export type CreditConsumptionConfig = CreditConsumptionRow;
 
 // ——— The resolution authority matrix, money tier (a config row) ———
 // Manual credits are pre-authorised in tiers: a credit at or under

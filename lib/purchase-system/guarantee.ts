@@ -10,14 +10,15 @@
 // functions the workout page uses, so the claim can never disagree with
 // the training record it reads.
 
-import { PURCHASE_CONFIG as C } from "./config";
+import { CREDIT_CONSUMPTION, PURCHASE_CONFIG as C, type CreditConsumptionConfig } from "./config";
 import { getPerson, iso, ms, nextId } from "./spine";
 import { onPurchaseRefunded } from "./referral";
+import { restoreSpentCredit } from "./ledger";
 import {
   applyOwnershipEndToEntitlements, openCreditWindowAtFirstRetest,
   voidBridgeCreditForRefundedPurchase,
 } from "./bridge";
-import type { GuaranteeClaim, GuaranteeStatus, Person, Registry } from "./types";
+import type { CreditType, GuaranteeClaim, GuaranteeStatus, Person, PurchaseRecord, Registry } from "./types";
 import {
   classifySession, retestVerdict, sessionSatisfied,
 } from "../workout-skeleton/engine";
@@ -124,6 +125,7 @@ export function evaluateGuarantee(
     payout_ref: null,
     payout_at: null,
     payout_note: null,
+    payout_split: null,
   };
   claim.status = status;
   claim.claim_opens_at = opens;
@@ -142,6 +144,66 @@ export function evaluateGuarantee(
     openCreditWindowAtFirstRetest(person, buy, ev.retest.submittedAt);
   }
   return claim;
+}
+
+// ——— The DP-5 split (credit-consumption spec A.6.2) ———
+// The guarantee promises full cash of the amount actually paid,
+// and §5.3 says credit is never cash. On a purchase paid PARTLY in
+// credit the two sentences cannot both be read literally; DP-5's
+// recommended default (DEFAULT-PENDING, config-ruled) honours
+// each where it applies: CASH for the provider-paid portion,
+// CREDIT restored as credit (like-for-like) for the credit-paid
+// portion — with the split printed on the claim screen BEFORE the
+// buyer confirms, so nothing about it is silent (D4's real
+// requirement). A purchase no credit touched splits trivially:
+// all cash, exactly as the guarantee has always run.
+
+export interface GuaranteePayoutSplit {
+  cash_amount: number; // the provider-paid portion — the claim's cash leg
+  credit_restored_amount: number; // the credit-paid portion, restored as credit at the claim
+  credit_lines: { credit_id: string; type: CreditType; amount: number }[];
+  lines: string[]; // the claim-screen lines (DRAFT copy, from config) — empty when no credit was involved
+}
+
+export function guaranteePayoutSplit(
+  purchase: PurchaseRecord, cfg: CreditConsumptionConfig = CREDIT_CONSUMPTION,
+): GuaranteePayoutSplit {
+  const composition = purchase.payment_composition;
+  if (!composition || composition.credit_lines.length === 0) {
+    return { cash_amount: purchase.amount_paid, credit_restored_amount: 0, credit_lines: [], lines: [] };
+  }
+  const creditLines = composition.credit_lines.map((l) => ({
+    credit_id: l.credit_id, type: l.type, amount: l.amount,
+  }));
+  const creditTotal = creditLines.reduce((sum, l) => sum + l.amount, 0);
+  const detail = creditLines
+    .map((l) => `$${l.amount} ${cfg.copy.composition_labels[l.type] ?? l.type}`)
+    .join(", ");
+  return {
+    cash_amount: composition.provider_amount,
+    credit_restored_amount: creditTotal,
+    credit_lines: creditLines,
+    lines: [
+      cfg.copy.guarantee_split_cash_line.replace("{amount}", String(composition.provider_amount)),
+      cfg.copy.guarantee_split_credit_line.replace("{amount}", String(creditTotal)),
+      `That credit is: ${detail}.`,
+    ],
+  };
+}
+
+/**
+ * The claim screen, before the tap: the evaluated claim plus the
+ * DP-5 split lines the buyer reads before confirming. Evaluating
+ * is the guarantee machinery's own read (it records the claim's
+ * state); claiming stays claimGuarantee's act, on the buyer's
+ * confirmation.
+ */
+export function guaranteeClaimPreview(
+  book: GuaranteeBook, person: Person, purchaseId: string, ev: TrainingEvidence, now: number,
+): { claim: GuaranteeClaim; split: GuaranteePayoutSplit } {
+  const claim = evaluateGuarantee(book, person, purchaseId, ev, now);
+  const buy = findPurchase(person, purchaseId);
+  return { claim, split: guaranteePayoutSplit(buy) };
 }
 
 /**
@@ -170,6 +232,11 @@ export function claimGuarantee(
   }
   const buy = findPurchase(person, purchaseId);
   const effects: string[] = [];
+  // DP-5: the split was printed on the claim screen before this
+  // tap (guaranteeClaimPreview). The cash leg is the provider-paid
+  // portion; the credit portion restores below, at the claim.
+  const split = guaranteePayoutSplit(buy);
+  const isSplit = buy.payment_composition !== null && split.credit_restored_amount > 0;
 
   buy.ownership_ended_at = iso(now);
   buy.fulfilment_state = "refunded";
@@ -186,11 +253,27 @@ export function claimGuarantee(
     },
     {
       event_id: nextId(r, "event"), type: "refunded", at: iso(now),
-      reason: "Full cash refund of the amount actually paid, under the guarantee.",
+      reason: isSplit
+        ? `The guarantee settled this purchase: $${split.cash_amount} comes back as cash, and the $${split.credit_restored_amount} paid with credit is restored as credit.`
+        : "Full cash refund of the amount actually paid, under the guarantee.",
       ticket_ref: null,
     },
   );
   effects.push("Flagship ownership ended — the purchase is returned.");
+
+  if (isSplit) {
+    // The credit portion returns NOW, at the claim, like-for-like
+    // (the same types and restrictions the buyer paid with) — it
+    // is never converted to cash (A.6.2), and the cash leg below
+    // never pays it a second time.
+    const restored = restoreSpentCredit(r, person, buy, { tag: "guarantee-restore", include_card_portion: false }, now);
+    claim.payout_split = {
+      cash_amount: split.cash_amount,
+      credit_restored_amount: restored.credit_restored,
+      credit_lines: split.credit_lines,
+    };
+    effects.push(`The $${restored.credit_restored} you paid with credit is back on your account as credit — the same kinds you paid with.`);
+  }
 
   // A settled guarantee claim IS a full cash refund of this purchase, so
   // the referral machinery steps back exactly as it does for any full
@@ -239,7 +322,10 @@ export function claimGuarantee(
   effects.push("Membership, if any, is untouched.");
 
   claim.status = "settled";
-  claim.refund_amount = buy.amount_paid;
+  // The claim's cash amount: the full amount paid — or, on a split
+  // claim (DP-5), the provider-paid portion only. The rail pays
+  // refund_amount; it must never pay the credit portion in cash.
+  claim.refund_amount = split.cash_amount;
   claim.claimed_at = iso(now);
   claim.settled_at = iso(now);
   claim.effects = effects;
@@ -248,13 +334,19 @@ export function claimGuarantee(
   // through the provider against the original transaction, or by
   // D4's cash fallback, never as credit.
   claim.payout_status = "pending";
-  claim.payout_note = "The refund is owed in cash: through the payment provider against the original payment where it can go there, and by the fastest traceable route where it cannot — recorded on this claim either way.";
-  effects.push("Your refund is cash — it goes back through your original payment method where the provider can send it there, and the reference is recorded on your claim.");
+  claim.payout_note = isSplit
+    ? `The card portion ($${split.cash_amount}) is owed in cash: through the payment provider against the original payment where it can go there, and by the fastest traceable route where it cannot — recorded on this claim either way. The credit portion ($${split.credit_restored_amount}) was restored to your account as credit when you claimed.`
+    : "The refund is owed in cash: through the payment provider against the original payment where it can go there, and by the fastest traceable route where it cannot — recorded on this claim either way.";
+  effects.push(isSplit
+    ? `Your cash refund of $${split.cash_amount} goes back through your original payment method where the provider can send it there, and the reference is recorded on your claim.`
+    : "Your refund is cash — it goes back through your original payment method where the provider can send it there, and the reference is recorded on your claim.");
   buy.guarantee_state = "settled";
   buy.guarantee_claim_id = claim.claim_id;
   buy.events.push({
     event_id: nextId(r, "event"), type: "guarantee_settled", at: iso(now),
-    reason: "The guarantee claim settled — the amount paid was refunded in cash.",
+    reason: isSplit
+      ? `The guarantee claim settled — $${split.cash_amount} is being refunded in cash, and $${split.credit_restored_amount} was restored as credit.`
+      : "The guarantee claim settled — the amount paid was refunded in cash.",
     ticket_ref: null,
   });
   return claim;

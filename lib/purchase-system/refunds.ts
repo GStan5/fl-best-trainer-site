@@ -49,6 +49,7 @@ import {
   voidBridgeCreditForRefundedPurchase,
 } from "./bridge";
 import { onPurchaseRefunded } from "./referral";
+import { restoreSpentCredit } from "./ledger";
 import type { GuaranteeBook } from "./guarantee";
 import { getPerson, iso, nextId } from "./spine";
 import type { Person, PurchaseRecord, Registry } from "./types";
@@ -273,6 +274,31 @@ export async function executeGuaranteePayout(
     };
   }
   const amount = claim.refund_amount ?? purchase.amount_paid;
+  // DP-5's zero-cash case: the claim's purchase was paid IN FULL
+  // by credit, so the cash leg is $0 — there is nothing for the
+  // provider (or the fallback) to pay. The credit portion already
+  // went back onto the account as credit at the claim
+  // (guarantee.ts). The payout completes here, recorded, so the
+  // claim never stands pending on a payment of nothing.
+  if (amount <= 0 && claim.payout_split) {
+    claim.payout_status = "paid";
+    claim.payout_rail = null;
+    claim.payout_ref = null;
+    claim.payout_at = iso(now);
+    claim.payout_note = `There was no card portion to refund — the $${claim.payout_split.credit_restored_amount} you paid with credit went back onto your account as credit when you claimed, and no cash was owed on this claim.`;
+    purchase.events.push({
+      event_id: nextId(r, "event"),
+      type: "refund_executed",
+      at: iso(now),
+      reason: "Your guarantee claim settled with no card payment to refund — the credit you paid with was restored to your account as credit when you claimed.",
+      ticket_ref: null,
+    });
+    return {
+      outcome: "paid",
+      detail: `guarantee on ${purchaseId}: no card portion existed to pay — the credit portion ($${claim.payout_split.credit_restored_amount}) was restored as credit at the claim (DP-5)`,
+      payout_ref: null,
+    };
+  }
   let providerBlocker: string | null = null;
 
   if (purchase.provider_transaction_id && adapter.configured) {
@@ -544,6 +570,25 @@ export function applyChargebackClosed(
   );
   applyOwnershipEndToEntitlements(person, purchase, now);
   voidBridgeCreditForRefundedPurchase(person, purchase, now);
+
+  // A.6.3: on a credit-paid purchase the provider reversed only
+  // the provider portion — it can reverse no more. The CREDIT
+  // portion's step-back is this ledger event: the spent credit
+  // lines restore like-for-like, so the purchase is undone whole
+  // and no dollar is paid twice (the card portion is NOT restored
+  // here — the provider already returned it through the dispute).
+  if (purchase.payment_composition) {
+    const restored = restoreSpentCredit(r, person, purchase, { tag: "chargeback-restore", include_card_portion: false }, now);
+    if (restored.credit_restored > 0) {
+      purchase.events.push({
+        event_id: nextId(r, "event"),
+        type: "credited",
+        at: iso(now),
+        reason: `The $${restored.credit_restored} you paid toward this purchase with credit is back on your account as credit — the provider's reversal covered the card portion, and this covers the rest.`,
+        ticket_ref: null,
+      });
+    }
+  }
 
   // D6: the referral step-back. onPurchaseRefunded reverses the
   // grant when it is unused and reports steppedBack; a redeemed

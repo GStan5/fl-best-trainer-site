@@ -48,10 +48,15 @@ test("the ledger's type config carries both shelf types: labelled, never expirin
   assert.equal(CREDIT_TYPE_CONFIG.side_plan_promo.label, "Side-plan promo credit — toward another side plan");
   assert.equal(CREDIT_TYPE_CONFIG.side_plan_promo.expires_days, null); // restricted, NOT expiring
   assert.equal(CREDIT_TYPE_CONFIG.side_plan_promo.restricted_to, "side_plans");
-  // Every other type is unrestricted and never expiring.
+  // Every other type is unrestricted and never expiring — except
+  // first_block, whose row the CREDIT-CONSUMPTION amendment (A.3
+  // step 1) restricted to Flagship purchases: the $147 spends only
+  // where it was earned. (This expectation predates the amendment
+  // and was updated with it, not around it.)
   for (const [type, row] of Object.entries(CREDIT_TYPE_CONFIG)) {
     assert.equal(row.expires_days, null, `${type} must never expire`);
-    if (type !== "side_plan_promo") assert.equal(row.restricted_to, null, `${type} must be unrestricted`);
+    if (type === "first_block") assert.equal(row.restricted_to, "flagship", "first_block is Flagship-restricted (consumption spec A.3)");
+    else if (type !== "side_plan_promo") assert.equal(row.restricted_to, null, `${type} must be unrestricted`);
   }
 });
 

@@ -99,6 +99,9 @@ export function issuePriceProtection(r: Registry, w: PromoWindowConfig, now: num
       restricted_to: null,
       pair_person_id: null,
       pair_event_key: null,
+      held_amount: 0,
+      held_attempt_id: null,
+      spent_amount: 0,
     });
   }
   return issued;

@@ -13,9 +13,10 @@
 //   enters the price path (pair P8 stays $0 by construction).
 
 import {
-  catalogueProduct, catalogPlanId, CREDIT_TYPE_CONFIG, membershipTier,
+  catalogueProduct, catalogPlanId, CREDIT_CONSUMPTION, CREDIT_TYPE_CONFIG, membershipTier,
   PURCHASE_CONFIG as C, SIDE_PLAN_SHELF,
 } from "./config";
+import { creditRemaining } from "./ledger";
 import { getPerson, iso, ms, nextId } from "./spine";
 import { coveredEndsAt } from "./membership";
 import { isFlagshipKind } from "./types";
@@ -55,6 +56,9 @@ function pendingThankYou(r: Registry, owner: Person, other: Person, key: string,
     restricted_to: null,
     pair_person_id: other.person_id,
     pair_event_key: key,
+    held_amount: 0,
+    held_attempt_id: null,
+    spent_amount: 0,
   };
 }
 
@@ -221,6 +225,13 @@ export interface PurchaseLine {
   amount_paid: number;
   reason: string; // the resolver's one-sentence price reason, verbatim
   status_line: string;
+  // How the purchase was paid (credit-consumption spec A.5),
+  // rendered from the record's composition block — never
+  // re-derived from the ledger: "Flagship package — $651: $147
+  // first-block credit, $249 completion credit, $255 card". Null
+  // where no credit touched the purchase (amount_paid is the
+  // whole story).
+  composition_line: string | null;
 }
 
 export interface BridgeLine {
@@ -244,6 +255,8 @@ const CREDIT_STATUS_WORD: Record<string, string> = {
   vested: "Ready to use",
   pending: "On its way",
   revoked: "Withdrawn",
+  held: "Being applied at checkout",
+  spent: "Used",
 };
 
 const ENTITLEMENT_LABEL: Record<string, string> = {
@@ -288,14 +301,29 @@ export function accountStatement(p: Person, now: number = Date.now()): {
         : buy.ownership_ended_at
           ? `Returned under the guarantee on ${buy.ownership_ended_at.slice(0, 10)}.`
           : "Yours.",
+    // A.5: the payment split, from the record's composition block.
+    composition_line: buy.payment_composition && buy.payment_composition.credit_lines.length > 0
+      ? `${catalogueProduct(buy.product_kind).label} — $${buy.amount_paid}: ${[
+          ...buy.payment_composition.credit_lines.map(
+            (l) => `$${l.amount} ${CREDIT_CONSUMPTION.copy.composition_labels[l.type] ?? l.type}`,
+          ),
+          ...(buy.payment_composition.provider_amount > 0
+            ? [`$${buy.payment_composition.provider_amount} ${CREDIT_CONSUMPTION.copy.card_word}`]
+            : []),
+        ].join(", ")}`
+      : null,
   }));
 
   // ——— General credits (the bridge renders separately, below) ———
+  // A partially spent entry shows what is LEFT of it (its amount
+  // never moves — the remaining balance is the fact the buyer
+  // acts on); an untouched entry's remaining is its amount, so
+  // every pre-consumption statement renders exactly as before.
   const credit_lines: StatementLine[] = p.credits
     .filter((c) => c.type !== "bridge")
     .map((c) => ({
       label: CREDIT_TYPE_CONFIG[c.type].label,
-      amount: c.amount,
+      amount: creditRemaining(c),
       status: c.status,
       status_word: CREDIT_STATUS_WORD[c.status] ?? c.status,
       reason: c.reason,
@@ -304,7 +332,9 @@ export function accountStatement(p: Person, now: number = Date.now()): {
   const vested_balance_by_type: Record<string, number> = {};
   let pending = 0;
   for (const c of p.credits) {
-    if (c.status === "vested") vested_balance_by_type[c.type] = (vested_balance_by_type[c.type] ?? 0) + c.amount;
+    if (c.status === "vested" || c.status === "held") {
+      vested_balance_by_type[c.type] = (vested_balance_by_type[c.type] ?? 0) + creditRemaining(c);
+    }
     if (c.status === "pending") pending += c.amount;
   }
 
@@ -327,7 +357,10 @@ export function accountStatement(p: Person, now: number = Date.now()): {
     const floor = p.membership ? coveredEndsAt(p.membership, buy.purchase_id) : null;
     bridge_lines.push({
       purchase_id: buy.purchase_id,
-      amount: buy.credit_basis,
+      // What is standing (DP-6): a partial redemption leaves the
+      // remainder — the line's amount is the remainder, not the
+      // original basis. Nothing redeemed → the basis, as before.
+      amount: buy.credit_basis - (buy.credit_redeemed_amount ?? 0),
       status_word,
       reason: entry?.reason ?? "Your Flagship purchase came with credit toward your first annual premium.",
       window_opens_at: buy.credit_window_opens_at,
@@ -391,7 +424,10 @@ export function accountStatement(p: Person, now: number = Date.now()): {
     flagship_paid_total += buy.amount_paid;
     if (buy.credit_basis === null) continue;
     if (buy.credit_state === "redeemed") bridge_redeemed_total += buy.credit_basis;
-    else if (buy.credit_state === "pending_retest" || buy.credit_state === "open") bridge_credit_total += buy.credit_basis;
+    else if (buy.credit_state === "pending_retest" || buy.credit_state === "open") {
+      bridge_credit_total += buy.credit_basis - (buy.credit_redeemed_amount ?? 0);
+      bridge_redeemed_total += buy.credit_redeemed_amount ?? 0;
+    }
   }
   const paid_toward_lines: string[] = [];
   if (flagship_paid_total > 0) {

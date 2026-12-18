@@ -91,6 +91,10 @@ test("working values are labelled, and they are exactly the values with no decid
   assert.deepEqual(workingValueKeys().sort(), [
     "checkout_attempt_expires_minutes",
     "checkout_paths",
+    // The credit-consumption build's row: the DP-1..DP-6
+    // DEFAULT-PENDING-GAVIN recommended defaults and the A.5
+    // DRAFT copy — a working value by its row's own source text.
+    "credit_consumption",
     // The membership-flows build's three: the founding window's
     // launch timestamp (not yet declared), and the §11 DP-2 / DP-6
     // DEFAULT-PENDING-GAVIN values — labelled pending in their rows,
