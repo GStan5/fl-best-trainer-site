@@ -96,6 +96,7 @@ export function issuePriceProtection(r: Registry, w: PromoWindowConfig, now: num
       expires_at: null, // price-protection credit never expires (CREDIT_TYPE_CONFIG)
       authority_tier: null,
       issued_by: null,
+      restricted_to: null,
       pair_person_id: null,
       pair_event_key: null,
     });

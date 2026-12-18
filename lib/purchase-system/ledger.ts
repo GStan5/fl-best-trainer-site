@@ -46,6 +46,10 @@ export interface IssueCreditInput {
   source_ref: string | null;
   authority_tier?: string | null;
   issued_by?: string | null;
+  /** Spend-restriction override. Absent, the entry carries its
+   *  TYPE's restriction from CREDIT_TYPE_CONFIG (the side_plan_promo
+   *  row's "side_plans" is the one restriction in force today). */
+  restricted_to?: "side_plans" | null;
 }
 
 /** The expiry a new entry of this type carries, from the type's
@@ -80,11 +84,33 @@ export function issueCredit(
     expires_at: expiryFor(input.type, now, types),
     authority_tier: input.authority_tier ?? null,
     issued_by: input.issued_by ?? null,
+    restricted_to: input.restricted_to !== undefined ? input.restricted_to : types[input.type].restricted_to,
     pair_person_id: null,
     pair_event_key: null,
   };
   person.credits.push(entry);
   return entry;
+}
+
+// ——— The spend guard: the ledger's surface restriction ———
+
+/** The surfaces a general credit can be spent on. */
+export type CreditSpendSurface = "side_plan" | "membership" | "flagship";
+
+/**
+ * The ledger's spend guard (shelf spec §5.6.4: the restriction is
+ * the LEDGER's per-type surface restriction). An entry whose
+ * restricted_to names a surface family spends ONLY there; any other
+ * surface is refused, here, by the ledger that issued it — callers
+ * (the shelf included) defer to this guard rather than re-deriving
+ * the rule from the entry's type. Unrestricted entries pass every
+ * surface. This is the one spend rule; a future checkout consumer
+ * calls it before applying any entry.
+ */
+export function assertCreditSpendable(entry: CreditEntry, surface: CreditSpendSurface): void {
+  if (entry.restricted_to === "side_plans" && surface !== "side_plan") {
+    throw new Error(`credit ${entry.credit_id} is spendable only toward a side plan, not ${surface}`);
+  }
 }
 
 /** The entry a source already produced, if any — the idempotency key
@@ -324,6 +350,7 @@ export function syncBridgeLedgerEntry(
     expires_at: purchase.credit_state === "open" ? purchase.credit_window_closes_at : null,
     authority_tier: null,
     issued_by: null,
+    restricted_to: null, // the bridge's restriction is its credit window, not this field (types.ts)
     pair_person_id: null,
     pair_event_key: null,
   };

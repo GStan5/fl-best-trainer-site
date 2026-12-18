@@ -115,9 +115,11 @@ const PURCHASE_IMMUTABLE_FIELDS = [
 // authority citation (authority_tier, issued_by) to the identity
 // set: where a credit came from, and under whose authority a manual
 // credit was issued, are facts of its creation — they never change.
+// The reconciliation slice added restricted_to to the same set: a
+// credit's spend restriction is fixed at issuance, never widened.
 const CREDIT_IMMUTABLE_FIELDS = [
   "credit_id", "type", "amount", "created_at", "pair_person_id", "pair_event_key",
-  "source_ref", "authority_tier", "issued_by",
+  "source_ref", "authority_tier", "issued_by", "restricted_to",
 ] as const;
 
 export class FilePurchaseStore implements PurchaseStore {

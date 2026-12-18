@@ -13,7 +13,7 @@
 //   enters the price path (pair P8 stays $0 by construction).
 
 import {
-  catalogueProduct, CREDIT_TYPE_CONFIG, membershipTier,
+  catalogueProduct, catalogPlanId, CREDIT_TYPE_CONFIG, membershipTier,
   PURCHASE_CONFIG as C, SIDE_PLAN_SHELF,
 } from "./config";
 import { getPerson, iso, ms, nextId } from "./spine";
@@ -52,6 +52,7 @@ function pendingThankYou(r: Registry, owner: Person, other: Person, key: string,
     expires_at: null, // referral credit never expires (CREDIT_TYPE_CONFIG)
     authority_tier: null,
     issued_by: null,
+    restricted_to: null,
     pair_person_id: other.person_id,
     pair_event_key: key,
   };
@@ -79,13 +80,22 @@ export function attributeAccountCreation(
 }
 
 /** Grant one side-plan unlock: the referrer's chosen unowned plan, or the
- *  first unowned plan, or a BANKED unlock when the shelf is exhausted. */
+ *  first unowned plan, or a BANKED unlock when the shelf is exhausted.
+ *  Only AVAILABLE plans can be granted (config.ts's id seam): a
+ *  blocked or parked plan is never granted — not by choice, and not
+ *  by the fallback — and a chosen plan that cannot be granted falls
+ *  back to the first unowned available plan, or banks (shelf spec
+ *  §5.3.4). Ids are catalog ids; a legacy short id is translated at
+ *  this boundary and never stored. */
 export function grantSidePlanUnlock(
   r: Registry, referrer: Person, sourcePurchaseId: string, chosenPlanId: string | null, now: number,
 ): SidePlanGrant {
-  const unowned = SIDE_PLAN_SHELF.filter((s) => !referrer.referral.owned_plan_ids.includes(s.id));
+  const unowned = SIDE_PLAN_SHELF.filter(
+    (s) => s.availability === "available" && !referrer.referral.owned_plan_ids.includes(s.id),
+  );
+  const chosenCatalogId = chosenPlanId ? catalogPlanId(chosenPlanId) : null;
   let planId: string | null = null;
-  if (chosenPlanId && unowned.some((s) => s.id === chosenPlanId)) planId = chosenPlanId;
+  if (chosenCatalogId && unowned.some((s) => s.id === chosenCatalogId)) planId = chosenCatalogId;
   else if (unowned.length > 0) planId = unowned[0].id;
   const grant: SidePlanGrant = {
     grant_id: nextId(r, "grant"),

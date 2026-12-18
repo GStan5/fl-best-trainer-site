@@ -5,6 +5,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createAccount, createRegistry } from "../purchase-system/spine";
+import { assertCreditSpendable as ledgerAssertCreditSpendable } from "../purchase-system/ledger";
+import { accountStatement } from "../purchase-system/referral";
+import { createCheckoutBook } from "../purchase-system/checkout-flow";
+import { createGuaranteeBook } from "../purchase-system/guarantee";
+import { buildMonthlyClose, runReconciliation } from "../purchase-system/close";
 import type { MembershipRecord, Person, Registry } from "../purchase-system/types";
 import { SHELF_CONFIG, type ShelfConfig } from "./config";
 import {
@@ -193,4 +198,48 @@ test("criterion 27: grant redemption — available unowned redeems; parked stays
   assert.deepEqual(chooseForGrant(catalog, "fixture-floor", []), { result: "banked" }); // no error, no drop, no substitute
   assert.deepEqual(chooseForGrant(catalog, "fixture-grip", ["fixture-grip"]), { result: "not_offered" });
   assert.deepEqual(redemptionChoices(catalog, ["fixture-grip"]).map((r) => r.id), []);
+});
+
+// ——— Reconciliation slice (2026-12-18): the three seam gaps, closed ———
+
+test("reconciliation: shelf credits issue as NATIVE ledger types — statement labels them, the promo restriction rides the entry", () => {
+  const withPromo: ShelfConfig = { ...SHELF_CONFIG, promo_windows: [{ opens: "2026-12-01", closes: "2027-01-31" }] };
+  const registry = createRegistry();
+  const x = drivenInstance(registry, false, 249, withPromo);
+  finishDriven(x, withPromo);
+  const entry = x.person.credits.find((c) => c.type === "side_plan_promo")!;
+  assert.ok(entry, "the promo credit was issued with the native type (no cast, no caller type map)");
+  assert.equal(entry.restricted_to, "side_plans"); // the restriction is DATA on the entry now
+  assert.equal(entry.expires_at, null); // restricted, never expiring
+  // The purchase system's own statement renders the type with its
+  // config label — the gap the shelf build reported is gone.
+  const line = accountStatement(x.person, NOW).credit_lines.find((l) => l.label === "Side-plan promo credit — toward another side plan");
+  assert.ok(line, "the statement labels the promo credit from the purchase config");
+  // The ledger's guard (not the entry's type) refuses other surfaces;
+  // the shelf's assertCreditSpendable is a delegation to it.
+  assert.throws(() => ledgerAssertCreditSpendable(entry, "flagship"), /spendable only toward a side plan/);
+  assertCreditSpendable(entry, "side_plan");
+});
+
+test("reconciliation: the monthly close lists shelf claim flags beside its own — flags arrive as an input", () => {
+  const x = claimSetup(false);
+  const out = claimGuarantee(x.store, x.catalog, x.inst.instance_id, x.payments, { date: addDays(DAY1, 60), logs_progress: true });
+  assert.equal(out.entry_issued, true);
+  const shelfFlags = monthlyCloseFlags(x.store.load().events);
+  assert.equal(shelfFlags.length, 1);
+  const book = createCheckoutBook();
+  const gbook = createGuaranteeBook();
+  const input = {
+    period_start: "2026-12-01T00:00:00Z", period_end: "2027-03-01T00:00:00Z",
+    settlements: [], shelf_cross_check_flags: shelfFlags,
+  };
+  const recon = runReconciliation(book, x.registry, [], NOW);
+  const close = buildMonthlyClose(book, x.registry, gbook, input, recon, NOW);
+  assert.equal(close.cross_check_flags.length, 1);
+  assert.equal(close.cross_check_flags[0].purchase_id, shelfFlags[0].purchase_id);
+  assert.equal(close.cross_check_flags[0].claim_id, shelfFlags[0].claim_id);
+  // And without the input, the shelf flag does not appear — the close
+  // derives nothing from shelf internals on its own.
+  const bare = buildMonthlyClose(book, x.registry, gbook, { ...input, shelf_cross_check_flags: undefined }, recon, NOW);
+  assert.equal(bare.cross_check_flags.length, 0);
 });

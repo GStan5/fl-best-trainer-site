@@ -372,10 +372,13 @@ test("the free side plan is chosen at onboarding: unowned-only, banked until cho
 
   const row = chooseFreeSidePlan(r, p.person_id, buy.purchase_id, "grip", T0 + DAY);
   assert.equal(row.state, "granted");
-  assert.equal(row.plan_id, "grip");
-  assert.ok(p.referral.owned_plan_ids.includes("grip"));
+  // SUPERSEDED (reconciliation slice, 2026-12-18): stored plan ids are
+  // the CATALOG ids — the legacy short id "grip" is accepted at the
+  // boundary and translated; what is stored is "side-plan-grip".
+  assert.equal(row.plan_id, "side-plan-grip");
+  assert.ok(p.referral.owned_plan_ids.includes("side-plan-grip"));
   const g = p.referral.grants.find((x) => x.source_purchase_id === buy.purchase_id);
-  assert.equal(g?.plan_id, "grip");
+  assert.equal(g?.plan_id, "side-plan-grip");
   assert.equal(g?.status, "granted");
   assert.throws(() => chooseFreeSidePlan(r, p.person_id, buy.purchase_id, "balance", T0 + DAY), /already granted/);
 
@@ -467,7 +470,7 @@ test("the bridge persists through the PurchaseStore: rows, cycles, and the open 
   const buy2 = p2.purchases.find((x) => x.purchase_id === buy.purchase_id);
   assert.ok(buy2);
   assert.equal(rowOf(buy2, "premium_months")?.state, "active");
-  assert.equal(rowOf(buy2, "free_side_plan")?.plan_id, "grip");
+  assert.equal(rowOf(buy2, "free_side_plan")?.plan_id, "side-plan-grip"); // catalog id (reconciliation slice — see above)
   assert.equal(buy2.credit_state, "open");
   assert.equal(buy2.credit_window_closes_at, iso(T0 + 132 * DAY));
   assert.equal(p2.membership?.state, "bridge_free");

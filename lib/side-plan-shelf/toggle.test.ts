@@ -9,6 +9,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CATALOG, EXERCISE_BY_ID, FLAGSHIP_TEMPLATE } from "../workout-skeleton/data";
 import { renderDay, resolveUnlock } from "../workout-skeleton/engine";
+import { previewUnlockAtCurrentSetting, previewWarningLine } from "../workout-skeleton/variation";
 import { CORE_MEMBER, LAPSED_TOP_MEMBER, TOP_MEMBER, TRIAL_MEMBER } from "../workout-skeleton/mock";
 import type { MemberState, UnlockExerciseSpec } from "../workout-skeleton/types";
 import { enablePreview, flaggedMoves, hostUnlockState, rotationBoundary, swapsRender } from "./toggle";
@@ -131,4 +132,20 @@ test("§5.5.1 boundary: cadence is the member's setting inside the bounds; unloc
   assert.ok(clamped.interval_weeks >= 2 && clamped.interval_weeks <= 4); // the Profile bounds, from config
   const retestWeek = rotationBoundary({ ...member, retest_week: true });
   assert.equal(retestWeek.suspended_in_retest_week, true);
+});
+
+test("reconciliation: the shelf preview speaks the variation design's §9.2 line verbatim — one warning text, one signal", () => {
+  const spec = CATALOG["grip"].flagship_unlock!.exercises[0];
+  const at30: MemberState = { ...freshTop(), flagship_duration_setting: 30 };
+  const preview = enablePreview(at30, FLAGSHIP_TEMPLATE, spec, "grip-v1", "pull", TODAY);
+  // Exactly the §9.2 line from lib/workout-skeleton/variation.ts —
+  // the shelf carries no wording of its own any more.
+  assert.equal(preview.warning, previewWarningLine(30));
+  assert.equal(preview.warning, "On a 30-minute day this swap is trimmed — it shows on 60-minute days.");
+  // And it agrees with the variation build's own preview, field for field.
+  const direct = previewUnlockAtCurrentSetting(at30, FLAGSHIP_TEMPLATE, spec, "grip-v1", "pull", TODAY);
+  assert.equal(preview.would_trim_at_current_setting, direct.would_trim_at_current_setting);
+  assert.equal(preview.warning, direct.warning_line);
+  assert.equal(preview.resolution_status, direct.resolution_status);
+  assert.equal(preview.displaced_exercise_id, direct.displaced_exercise_id);
 });

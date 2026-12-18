@@ -69,9 +69,11 @@ test("the counted purchase grants ONE free side plan (referrer's unowned choice)
   const f = friendViaLink(r, m);
   const out = checkout(r, f.person_id, "package", "card-f", T0 + 2 * DAY);
   const res = onFlagshipPurchase(r, f, out.purchase, "balance", T0 + 2 * DAY);
-  assert.equal(res.grant?.plan_id, "balance");
+  // SUPERSEDED (reconciliation slice, 2026-12-18): grants store the
+  // CATALOG id — "balance" is translated at the boundary.
+  assert.equal(res.grant?.plan_id, "side-plan-balance");
   assert.equal(res.grant?.banked, false);
-  assert.ok(m.referral.owned_plan_ids.includes("balance"));
+  assert.ok(m.referral.owned_plan_ids.includes("side-plan-balance"));
   assert.equal(res.vested_credits, 2);
   assert.equal(accountStatement(m).vested_balance_by_type.referral, 10);
   assert.equal(accountStatement(f).vested_balance_by_type.referral, 10);
@@ -105,11 +107,14 @@ test("self-referral is impossible; a second Flagship purchase by the same friend
 test("unowned-only: a duplicate is never granted; owning the whole shelf BANKS the unlock", () => {
   const r = createRegistry();
   const m = member(r);
-  m.referral.owned_plan_ids = SIDE_PLAN_SHELF.map((s) => s.id).filter((id) => id !== "calves");
+  // SUPERSEDED (reconciliation slice): the owned list carries catalog
+  // ids; the one unowned AVAILABLE plan is side-plan-calves (the
+  // parked rows and the blocked energy-mood row can never be granted).
+  m.referral.owned_plan_ids = SIDE_PLAN_SHELF.map((s) => s.id).filter((id) => id !== "side-plan-calves");
   const f = friendViaLink(r, m);
   const out = checkout(r, f.person_id, "package", "card-f", T0 + 2 * DAY);
   const res = onFlagshipPurchase(r, f, out.purchase, "grip", T0 + 2 * DAY); // asks for owned "grip"
-  assert.equal(res.grant?.plan_id, "calves"); // gets the one unowned plan instead
+  assert.equal(res.grant?.plan_id, "side-plan-calves"); // gets the one unowned available plan instead
   // Now the shelf is exhausted — the next buying friend banks the unlock.
   const f2 = friendViaLink(r, m, "friend2@example.com");
   const out2 = checkout(r, f2.person_id, "package", "card-f2", T0 + 3 * DAY);

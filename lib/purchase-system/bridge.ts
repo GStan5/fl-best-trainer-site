@@ -26,7 +26,7 @@
 // close is computed from the config length (90 days, D2) and floored
 // at the end of the buyer's free premium months (criterion 11).
 
-import { PURCHASE_CONFIG as C, SIDE_PLAN_SHELF } from "./config";
+import { PURCHASE_CONFIG as C, shelfPlanById } from "./config";
 import { getPerson, iso, ms, nextId } from "./spine";
 import {
   convertNextCyclesToBridge, coveredEndsAt, createBridgeMembership,
@@ -249,14 +249,25 @@ export function chooseFreeSidePlan(
   if (row.state !== "banked") {
     throw new Error(`the free side plan on ${purchaseId} is already ${row.state} — the choice is made once`);
   }
-  if (!SIDE_PLAN_SHELF.some((s) => s.id === planId)) {
+  const shelfRow = shelfPlanById(planId);
+  if (!shelfRow) {
     throw new Error(`plan ${planId} is not on the side-plan shelf`);
   }
-  if (person.referral.owned_plan_ids.includes(planId)) {
-    throw new Error(`plan ${planId} is already owned — the free side plan is always an unowned one`);
+  // Fail closed on availability (config.ts's id seam; shelf spec
+  // §5.3.4): a blocked or parked plan can never be granted — the
+  // refusal happens BEFORE any grant, so the entitlement stays
+  // banked and the buyer can choose an available plan instead.
+  // (Before the reconciliation slice, the blocked energy-mood plan
+  // was choosable here — the seam gap this closes.)
+  if (shelfRow.availability !== "available") {
+    throw new Error(`plan ${shelfRow.id} is ${shelfRow.availability} — it cannot be chosen; the free side plan stays banked until an available plan is chosen`);
   }
-  grantSidePlanUnlock(r, person, purchaseId, planId, now);
-  row.plan_id = planId;
+  const catalogId = shelfRow.id;
+  if (person.referral.owned_plan_ids.includes(catalogId)) {
+    throw new Error(`plan ${catalogId} is already owned — the free side plan is always an unowned one`);
+  }
+  grantSidePlanUnlock(r, person, purchaseId, catalogId, now);
+  row.plan_id = catalogId;
   setRowState(r, row, "granted", now);
   row.detail = "Your free side plan — chosen at onboarding, yours to train with.";
   return row;

@@ -6,8 +6,8 @@
 // fit is the engine's doseFits, consumed the same way.
 
 import { FLAGSHIP_TEMPLATE } from "../workout-skeleton/data";
-import { renderDay, resolveUnlock } from "../workout-skeleton/engine";
 import { reevaluationDue, reevaluationIntervalWeeks } from "../workout-skeleton/scoring";
+import { previewUnlockAtCurrentSetting } from "../workout-skeleton/variation";
 import type { MemberState, Template, UnlockExerciseSpec } from "../workout-skeleton/types";
 import type { MoveDef, ShelfPlanRow } from "./types";
 
@@ -56,39 +56,34 @@ export interface EnablePreview {
   resolution_status: string;
   displaced_exercise_id: string | null;
   /** §13.20/§5.4.2: when the member's CURRENT duration setting would
-   *  trim this swap, the preview says so before commit. The warning is
-   *  computed by rendering the day at the member's own setting with the
-   *  resolved choice in place — never suppressed, never post-hoc. */
+   *  trim this swap, the preview says so before commit. */
   would_trim_at_current_setting: boolean;
+  /** The variation design's §9.2 warning line, verbatim — ONE warning
+   *  text across the system (see enablePreview below). */
   warning: string | null;
 }
 
-/** The enable preview (§5.4.2): resolve the swap at enable time through
- *  the skeleton's own resolution (which ranks displacement through the
- *  scoring build), then render the day at the member's current duration
- *  setting to learn whether the swap survives it. */
+/** The enable preview (§5.4.2): a thin shelf-side read of the
+ *  variation build's preview (previewUnlockAtCurrentSetting), which
+ *  is the ONE implementation — it resolves the swap at enable time,
+ *  dry-runs the day at the member's current duration setting, reads
+ *  "trimmed" from the render's own trimmed_swaps record (never from
+ *  the swap's mere absence, which has other honest causes — a
+ *  dose-fit revalidation, a pain suppression — that are not the trim
+ *  and must not wear its warning), and speaks in the design's §9.2
+ *  lines verbatim. Before the reconciliation slice this module
+ *  carried its own wording and detected trim by absence; both
+ *  disagreed with the design and the absence test false-positived. */
 export function enablePreview(
   member: MemberState, flagship: Template, spec: UnlockExerciseSpec,
   sidePlanId: string, dayKey: "push" | "pull" | "legs", todayISO: string,
 ): EnablePreview {
-  const choice = resolveUnlock(member, flagship, spec, sidePlanId, dayKey, todayISO);
-  if (choice.resolution_status !== "resolved_replace" && choice.resolution_status !== "resolved_set_adjust") {
-    return { resolution_status: choice.resolution_status, displaced_exercise_id: choice.displaced_exercise_id, would_trim_at_current_setting: false, warning: null };
-  }
-  const withChoice: MemberState = {
-    ...member,
-    unlock_choices: [...member.unlock_choices.filter((c) => !(c.side_plan_id === sidePlanId && c.exercise_id === spec.exercise_id)), choice],
-  };
-  const rendered = renderDay(withChoice, flagship, dayKey, todayISO);
-  const present = rendered.entries.some((e) => e.exercise.id === spec.exercise_id);
-  const wouldTrim = !present;
+  const preview = previewUnlockAtCurrentSetting(member, flagship, spec, sidePlanId, dayKey, todayISO);
   return {
-    resolution_status: choice.resolution_status,
-    displaced_exercise_id: choice.displaced_exercise_id,
-    would_trim_at_current_setting: wouldTrim,
-    warning: wouldTrim
-      ? `Heads up: at your ${member.flagship_duration_setting}-minute setting this swap is trimmed out to fit the day — it shows on longer days. (§13.20 warning)`
-      : null,
+    resolution_status: preview.resolution_status,
+    displaced_exercise_id: preview.displaced_exercise_id,
+    would_trim_at_current_setting: preview.would_trim_at_current_setting,
+    warning: preview.warning_line,
   };
 }
 

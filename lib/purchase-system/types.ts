@@ -431,6 +431,8 @@ export type CreditType =
   | "bridge" // the flagship bridge credit toward the first annual premium (§5.2/§5.3)
   | "membership_guarantee" // one cycle back as credit (membership guarantee)
   | "completion" // side-plan completion credit-back
+  | "side_plan_guarantee" // side-plan guarantee credit on a claim (shelf spec §5.3.3)
+  | "side_plan_promo" // side-plan completion-promo credit, restricted to side plans (shelf spec §5.6.4)
   | "price_protection" // winback price protection, as credit (G71)
   | "referral" // the $10 thank-you, pending → vested on the friend's first buy
   | "first_block" // the $147 first-block credit, credited once (spec §4)
@@ -475,6 +477,16 @@ export interface CreditEntry {
   // Null on every system-issued entry.
   authority_tier: string | null;
   issued_by: string | null;
+  // The spend restriction, as data (shelf spec §5.6.4: the ledger's
+  // per-type surface restriction carries it): "side_plans" means the
+  // credit spends toward side-plan purchases only; null means it
+  // spends anywhere general credit spends. Set once at issuance —
+  // from the type's config row unless the issuance path overrides —
+  // and enforced by the ledger's spend guard (ledger.ts
+  // assertCreditSpendable). The bridge entry's restriction is NOT
+  // modelled here: it lives in the credit window on the purchase
+  // record and the entry never carries the general "vested" status.
+  restricted_to: "side_plans" | null;
   // For pending referral thank-yous: the other side of the pair, so vesting
   // and step-back always move both entries together.
   pair_person_id: string | null;

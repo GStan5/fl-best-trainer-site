@@ -135,7 +135,10 @@ test("claiming ends unredeemed bundled grants and revokes a redeemed free side p
   assert.equal(claim.status, "settled");
   assert.equal(unredeemed.status, "revoked");
   assert.equal(redeemed.status, "revoked");
-  assert.ok(!p.referral.owned_plan_ids.includes("balance"));
+  // Catalog id (reconciliation slice, 2026-12-18): the step-back must
+  // remove "side-plan-balance" — the old short-id assertion could no
+  // longer fail, so it is superseded to keep the test's force.
+  assert.ok(!p.referral.owned_plan_ids.includes("side-plan-balance"));
   assert.match(claim.effects.join(" "), /stays payable/);
 });
 
@@ -163,7 +166,7 @@ test("a settled guarantee claim steps the referral back: counter, unused unlock,
   assert.ok(purchase.refunded_at); // the claim marks the purchase refunded
   assert.equal(member.referral.referred_buyers, 0); // counter steps back
   assert.equal(grant.status, "revoked"); // unused unlock revoked
-  assert.ok(!member.referral.owned_plan_ids.includes("grip"));
+  assert.ok(!member.referral.owned_plan_ids.includes("side-plan-grip")); // catalog id (reconciliation slice)
   for (const side of [member, friend]) {
     const ref = side.credits.filter((c) => c.type === "referral");
     assert.ok(ref.length > 0 && ref.every((c) => c.status === "revoked"), "both vested thank-yous revoked");

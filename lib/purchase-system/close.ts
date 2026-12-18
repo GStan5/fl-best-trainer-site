@@ -64,6 +64,14 @@
 // load progression. The close consumes the signal as an input
 // (log_progress_by_purchase) and owns the listing; producing the
 // signal is the training system's feed, a go-live integration.
+//
+// The same input-seam pattern carries the SIDE-PLAN SHELF's
+// cross-check flags (reconciliation slice): the shelf assembles
+// CloseCrossCheckFlag-shaped flags from its own claim events
+// (monthlyCloseFlags in the shelf's payments module) and the caller
+// hands them in as MonthlyCloseInput.shelf_cross_check_flags; the
+// close merges them into the one listing. The purchase module
+// imports no shelf internals — the shape is the contract.
 
 import type { CheckoutBook, FailureCase, FailureState } from "./checkout-flow";
 import { runFailureSweep, type FailureSweepSummary } from "./failures";
@@ -364,6 +372,14 @@ export interface MonthlyCloseInput {
    *  Consumed only by the cross-check flag; absent signal = no
    *  flag can fire, never an assumed one. */
   log_progress_by_purchase?: Record<string, boolean>;
+  /** Cross-check flags assembled by OTHER books — the side-plan
+   *  shelf's claim flags (shelf payments' monthlyCloseFlags), in
+   *  this module's CloseCrossCheckFlag shape. The close merges them
+   *  into its listing so shelf claims stand beside flagship claims
+   *  in the one monthly review. An INPUT seam, deliberately: the
+   *  close owns the listing, the shelf owns its claims, and neither
+   *  imports the other's internals (reconciliation slice). */
+  shelf_cross_check_flags?: CloseCrossCheckFlag[];
 }
 
 export interface CloseIncident {
@@ -562,6 +578,10 @@ export function buildMonthlyClose(
       note: "the training logs show clear progress while the retest showed none — the claim pays in full; this flag is for the monthly review only",
     });
   }
+  // The shelf's flags, merged (reconciliation slice): assembled by
+  // the shelf from its own claim events and handed in as an input —
+  // the same review-only standing, listed beside the flagship book's.
+  for (const flag of input.shelf_cross_check_flags ?? []) crossCheckFlags.push(flag);
 
   return {
     business_id: r.business_id,

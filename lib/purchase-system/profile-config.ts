@@ -98,6 +98,9 @@ export interface PromoWindowRow {
 export interface CreditTypeRow {
   label: string;
   expires_days: number | null; // null = never expires
+  // The type's spend restriction (shelf spec §5.6.4): "side_plans"
+  // spends toward side-plan purchases only; null spends anywhere.
+  restricted_to: "side_plans" | null;
 }
 
 export interface AuthorityRow {
@@ -223,16 +226,18 @@ export const PROFILE_CONFIG_ROWS: ProfileConfigRow[] = [
   {
     key: "credit_type_config",
     value: {
-      bridge: { label: "Bridge credit — toward your first annual premium", expires_days: null },
-      membership_guarantee: { label: "Membership guarantee credit", expires_days: null },
-      completion: { label: "Completion credit", expires_days: null },
-      price_protection: { label: "Price-protection credit", expires_days: null },
-      referral: { label: "Referral credit", expires_days: null },
-      first_block: { label: "First-block credit", expires_days: null },
-      manual: { label: "Credit added by our team", expires_days: null },
+      bridge: { label: "Bridge credit — toward your first annual premium", expires_days: null, restricted_to: null },
+      membership_guarantee: { label: "Membership guarantee credit", expires_days: null, restricted_to: null },
+      completion: { label: "Completion credit", expires_days: null, restricted_to: null },
+      side_plan_guarantee: { label: "Side-plan guarantee credit", expires_days: null, restricted_to: null },
+      side_plan_promo: { label: "Side-plan promo credit — toward another side plan", expires_days: null, restricted_to: "side_plans" },
+      price_protection: { label: "Price-protection credit", expires_days: null, restricted_to: null },
+      referral: { label: "Referral credit", expires_days: null, restricted_to: null },
+      first_block: { label: "First-block credit", expires_days: null, restricted_to: null },
+      manual: { label: "Credit added by our team", expires_days: null, restricted_to: null },
     },
     status: "decided",
-    source: "Standing rule (spec §5.3): credit never expires unless a specific adopted rule says otherwise for a specific type — every expires_days is null today, and any expiry is a config value printed on the statement. Labels are the account statement's copy (S4). The bridge type's null is deliberate: its usable life is the credit WINDOW on the purchase record (credit_window_days), not a per-type expiry",
+    source: "Standing rule (spec §5.3): credit never expires unless a specific adopted rule says otherwise for a specific type — every expires_days is null today, and any expiry is a config value printed on the statement. Labels are the account statement's copy (S4). The bridge type's null is deliberate: its usable life is the credit WINDOW on the purchase record (credit_window_days), not a per-type expiry. The two side-plan rows are the shelf spec's types (§5.3.3 guarantee, §5.6.4 promo): the promo credit is RESTRICTED to side-plan purchases (restricted_to), never expiring — the restriction is data on the type row and on every entry, enforced by the ledger's spend guard",
   },
   {
     key: "manual_credit_authority",

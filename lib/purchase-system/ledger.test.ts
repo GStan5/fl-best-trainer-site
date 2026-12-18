@@ -206,7 +206,7 @@ test("expiry: every type's config says never-expires today, and a config change 
   const p = listBuyer(r, "expiry@example.com");
   const types = {
     ...CREDIT_TYPE_CONFIG,
-    completion: { label: "Completion credit", expires_days: 30 },
+    completion: { label: "Completion credit", expires_days: 30, restricted_to: null },
   };
   const entry = issueCredit(r, p, {
     type: "completion", amount: 20, reason: "A short-lived test credit.", source_ref: "exp-1",

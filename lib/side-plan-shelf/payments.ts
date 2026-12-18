@@ -3,32 +3,30 @@
 // the purchase system, and it touches it by consuming its exported ledger
 // functions — no purchase-system file is modified by this build.
 //
-// SEAM GAPS FOUND (reported, not worked around silently):
-//  1. The purchase ledger's CreditType union and CREDIT_TYPE_CONFIG carry
-//     no "side_plan_guarantee" or "side_plan_promo" type. The completion
-//     credit has a native path (issueSidePlanCompletionCredit); the
-//     guarantee and promo credits are issued through the ledger's general
-//     door (issueCredit) with an extended type-config map supplied by the
-//     caller — a parameter issueCredit already accepts. The entry types
-//     are the shelf spec's names (§5.3.3/§5.6.4). Until the purchase
-//     system adds the two type rows to its own config, its account
-//     statement renderer (which reads the default config) cannot label
-//     these two entry types — the owed fix is two rows in the purchase
-//     Profile config plus the union members, purchase-system work.
-//  2. CreditEntry carries no spend-restriction field. The promo credit's
-//     restriction (spendable only toward a second side plan, §5.6.4) is
-//     therefore enforced by this module's spend guard
-//     (assertCreditSpendable) — the shelf-side rule the ledger's surface
-//     restriction will replace when the field exists.
-//  3. The monthly close (purchase-system close.ts) derives its cross-
-//     check flags from its own flagship guarantee book; its input has no
-//     shelf-claim channel. monthlyCloseFlags() below assembles the same
-//     CloseCrossCheckFlag shape from shelf claim events so the close's
-//     shelf section is a merge away, and criterion 19's evidence is the
-//     flag on the event plus this assembled list.
+// SEAM GAPS — ALL THREE CLOSED by the reconciliation slice (2026-12-18):
+//  1. The ledger's CreditType union and CREDIT_TYPE_CONFIG now carry
+//     native "side_plan_guarantee" and "side_plan_promo" rows, so the
+//     guarantee and promo credits issue through the ledger's general
+//     door with its DEFAULT config — no caller-supplied type map, no
+//     casts — and the purchase account statement labels both types.
+//  2. CreditEntry carries restricted_to, set at issuance from the
+//     type's config row (the promo type's row carries "side_plans").
+//     The spend rule is the LEDGER's guard (ledger.ts
+//     assertCreditSpendable); this module's assertCreditSpendable is
+//     a thin delegation kept for shelf callers — one rule, one home.
+//  3. The monthly close accepts shelf cross-check flags as an INPUT
+//     (MonthlyCloseInput.shelf_cross_check_flags) and merges them
+//     into its listing; monthlyCloseFlags() below assembles them from
+//     shelf claim events in the close's own CloseCrossCheckFlag
+//     shape, and the caller hands them over — the close never imports
+//     shelf internals.
 
 import { membershipTier } from "../purchase-system/config";
-import { creditBySource, issueCredit, issueSidePlanCompletionCredit } from "../purchase-system/ledger";
+import {
+  assertCreditSpendable as ledgerAssertCreditSpendable,
+  creditBySource, issueCredit, issueSidePlanCompletionCredit,
+  type CreditSpendSurface,
+} from "../purchase-system/ledger";
 import type { CreditEntry, Person, Registry } from "../purchase-system/types";
 import { SHELF_CONFIG, type ShelfConfig } from "./config";
 import type { ShelfEvent } from "./types";
@@ -52,14 +50,6 @@ export interface ShelfPayments {
 }
 
 const NO_CREDIT: CreditOutcome = { issued: false, entry: null, suppressed_reason: null };
-
-// The shelf's two ledger types, with their statement labels and the
-// standing never-expires rule (§5.3.3: credit rolls forward, never
-// expires; §5.6.4 promo credit carries no expiry in any source).
-export const SHELF_CREDIT_TYPES = {
-  side_plan_guarantee: { label: "Side-plan guarantee credit", expires_days: null },
-  side_plan_promo: { label: "Side-plan promo credit — toward another side plan", expires_days: null },
-} as const;
 
 function personOf(r: Registry, personId: string): Person {
   const person = r.persons[personId];
@@ -97,15 +87,12 @@ export class PurchaseShelfPayments implements ShelfPayments {
     const entry = issueCredit(
       this.registry, person,
       {
-        type: "side_plan_guarantee" as CreditEntry["type"],
+        type: "side_plan_guarantee",
         amount: event.amount_basis,
         reason: `Your guarantee on ${event.plan_id}: you finished, retested, and nothing improved — the $${event.amount_basis} you paid is back as credit.`,
         source_ref: `shelf-guarantee:${event.instance_id}`,
       },
       Date.parse(event.at),
-      // The ledger's general door accepts the caller's type config; the
-      // shelf supplies its two rows over the purchase defaults (gap 1).
-      { ...creditTypeConfigOf(this.registry), ...SHELF_CREDIT_TYPES } as never,
     );
     return { issued: true, entry, suppressed_reason: null };
   }
@@ -116,33 +103,27 @@ export class PurchaseShelfPayments implements ShelfPayments {
     const entry = issueCredit(
       this.registry, person,
       {
-        type: "side_plan_promo" as CreditEntry["type"],
+        type: "side_plan_promo",
         amount: event.amount_basis,
         reason: `You finished ${event.plan_id} inside the promo window — the $${event.amount_basis} you paid is back as credit toward another side plan.`,
         source_ref: `shelf-promo:${event.instance_id}`,
       },
       Date.parse(event.at),
-      { ...creditTypeConfigOf(this.registry), ...SHELF_CREDIT_TYPES } as never,
     );
     return { issued: true, entry, suppressed_reason: null };
   }
 }
 
-// The purchase config's type map lives behind its ledger module; the
-// adapter reads the live map through the registry-free export the ledger
-// itself defaults to.
-import { CREDIT_TYPE_CONFIG } from "../purchase-system/config";
-function creditTypeConfigOf(_r: Registry): typeof CREDIT_TYPE_CONFIG {
-  return CREDIT_TYPE_CONFIG;
-}
-
-/** The promo restriction (§5.6.4, seam gap 2): a promo credit spends
- *  toward side plans only. Any other surface is refused. Other credit
- *  types carry no shelf restriction. */
-export function assertCreditSpendable(entry: CreditEntry, surface: "side_plan" | "membership" | "flagship"): void {
-  if ((entry.type as string) === "side_plan_promo" && surface !== "side_plan") {
-    throw new Error(`promo credit ${entry.credit_id} is spendable only toward a second side plan, not ${surface}`);
-  }
+/** The promo restriction (§5.6.4): a promo credit spends toward side
+ *  plans only; any other surface is refused. The rule itself is the
+ *  LEDGER's now (reconciliation slice): the restriction rides on the
+ *  entry as data (restricted_to, from the type's config row) and the
+ *  ledger's guard enforces it. This shelf-side function is kept as a
+ *  thin delegation so shelf callers keep one import — it derives
+ *  nothing from the entry's type and holds no second copy of the
+ *  rule. */
+export function assertCreditSpendable(entry: CreditEntry, surface: CreditSpendSurface): void {
+  ledgerAssertCreditSpendable(entry, surface);
 }
 
 /** Whether a completion credit already returned this purchase's price —
@@ -154,8 +135,12 @@ export function completionCreditPaidFor(r: Registry, personId: string, sourcePur
 }
 
 /** Criterion 19's close surface: shelf claim events carrying the §13.11
- *  cross-check flag, in the purchase close's own flag shape. The flag
- *  never blocks, delays, or denies a claim — it is review evidence. */
+ *  cross-check flag, in the purchase close's own CloseCrossCheckFlag
+ *  shape. The caller passes this list to the close as
+ *  MonthlyCloseInput.shelf_cross_check_flags and the close merges it
+ *  into its listing (reconciliation slice — the close takes flags as
+ *  an input and never imports shelf internals). The flag never
+ *  blocks, delays, or denies a claim — it is review evidence. */
 export function monthlyCloseFlags(events: ShelfEvent[]): { purchase_id: string; claim_id: string; note: string }[] {
   return events
     .filter((e) => e.type === "guarantee_claimed" && e.evidence["cross_check_flag"] === true)

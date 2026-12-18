@@ -58,30 +58,86 @@ export const membershipTier = (id: MembershipTier["id"]): MembershipTier => {
 export const PREMIUM_TIER_ID: MembershipTier["id"] = "top";
 
 // ——— Side-plan shelf (config data, not code) ———
-// The launch-required shelf rows. Content status is a launch gate (0 of 12
-// shipped); the referral machinery only needs ids + ownership semantics.
-// `sellable` mirrors the shelf's fail-closed rule: designed rows are not
-// sellable until content ships — but a referral GRANT is an entitlement row,
-// granted against the same catalog so an unowned-only check is real.
+//
+// THE ID SEAM (reconciliation slice, 2026-12-18). There is ONE plan
+// vocabulary in this system: the side-plan CATALOG's ids
+// (side-plan-grip, side-plan-balance, …). The catalog
+// (side-plan-catalog-DRAFT.json, Stan side-plan shelf spec §5.1) is
+// the authority for which plans exist and for each plan's
+// AVAILABILITY — derived there from the row's applicability plus
+// its open items' blocks_sale flags (blocked-by-rule → "blocked";
+// any blocks_sale item → "parked"; otherwise "available" — the same
+// derivation the shelf engine's shelfState performs). This table is
+// the purchase system's mirror of that derivation, owned HERE and
+// nowhere else: when a catalog row's availability changes, this
+// table is the one place the purchase system updates. The
+// onboarding/quiz build consumes THIS table (through
+// catalogPlanId/shelfPlanById below) — it must not grow a second
+// vocabulary or a second availability rule.
+//
+// Before this slice the purchase system carried its own short ids
+// (grip, car-bed, energy-mood, …) and let grants offer every row —
+// including the BLOCKED energy-mood plan. SIDE_PLAN_ID_MAP keeps the
+// short ids working at the boundary only: entry points translate an
+// incoming short id to the catalog id, and every stored record
+// (owned_plan_ids, grant plan_id, entitlement plan_id) carries the
+// catalog id, so the shelf's ownership read and the purchase
+// system's records finally name the same plans.
+//
+// Fail-closed rule: a plan whose availability is not "available"
+// can never be granted or chosen through the purchase system — a
+// blocked or parked choice leaves the entitlement BANKED (shelf
+// spec §5.3.4), never substituted silently and never granted.
 export interface ShelfPlan {
-  id: string;
-  name: string;
+  id: string; // the catalog id — the only id stored anywhere
+  name: string; // short display label for driver/admin surfaces
+  availability: "available" | "parked" | "blocked"; // mirrored from the catalog derivation
 }
 
 export const SIDE_PLAN_SHELF: ShelfPlan[] = [
-  { id: "grip", name: "Grip" },
-  { id: "balance", name: "Balance" },
-  { id: "walking", name: "Walking" },
-  { id: "calves", name: "Calves" },
-  { id: "flexibility", name: "Flexibility" },
-  { id: "floor-get-up", name: "Floor Get-Up" },
-  { id: "sit-stand", name: "Sit-to-Stand" },
-  { id: "stairs", name: "Stairs" },
-  { id: "overhead-reach", name: "Overhead Reach" },
-  { id: "pick-up-floor", name: "Pick Up from the Floor" },
-  { id: "car-bed", name: "Car & Bed" },
-  { id: "energy-mood", name: "Energy & Mood" },
+  { id: "side-plan-grip", name: "Grip", availability: "available" },
+  { id: "side-plan-balance", name: "Balance", availability: "available" },
+  { id: "side-plan-walking", name: "Walking", availability: "available" },
+  { id: "side-plan-calves", name: "Calves", availability: "available" },
+  { id: "side-plan-flexibility", name: "Flexibility", availability: "available" },
+  { id: "side-plan-floor-get-up", name: "Floor Get-Up", availability: "parked" },
+  { id: "side-plan-sit-stand", name: "Sit-to-Stand", availability: "parked" },
+  { id: "side-plan-stairs", name: "Stairs", availability: "available" },
+  { id: "side-plan-overhead-reach", name: "Overhead Reach", availability: "available" },
+  { id: "side-plan-pick-up-floor", name: "Pick Up from the Floor", availability: "parked" },
+  { id: "side-plan-car-bed", name: "Car & Bed", availability: "available" },
+  { id: "side-plan-energy-mood", name: "Energy & Mood", availability: "blocked" },
 ];
+
+/** The legacy short ids → catalog ids. Boundary translation ONLY:
+ *  nothing stores a short id after this slice. */
+export const SIDE_PLAN_ID_MAP: Record<string, string> = {
+  "grip": "side-plan-grip",
+  "balance": "side-plan-balance",
+  "walking": "side-plan-walking",
+  "calves": "side-plan-calves",
+  "flexibility": "side-plan-flexibility",
+  "floor-get-up": "side-plan-floor-get-up",
+  "sit-stand": "side-plan-sit-stand",
+  "stairs": "side-plan-stairs",
+  "overhead-reach": "side-plan-overhead-reach",
+  "pick-up-floor": "side-plan-pick-up-floor",
+  "car-bed": "side-plan-car-bed",
+  "energy-mood": "side-plan-energy-mood",
+};
+
+/** Translate any plan id a caller hands in (catalog id or legacy
+ *  short id) to the catalog id, or null when it names no plan. */
+export function catalogPlanId(id: string): string | null {
+  if (SIDE_PLAN_SHELF.some((s) => s.id === id)) return id;
+  return SIDE_PLAN_ID_MAP[id] ?? null;
+}
+
+/** The shelf row for any accepted id form, or null. */
+export function shelfPlanById(id: string): ShelfPlan | null {
+  const catalogId = catalogPlanId(id);
+  return SIDE_PLAN_SHELF.find((s) => s.id === catalogId) ?? null;
+}
 
 // ——— Promo calendar (a config row: profile-config.ts) ———
 // The pattern is adopted (quarterly Jan/May/Sep/Nov, 7 days,
@@ -113,6 +169,7 @@ import type { CreditType } from "./types";
 export interface CreditTypeConfigRow {
   label: string; // the words the statement prints for this type
   expires_days: number | null; // null = never expires
+  restricted_to: "side_plans" | null; // the type's spend restriction (shelf spec §5.6.4)
 }
 
 export const CREDIT_TYPE_CONFIG: Record<CreditType, CreditTypeConfigRow> =
