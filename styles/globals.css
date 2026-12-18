@@ -1,4 +1,10 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap");
+/* Fonts are self-hosted via next/font/google in pages/_app.tsx (Inter +
+   Montserrat, font-display: swap, served from /_next/static/media). The
+   Google Fonts css2 @import that used to sit here duplicated that with a
+   render-blocking external request on every page (speed pass F4,
+   2026-12-18) and is removed — the next/font @font-face rules already
+   declare the "Inter" and "Montserrat" family names used below and in
+   tailwind.config.js. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

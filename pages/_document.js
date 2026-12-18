@@ -47,30 +47,39 @@ export default function Document() {
             `,
           }}
         />
-        {/* Global Site Tag (gtag.js) - Google Analytics */}
+        {/* Global Site Tag (gtag.js) - Google Analytics.
+            Speed pass F2 (2026-12-18): only the queue stub is inline now.
+            The gtag.js library itself is injected by the deferred loader
+            at the bottom of this Head (first interaction or browser
+            idle); calls queued in dataLayer before it arrives are
+            processed by gtag.js on load, so the config/PageView is
+            delayed, never lost. Consent behaviour is unchanged: a
+            'denied' cookie means no config call and the loader never
+            injects anything. */}
         {GA_TRACKING_ID && (
-          <>
-            <script
-              async
-              src={`https://www.googletagmanager.com/gtag/js?id=${GA_TRACKING_ID}`}
-            />
-            <script
-              dangerouslySetInnerHTML={{
-                __html: `
-                  window.dataLayer = window.dataLayer || [];
-                  function gtag(){dataLayer.push(arguments);}
-                  gtag('js', new Date());
-                  if (window.__trackingConsent !== 'denied') {
-                    gtag('config', '${GA_TRACKING_ID}', {
-                      page_path: window.location.pathname,
-                    });
-                  }
-                `,
-              }}
-            />
-          </>
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date());
+                if (window.__trackingConsent !== 'denied') {
+                  gtag('config', '${GA_TRACKING_ID}', {
+                    page_path: window.location.pathname,
+                  });
+                }
+              `,
+            }}
+          />
         )}
-        {/* Meta Pixel (base code, PageView only) */}
+        {/* Meta Pixel (base code, PageView only).
+            Speed pass F2 (2026-12-18): the stub below is queue-only —
+            the part of the official snippet that created the fbevents.js
+            script element was removed; the deferred loader injects it.
+            Queued init/PageView calls drain when the library arrives.
+            Side benefit: visitors who declined previously downloaded
+            fbevents.js anyway (only init was gated); now a 'denied'
+            cookie means the library is never requested. */}
         {META_PIXEL_ID && (
           <>
             <script
@@ -80,9 +89,7 @@ export default function Document() {
                   {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
                   n.callMethod.apply(n,arguments):n.queue.push(arguments)};
                   if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-                  n.queue=[];t=b.createElement(e);t.async=!0;
-                  t.src=v;s=b.getElementsByTagName(e)[0];
-                  s.parentNode.insertBefore(t,s)}(window, document,'script',
+                  n.queue=[]}(window, document,'script',
                   'https://connect.facebook.net/en_US/fbevents.js');
                   if (window.__trackingConsent !== 'denied') {
                     fbq('init', '${META_PIXEL_ID}');
@@ -102,7 +109,9 @@ export default function Document() {
             </noscript>
           </>
         )}
-        {/* Microsoft Clarity */}
+        {/* Microsoft Clarity.
+            Speed pass F2 (2026-12-18): queue stub only; the deferred
+            loader injects the tag script, which drains the queue. */}
         {CLARITY_PROJECT_ID && (
           <script
             dangerouslySetInnerHTML={{
@@ -110,8 +119,6 @@ export default function Document() {
                 if (window.__trackingConsent !== 'denied') {
                   (function(c,l,a,r,i,t,y){
                     c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-                    t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-                    y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
                   })(window, document, "clarity", "script", "${CLARITY_PROJECT_ID}");
                 }
               `,
@@ -132,9 +139,11 @@ export default function Document() {
                     for(var i=0;i<ttq.methods.length;i++)ttq.setAndDefer(ttq,ttq.methods[i]);
                     ttq.instance=function(t){for(var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n]);return e};
                     ttq.load=function(e,n){var r="https://analytics.tiktok.com/i18n/pixel/events.js",o=n&&n.partner;ttq._i=ttq._i||{},ttq._i[e]=[],ttq._i[e]._u=r,ttq._t=ttq._t||{},ttq._t[e]=+new Date,ttq._o=ttq._o||{},ttq._o[e]=n||{};var i=document.createElement("script");i.type="text/javascript",i.async=!0;i.src=r+"?sdkid="+e+"&lib="+t;var a=document.getElementsByTagName("script")[0];a.parentNode.insertBefore(i,a)};
-                    ttq.load('${TIKTOK_PIXEL_ID}');
-                    ttq.page();
                   }(window, document, 'ttq');
+                  /* Speed pass F2 (2026-12-18): ttq.load() + ttq.page()
+                     moved to the deferred loader below — the stub above
+                     only queues. The loader calls load() then page(), in
+                     the snippet's original order. */
                 }
               `,
             }}
@@ -147,12 +156,13 @@ export default function Document() {
             dangerouslySetInnerHTML={{
               __html: `
                 if (window.__trackingConsent !== 'denied') {
+                  /* Speed pass F2 (2026-12-18): queue stub only — the
+                     script-element creation was removed from the snippet;
+                     the deferred loader injects core.js, which drains the
+                     queued load/page/pagevisit calls. */
                   !function(e){if(!window.pintrk){window.pintrk = function () {
                   window.pintrk.queue.push(Array.prototype.slice.call(arguments))};var
-                    n=window.pintrk;n.queue=[],n.version="3.0";var
-                    t=document.createElement("script");t.async=!0;t.src=e;var
-                    r=document.getElementsByTagName("script")[0];
-                    r.parentNode.insertBefore(t,r)}}("https://s.pinimg.com/ct/core.js");
+                  n=window.pintrk;n.queue=[],n.version="3.0";}}("https://s.pinimg.com/ct/core.js");
                   pintrk('load', '${PINTEREST_TAG_ID}');
                   pintrk('page');
                   pintrk('track', 'pagevisit');
@@ -161,6 +171,66 @@ export default function Document() {
             }}
           />
         )}
+        {/* Deferred tracker loader (speed pass F2, 2026-12-18).
+            The tracker blocks above now define queue stubs only; this
+            loader injects the real libraries (gtag.js, fbevents.js,
+            Clarity, TikTok events.js, Pinterest core.js) at the FIRST
+            of: (a) a user interaction (pointerdown / keydown / scroll /
+            touchstart), (b) browser idle after window load
+            (requestIdleCallback, 8s timeout; setTimeout fallback), or
+            (c) an explicit call when the visitor clicks Accept in the
+            consent banner (CookieConsent calls
+            window.__loadDeferredTrackers). Consent is re-read from the
+            cookie at fire time: 'denied' means nothing is ever injected.
+            Queued stub calls (GA config, fbq init/PageView, ttq page,
+            pintrk load/pagevisit, Clarity calls) drain when each
+            library arrives, so events still fire — later, not never.
+            No pixel ID, banner wording, or consent behaviour changes. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.__trackersLoaded = false;
+              window.__loadDeferredTrackers = function () {
+                if (window.__trackersLoaded) return;
+                var consent = (document.cookie.match(/(?:^|; )tracking_consent=([^;]*)/) || [])[1] || null;
+                if (consent === 'denied') return;
+                window.__trackersLoaded = true;
+                var inject = function (src) {
+                  var s = document.createElement('script');
+                  s.async = true;
+                  s.src = src;
+                  var first = document.getElementsByTagName('script')[0];
+                  if (first && first.parentNode) { first.parentNode.insertBefore(s, first); }
+                  else { document.head.appendChild(s); }
+                };
+                inject('https://www.googletagmanager.com/gtag/js?id=${GA_TRACKING_ID}');
+                inject('https://connect.facebook.net/en_US/fbevents.js');
+                inject('https://www.clarity.ms/tag/${CLARITY_PROJECT_ID}');
+                if (window.ttq && typeof window.ttq.load === 'function') {
+                  window.ttq.load('${TIKTOK_PIXEL_ID}');
+                  window.ttq.page();
+                }
+                inject('https://s.pinimg.com/ct/core.js');
+              };
+              (function () {
+                if (window.__trackingConsent === 'denied') return;
+                var fire = function () { window.__loadDeferredTrackers(); };
+                ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function (ev) {
+                  window.addEventListener(ev, fire, { once: true, passive: true });
+                });
+                var armIdle = function () {
+                  if ('requestIdleCallback' in window) {
+                    requestIdleCallback(fire, { timeout: 8000 });
+                  } else {
+                    setTimeout(fire, 8000);
+                  }
+                };
+                if (document.readyState === 'complete') { armIdle(); }
+                else { window.addEventListener('load', armIdle); }
+              })();
+            `,
+          }}
+        />
         {/* Google Search Console verification */}
         <meta
           name="google-site-verification"

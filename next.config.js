@@ -24,6 +24,33 @@ const nextConfig = {
       },
     ],
   },
+  // Speed pass F5 (2026-12-18): long cache lifetimes for first-party
+  // static assets under /public (PageSpeed named 502–530 KiB/page of
+  // cache savings; the third-party share of that is outside our
+  // control, this covers the first-party share). /_next/static is
+  // already served immutable by Next/Vercel and is not listed here.
+  // Deliberately NOT covered: /sw.js and /workbox-*.js (service-worker
+  // files must stay fresh or worker updates stall) and page HTML.
+  async headers() {
+    const staticAssetCache = [
+      {
+        key: "Cache-Control",
+        value: "public, max-age=2592000, stale-while-revalidate=604800",
+      },
+    ];
+    return [
+      { source: "/images/:path*", headers: staticAssetCache },
+      { source: "/icons/:path*", headers: staticAssetCache },
+      { source: "/favicon.ico", headers: staticAssetCache },
+      { source: "/favicon-16x16.png", headers: staticAssetCache },
+      { source: "/favicon-32x32.png", headers: staticAssetCache },
+      { source: "/apple-touch-icon.png", headers: staticAssetCache },
+      { source: "/android-chrome-192x192.png", headers: staticAssetCache },
+      { source: "/android-chrome-512x512.png", headers: staticAssetCache },
+      { source: "/site.webmanifest", headers: staticAssetCache },
+      { source: "/manifest.json", headers: staticAssetCache },
+    ];
+  },
   async redirects() {
     return [
       {

@@ -1,11 +1,24 @@
 import { useState } from "react";
-import { loadStripe } from "@stripe/stripe-js";
+import type { Stripe } from "@stripe/stripe-js";
 import { FaSpinner, FaCreditCard } from "react-icons/fa";
 
-// Initialize Stripe
-const stripePromise = loadStripe(
-  process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!
-);
+// Stripe.js loads lazily, on the first checkout click only (speed pass
+// F1, 2026-12-18): @stripe/stripe-js is dynamically imported inside
+// getStripe(), so js.stripe.com is never requested when a page renders —
+// only when a buyer actually starts a checkout, and only on surfaces
+// that render this button (today: /account). Previously loadStripe()
+// ran at module scope, so Stripe.js downloaded the moment the account
+// page's bundle loaded, before any checkout intent.
+let stripePromise: Promise<Stripe | null> | null = null;
+
+function getStripe(): Promise<Stripe | null> {
+  if (!stripePromise) {
+    stripePromise = import("@stripe/stripe-js").then(({ loadStripe }) =>
+      loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!)
+    );
+  }
+  return stripePromise;
+}
 
 interface Package {
   id: string;
@@ -102,8 +115,8 @@ export default function StripeCheckoutButton({
 
       const { sessionId } = await response.json();
 
-      // Redirect to Stripe Checkout
-      const stripe = await stripePromise;
+      // Redirect to Stripe Checkout (first click loads Stripe.js)
+      const stripe = await getStripe();
       if (!stripe) {
         throw new Error("Stripe failed to load");
       }
