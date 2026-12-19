@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { FaTimes, FaSave, FaDollarSign, FaHashtag } from "react-icons/fa";
+import { formatPrice } from "../shared/StripeCheckoutButton";
 
 interface Package {
   id: string;
@@ -212,7 +213,7 @@ export default function PackageEditModal({
               <div className="flex justify-between">
                 <span className="text-slate-400">Price:</span>
                 <span className="text-green-400 font-medium">
-                  ${formData.price}
+                  ${formatPrice(formData.price)}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -222,7 +223,10 @@ export default function PackageEditModal({
               <div className="flex justify-between">
                 <span className="text-slate-400">Per Session:</span>
                 <span className="text-slate-300">
-                  ${(formData.price / formData.sessions_included).toFixed(2)}
+                  $
+                  {formatPrice(
+                    Number(formData.price) / formData.sessions_included
+                  )}
                 </span>
               </div>
               <div className="flex justify-between">

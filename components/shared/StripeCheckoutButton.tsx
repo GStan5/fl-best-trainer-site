@@ -34,14 +34,31 @@ export function getOnlineCheckoutTotal(pkg: Package | null): number | null {
     return null;
   }
 
+  // Database prices arrive as strings ("400.00" from the numeric column),
+  // so coerce before any arithmetic — "400.00" + 20 would concatenate
+  // into "400.0020" instead of adding up to 420.
+  const price = Number(pkg.price);
+
   const sessions = pkg.sessions ?? pkg.sessions_included;
   const isTenClassWeightliftingPackage =
     sessions === 10 && pkg.name.toLowerCase().includes("weightlifting");
 
-  return isTenClassWeightliftingPackage &&
-    Number(pkg.price) === ONLINE_PACKAGE_BASE_PRICE
-    ? pkg.price + ONLINE_PROCESSING_FEE
-    : pkg.price;
+  return isTenClassWeightliftingPackage && price === ONLINE_PACKAGE_BASE_PRICE
+    ? price + ONLINE_PROCESSING_FEE
+    : price;
+}
+
+// Display a price the way a person expects: whole dollars with no
+// decimals ("400"), real cents with two ("40.50"). Never the raw
+// database string ("400.00").
+export function formatPrice(
+  value: number | string | null | undefined
+): string {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) {
+    return "0";
+  }
+  return Number.isInteger(amount) ? amount.toString() : amount.toFixed(2);
 }
 
 interface StripeCheckoutButtonProps {
@@ -149,7 +166,7 @@ export default function StripeCheckoutButton({
       className={defaultClassName}
       aria-label={
         pkg
-          ? `Purchase ${pkg.name} for $${checkoutTotal}`
+          ? `Purchase ${pkg.name} for $${formatPrice(checkoutTotal)}`
           : "Package unavailable"
       }
     >
@@ -165,7 +182,7 @@ export default function StripeCheckoutButton({
           {children || (
             <>
               <FaCreditCard className="mr-2" />
-              Buy for ${checkoutTotal}
+              Buy for ${formatPrice(checkoutTotal)}
             </>
           )}
         </>

@@ -34,7 +34,10 @@ export default async function handler(
 
       res.status(200).json({
         success: true,
-        data: packages,
+        // The price column is numeric, which the database driver returns
+        // as a string ("400.00"); send a real number so no page renders
+        // the raw string or does string arithmetic on it.
+        data: packages.map((pkg) => ({ ...pkg, price: Number(pkg.price) })),
       });
     } catch (error) {
       console.error("Error fetching packages:", error);
@@ -99,7 +102,7 @@ export default async function handler(
 
       res.status(200).json({
         success: true,
-        data: result[0],
+        data: { ...result[0], price: Number(result[0].price) },
         message: "Package updated successfully",
       });
     } catch (error) {

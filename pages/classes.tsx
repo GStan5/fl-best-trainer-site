@@ -12,6 +12,7 @@ import ClassStats from "../components/classes/ClassStats";
 import CancelBookingModal from "../components/classes/CancelBookingModal";
 import MyUpcomingClassesGrid from "../components/classes/MyUpcomingClassesGrid";
 import StripeCheckoutButton, {
+  formatPrice,
   getOnlineCheckoutTotal,
 } from "../components/shared/StripeCheckoutButton";
 import {
@@ -641,7 +642,10 @@ export default function Classes() {
                               </div>
                               <div className="text-right">
                                 <span className="text-royal-light font-bold text-lg">
-                                  ${weightliftingPackage?.price || 400}
+                                  $
+                                  {formatPrice(
+                                    weightliftingPackage?.price || 400
+                                  )}
                                 </span>
                                 <p className="text-white/50 text-xs">
                                   $
@@ -684,9 +688,11 @@ export default function Classes() {
                                 }}
                               >
                                 Buy 10-Class Package - $
-                                {getOnlineCheckoutTotal(
-                                  weightliftingPackage ?? null
-                                ) ?? 420}
+                                {formatPrice(
+                                  getOnlineCheckoutTotal(
+                                    weightliftingPackage ?? null
+                                  ) ?? 420
+                                )}
                               </StripeCheckoutButton>
                             ) : (
                               <button
@@ -713,7 +719,10 @@ export default function Classes() {
                               </div>
                               <div className="text-right">
                                 <span className="text-green-400 font-bold text-lg">
-                                  ${singleSessionPackage?.price || 55}
+                                  $
+                                  {formatPrice(
+                                    singleSessionPackage?.price || 55
+                                  )}
                                 </span>
                                 <p className="text-white/50 text-xs">
                                   1 session
@@ -736,7 +745,9 @@ export default function Classes() {
                                 }}
                               >
                                 Buy Single Session - $
-                                {singleSessionPackage?.price || 55}
+                                {formatPrice(
+                                  singleSessionPackage?.price || 55
+                                )}
                               </StripeCheckoutButton>
                             ) : (
                               <button

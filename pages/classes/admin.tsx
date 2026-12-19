@@ -8,6 +8,7 @@ import AddEditClassModal from "../../components/classes/AddEditClassModal";
 import ClassInstancesTable from "../../components/classes/ClassInstancesTable";
 import ClassCompletionModal from "../../components/admin/ClassCompletionModal";
 import PackageEditModal from "../../components/admin/PackageEditModal";
+import { formatPrice } from "../../components/shared/StripeCheckoutButton";
 import AnalyticsTabs from "../../components/admin/AnalyticsTabsNew";
 import AdminNav from "../../components/admin/AdminNav";
 import {
@@ -1344,7 +1345,7 @@ export default function ClassesAdmin() {
                                 Price:
                               </span>
                               <span className="text-green-400 font-semibold">
-                                ${pkg.price}
+                                ${formatPrice(pkg.price)}
                               </span>
                             </div>
                             <div className="flex justify-between items-center">
@@ -1362,7 +1363,9 @@ export default function ClassesAdmin() {
                               </span>
                               <span className="text-slate-300">
                                 $
-                                {(pkg.price / pkg.sessions_included).toFixed(2)}
+                                {formatPrice(
+                                  Number(pkg.price) / pkg.sessions_included
+                                )}
                               </span>
                             </div>
                             <div className="flex justify-between items-center">

@@ -6,6 +6,7 @@ import { GetServerSideProps } from "next";
 import Layout from "../components/Layout";
 import SEO from "../components/shared/SEO";
 import StripeCheckoutButton, {
+  formatPrice,
   getOnlineCheckoutTotal,
   PACKAGE_CONFIGS,
 } from "../components/shared/StripeCheckoutButton";
@@ -479,11 +480,13 @@ export default function Account() {
                     <FaDumbbell className="text-royal-light text-base sm:text-lg mr-2" />
                     <h4 className="text-white font-semibold text-sm sm:text-base">
                       Weightlifting Package - $
-                      {weightliftingPackage?.price ||
-                        PACKAGE_CONFIGS.find(
-                          (pkg) => pkg.id === "weightlifting-10-class"
-                        )?.price ||
-                        400}
+                      {formatPrice(
+                        weightliftingPackage?.price ||
+                          PACKAGE_CONFIGS.find(
+                            (pkg) => pkg.id === "weightlifting-10-class"
+                          )?.price ||
+                          400
+                      )}
                     </h4>
                   </div>
                   <p className="text-white/70 text-xs sm:text-sm mb-3 sm:mb-4">
@@ -519,8 +522,10 @@ export default function Account() {
                     }}
                   >
                     Buy Weightlifting Package - $
-                    {getOnlineCheckoutTotal(weightliftingPackage ?? null) ??
-                      420}{" "}
+                    {formatPrice(
+                      getOnlineCheckoutTotal(weightliftingPackage ?? null) ??
+                        420
+                    )}{" "}
                     total
                   </StripeCheckoutButton>
                 </div>
@@ -598,7 +603,7 @@ export default function Account() {
                               {pkg.name}
                             </h5>
                             <span className="text-royal-light font-bold text-sm">
-                              ${pkg.price}
+                              ${formatPrice(pkg.price)}
                             </span>
                           </div>
                           <p className="text-white/60 text-xs mb-3">

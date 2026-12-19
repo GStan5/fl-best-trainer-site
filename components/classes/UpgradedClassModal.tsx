@@ -14,6 +14,7 @@ import {
   FaCalendarMinus,
 } from "react-icons/fa";
 import StripeCheckoutButton, {
+  formatPrice,
   getOnlineCheckoutTotal,
   PACKAGE_CONFIGS,
 } from "../shared/StripeCheckoutButton";
@@ -438,13 +439,15 @@ export default function UpgradedClassModal({
                     <FaDumbbell className="w-4 h-4" />
                     <span>
                       Purchase Sessions - $
-                      {getOnlineCheckoutTotal(
-                        weightliftingPackage ??
-                          PACKAGE_CONFIGS.find(
-                            (pkg) => pkg.id === "weightlifting-10-class"
-                          ) ??
-                          null
-                      ) ?? 420}
+                      {formatPrice(
+                        getOnlineCheckoutTotal(
+                          weightliftingPackage ??
+                            PACKAGE_CONFIGS.find(
+                              (pkg) => pkg.id === "weightlifting-10-class"
+                            ) ??
+                            null
+                        ) ?? 420
+                      )}
                     </span>
                   </StripeCheckoutButton>
                 ) : (
