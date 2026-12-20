@@ -77,6 +77,7 @@ export default function Footer() {
     company: [
       { name: "About", href: "/about" },
       { name: "Blog", href: "/blog" },
+      { name: "Partners", href: "/partners" },
       { name: "Contact", href: "#contact" },
     ],
     legal: [

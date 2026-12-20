@@ -13,6 +13,7 @@ import {
   FaBlog,
   FaBookOpen,
   FaUsers,
+  FaHandshake,
   FaSignOutAlt,
   FaSignInAlt,
 } from "react-icons/fa";
@@ -111,6 +112,11 @@ export default function Header() {
     {
       name: "Free Guide", path: "/start", icon: <FaBookOpen className="mr-1.5" /> },
     { name: "Blog", path: "/blog", icon: <FaBlog className="mr-1.5" /> },
+    {
+      name: "Partners",
+      path: "/partners",
+      icon: <FaHandshake className="mr-1.5" />,
+    },
     { name: "About", path: "/about", icon: <FaUserAlt className="mr-1.5" /> },
   ];
 

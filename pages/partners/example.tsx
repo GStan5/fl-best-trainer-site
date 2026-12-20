@@ -103,80 +103,126 @@ export default function PartnerExample() {
         />
       </Head>
 
-      {/* Example banner — this page is a labelled sample */}
-      <div className="pt-24 md:pt-28">
-        <div className="bg-accent-warning text-navy-dark">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-3 text-center">
-            <p className="font-heading font-bold text-sm md:text-base tracking-wide uppercase">
-              Example — a sample partner page for a fictional property
-            </p>
-          </div>
+      {/* Block 1 — Hero: the first screen belongs to the partnered
+          business alone. It reads as the place's own premium video ad:
+          full-viewport gym film, the place's name and location, one
+          tracked booking CTA, and a "Learn more" scroll cue. No FL
+          branding appears in the hero. */}
+      <section className="relative min-h-[100svh] flex flex-col overflow-hidden bg-navy-dark">
+        {/* Fallback frame — the designed placeholder (gradient + faceless
+            equipment motif, no people). It shows until real gym footage
+            is wired into the video element below, and wherever the video
+            cannot play. */}
+        <div className="absolute inset-0 bg-gradient-to-br from-navy-light via-royal-dark to-navy-dark">
+          <svg
+            viewBox="0 0 320 120"
+            className="absolute inset-0 m-auto w-[36rem] max-w-none text-white/15"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            aria-hidden="true"
+          >
+            <rect x="10" y="30" width="70" height="60" rx="6" />
+            <line x1="45" y1="30" x2="45" y2="90" />
+            <rect x="110" y="45" width="100" height="18" rx="9" />
+            <circle cx="120" cy="90" r="12" />
+            <circle cx="200" cy="90" r="12" />
+            <rect x="240" y="20" width="14" height="80" rx="6" />
+            <rect x="266" y="20" width="14" height="80" rx="6" />
+            <line x1="240" y1="38" x2="294" y2="38" />
+          </svg>
+        </div>
+
+        {/* Gym film — muted, autoplaying, looping. Wired for the real
+            filmed tour of this gym; until that footage exists the
+            designed fallback frame above shows through. Faceless gym /
+            equipment footage only — no people. */}
+        <video
+          className="absolute inset-0 w-full h-full object-cover"
+          autoPlay
+          muted
+          loop
+          playsInline
+          aria-hidden="true"
+        >
+          <source src="/videos/azure-palms-gym-tour.mp4" type="video/mp4" />
+        </video>
+
+        {/* Dark gradient overlay so the hero text stays legible over the film */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/30 to-black/70"></div>
+
+        {/* Hero content — the place's name, its location, one CTA */}
+        <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center px-4 sm:px-6 pt-24 pb-28">
+          <h1 className="font-heading text-5xl md:text-7xl font-bold text-white leading-tight mb-4 max-w-4xl">
+            The Azure Palms Resort &amp; Residences
+          </h1>
+          <p className="text-white/85 text-xl md:text-2xl font-heading tracking-wide mb-12">
+            Longboat Key, Florida
+          </p>
+          {/* The page's tracked booking CTA — the hero's one action */}
+          <a
+            href="https://example.com/azure-palms-book?ref=flbt"
+            data-link-type="partner-booking-sample"
+            className="inline-flex items-center justify-center bg-white text-navy-dark hover:bg-royal-light hover:text-navy-dark font-heading font-bold text-lg py-4 px-10 rounded-xl transition min-h-[56px]"
+          >
+            Visit The Azure Palms
+          </a>
+        </div>
+
+        {/* Learn more — scroll cue to the first section below the fold */}
+        <a
+          href="#gym"
+          className="hero-scroll-cue absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center text-white/85 hover:text-white transition-colors"
+          aria-label="Learn more about The Azure Palms gym"
+        >
+          <span className="font-heading font-semibold tracking-wide uppercase text-sm mb-2">
+            Learn more
+          </span>
+          <svg
+            viewBox="0 0 24 24"
+            className="w-7 h-7"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M19 9l-7 7-7-7"
+            />
+          </svg>
+        </a>
+
+        <style jsx>{`
+          @keyframes hero-bob {
+            0%,
+            100% {
+              transform: translate(-50%, 0);
+            }
+            50% {
+              transform: translate(-50%, 8px);
+            }
+          }
+          .hero-scroll-cue {
+            animation: hero-bob 2.8s ease-in-out infinite;
+          }
+        `}</style>
+      </section>
+
+      {/* Example banner — this page is a labelled sample. Kept directly
+          below the hero so the disclosure stays prominent without
+          branding the hero's first screen. */}
+      <div className="bg-accent-warning text-navy-dark">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-3 text-center">
+          <p className="font-heading font-bold text-sm md:text-base tracking-wide uppercase">
+            Example — a sample partner page for a fictional property
+          </p>
         </div>
       </div>
 
-      {/* Block 1 — Hero led by the gym tour film */}
-      <section className="pb-16 md:pb-20 pt-10 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-navy-dark via-navy to-navy-light z-0"></div>
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="max-w-4xl mx-auto text-center">
-            <p className="text-royal-light font-heading font-semibold tracking-wide uppercase text-sm mb-4">
-              Partner Gym — Longboat Key, Florida (fictional)
-            </p>
-            <h1 className="font-heading text-4xl md:text-5xl font-bold text-white mb-5 leading-tight">
-              The Azure Palms Resort &amp; Residences
-            </h1>
-            <p className="text-white/80 text-lg md:text-xl mb-10 leading-relaxed">
-              Train in a gym that was measured, mapped, and programmed for —
-              every workout in the program is built around the exact equipment
-              in this room.
-            </p>
-          </div>
-
-          {/* Gym tour film placeholder — footage goes here, no people shown */}
-          <div className="max-w-4xl mx-auto">
-            <div className="relative aspect-video rounded-2xl overflow-hidden border border-white/15 bg-gradient-to-br from-navy-light via-royal-dark to-navy-dark shadow-xl shadow-black/40 flex flex-col items-center justify-center">
-              {/* Faceless equipment motif: simple SVG line shapes */}
-              <svg
-                viewBox="0 0 320 120"
-                className="w-56 md:w-72 text-white/25 mb-6"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="4"
-                aria-hidden="true"
-              >
-                <rect x="10" y="30" width="70" height="60" rx="6" />
-                <line x1="45" y1="30" x2="45" y2="90" />
-                <rect x="110" y="45" width="100" height="18" rx="9" />
-                <circle cx="120" cy="90" r="12" />
-                <circle cx="200" cy="90" r="12" />
-                <rect x="240" y="20" width="14" height="80" rx="6" />
-                <rect x="266" y="20" width="14" height="80" rx="6" />
-                <line x1="240" y1="38" x2="294" y2="38" />
-              </svg>
-              <span className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-royal hover:bg-royal-dark transition mb-5">
-                <svg
-                  viewBox="0 0 24 24"
-                  className="w-9 h-9 text-white ml-1"
-                  fill="currentColor"
-                  aria-hidden="true"
-                >
-                  <path d="M8 5v14l11-7z" />
-                </svg>
-              </span>
-              <p className="text-white font-heading font-semibold text-lg px-6 text-center">
-                Gym tour film — footage placeholder
-              </p>
-              <p className="text-white/60 text-sm mt-2 px-6 text-center">
-                On a real partner page, this is the filmed tour of the
-                property&apos;s own gym.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* Block 2 — The layout + equipment */}
-      <section className="py-16 md:py-20 bg-gray-lightest">
+      <section id="gym" className="py-16 md:py-20 bg-gray-lightest scroll-mt-20">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-6xl mx-auto">
             <h2 className="font-heading text-3xl md:text-4xl font-bold text-navy mb-4">
