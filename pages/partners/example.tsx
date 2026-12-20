@@ -165,7 +165,7 @@ export default function PartnerExample() {
             data-link-type="partner-booking-sample"
             className="inline-flex items-center justify-center bg-white text-navy-dark hover:bg-royal-light hover:text-navy-dark font-heading font-bold text-lg py-4 px-10 rounded-xl transition min-h-[56px]"
           >
-            Visit The Azure Palms
+            Lift Here
           </a>
         </div>
 
