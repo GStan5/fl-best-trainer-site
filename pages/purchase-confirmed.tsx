@@ -30,14 +30,39 @@ type PageState =
   | { kind: "unpaid" }
   | { kind: "error"; message: string };
 
+// PREVIEW DEMO — DO NOT MERGE TO LIVE IN THIS FORM.
+// ?demo=1 renders the confirmed view with the sample purchase below,
+// no session lookup and no sign-in, so the page can be eyeballed on a
+// preview deployment where sign-in doesn't work. The sample values are
+// the realistic settled shape used in this build's verification
+// (10-class package, $400 + $20 processing fee = $420, balance 12
+// after credit). Remove this block — and the demo branch in the
+// component — before this page ships to production.
+const DEMO_DETAILS: PurchaseConfirmationDetails = {
+  packageName: "10 Class Package",
+  sessionsIncluded: 10,
+  amountPaid: 420,
+  sessionsBalance: 12,
+  balanceLabel: "class sessions",
+  paymentReference: "pi_3UpBjq7hPN02XNqV1Bf4B1Td",
+  purchaseDate: "2026-12-21T18:55:19.000Z",
+  buyerEmail: "sample.buyer@example.com",
+};
+
 export default function PurchaseConfirmed() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const [pageState, setPageState] = useState<PageState>({ kind: "working" });
   const startedRef = useRef(false);
+  const isDemo = router.isReady && router.query.demo === "1";
 
   useEffect(() => {
-    if (status !== "authenticated" || !router.isReady || startedRef.current) {
+    if (
+      isDemo ||
+      status !== "authenticated" ||
+      !router.isReady ||
+      startedRef.current
+    ) {
       return;
     }
     const sessionId = router.query.session_id as string | undefined;
@@ -94,7 +119,7 @@ export default function PurchaseConfirmed() {
         });
       }
     })();
-  }, [status, router.isReady, router.query.session_id]);
+  }, [isDemo, status, router.isReady, router.query.session_id]);
 
   return (
     <Layout>
@@ -110,7 +135,14 @@ export default function PurchaseConfirmed() {
         <div className="absolute inset-0 bg-gradient-to-b from-black via-black to-[#0A0A0A] z-0"></div>
         <div className="absolute inset-0 opacity-20 bg-grid-pattern z-0"></div>
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          {status === "unauthenticated" ? (
+          {isDemo ? (
+            <div>
+              <div className="max-w-2xl mx-auto mb-8 bg-yellow-400 text-black font-heading font-bold text-center text-sm sm:text-base uppercase tracking-wide py-3 px-4 rounded-xl">
+                Preview demo — sample purchase
+              </div>
+              <PurchaseConfirmationView details={DEMO_DETAILS} />
+            </div>
+          ) : status === "unauthenticated" ? (
             <div className="max-w-2xl mx-auto text-center py-16">
               <h1 className="font-heading text-3xl font-bold text-white mb-4">
                 Please log in to see your confirmation
