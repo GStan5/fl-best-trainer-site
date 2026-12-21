@@ -17,6 +17,7 @@ import { personByEmail } from "../purchase-system/spine";
 import {
   FileAccountOverlayStore, buildAccountView, type AccountView,
 } from "./account";
+import { FileRetestStore } from "./retest";
 
 export function accountViewFor(email: string, todayISO: string): AccountView {
   const dataDir = join(process.cwd(), ".preview-data");
@@ -42,6 +43,10 @@ export function accountViewFor(email: string, todayISO: string): AccountView {
 
 export function overlayStore(): FileAccountOverlayStore {
   return new FileAccountOverlayStore(join(process.cwd(), ".preview-data", "account-overlay.json"));
+}
+
+export function retestStore(): FileRetestStore {
+  return new FileRetestStore(join(process.cwd(), ".preview-data", "retest-store.json"));
 }
 
 export function onboardingStore(): FileOnboardingStore {

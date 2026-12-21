@@ -323,12 +323,18 @@ export const FLAGSHIP_TEMPLATE: Template = {
   ],
   test_definition: {
     variables: [
-      { name: "Chair stands in 30 seconds", unit: "reps", direction: "higher_better", cap: null, floor: null, attempts: "one attempt counts", rounding: "whole reps" },
-      { name: "Single-leg stand, each leg", unit: "seconds", direction: "higher_better", cap: 60, floor: null, attempts: "best of two per leg", rounding: "whole seconds" },
-      { name: "Farmer carry hold-and-walk", unit: "steps", direction: "higher_better", cap: null, floor: null, attempts: "one attempt counts", rounding: "whole steps" },
+      { name: "Chair stands in 30 seconds", unit: "reps", direction: "higher_better", cap: null, floor: null, attempts: "one attempt counts", rounding: "whole reps",
+        conditions: "A sturdy chair against a wall, feet flat on a firm floor, no hands on the chair — the same chair and the same setup every time." },
+      { name: "Single-leg stand, each leg", unit: "seconds", direction: "higher_better", cap: 60, floor: null, attempts: "best of two per leg", rounding: "whole seconds",
+        conditions: "Flat firm indoor floor, support within reach, eyes open." },
+      { name: "Farmer carry hold-and-walk", unit: "steps", direction: "higher_better", cap: null, floor: null, attempts: "one attempt counts", rounding: "whole steps",
+        conditions: "A clear, flat path on a firm surface, the same weight in each hand as the baseline, a chair or counter within reach at the start." },
     ],
     baseline_timing: "Day 1, before the first session",
-    retest_timing: "End of each 12-week window",
+    // Decision 2 (ruled 2026-12-21): Day 42 governs the first block
+    // (Starter and Flagship); the 12-week cadence governs membership
+    // retests from the second block on.
+    retest_timing: "Day 42 for the first block; then every 12 weeks",
   },
   boundary_wording: "Stop and get checked if you have sharp pain, numbness or tingling, or pain that does not settle.",
 };
@@ -340,7 +346,8 @@ export const GRIP_TEMPLATE: Template = {
   ]}],
   test_definition: {
     variables: [
-      { name: "Timed hold, weaker hand", unit: "seconds", direction: "higher_better", cap: 60, floor: null, attempts: "best of two; same object at retest — a different object is a different test", rounding: "whole seconds" },
+      { name: "Timed hold, weaker hand", unit: "seconds", direction: "higher_better", cap: 60, floor: null, attempts: "best of two; same object at retest — a different object is a different test", rounding: "whole seconds",
+        conditions: "Seated with the elbow supported, the same object as the baseline, the same hand position every time." },
     ],
     baseline_timing: "Day 1, before the first session",
     retest_timing: "End of week 8",
@@ -356,7 +363,8 @@ export const BALANCE_TEMPLATE: Template = {
   ]}],
   test_definition: {
     variables: [
-      { name: "Single-leg stand, each leg", unit: "seconds", direction: "higher_better", cap: 60, floor: null, attempts: "best of two per leg; conditions locked — flat firm indoor floor, support within reach, eyes open", rounding: "whole seconds" },
+      { name: "Single-leg stand, each leg", unit: "seconds", direction: "higher_better", cap: 60, floor: null, attempts: "best of two per leg", rounding: "whole seconds",
+        conditions: "Flat firm indoor floor, support within reach, eyes open — conditions locked at baseline; the retest repeats them exactly." },
     ],
     baseline_timing: "Day 1, before the first session",
     retest_timing: "End of week 8",

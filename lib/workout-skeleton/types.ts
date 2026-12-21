@@ -107,6 +107,14 @@ export interface TestVariable {
   floor: number | null; // required when direction = guarded_lower
   attempts: string;
   rounding: string;
+  /** The stated conditions the test is performed under, rendered
+   *  WITH the test wherever it appears (the standing
+   *  test-conditions rule, plan A-05: every variable in every
+   *  shipped test carries authored conditions, or an explicit
+   *  recorded ruling of none — no shipped variable takes the
+   *  ruling). The Balance template's locked-conditions pattern is
+   *  the model. */
+  conditions: string;
 }
 
 export interface Template {

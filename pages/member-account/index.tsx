@@ -10,10 +10,29 @@ import Head from "next/head";
 
 interface DayEntry { entry_ref: string; exercise_id: string; name: string; swap_offer: string | null; suppressed: boolean }
 interface DayView { day_key: string; boundary_wording: string | null; blocked: string | null; pain_flags: { exercise_id: string; name: string }[]; entries: DayEntry[] }
+interface RetestVariable { name: string; unit: string; conditions: string; attempts: string }
+interface RetestRow { name: string; baseline: number; retest: number; outcome: string }
+interface RetestView {
+  variables: RetestVariable[]; baseline: number[] | null; due_date: string | null; due: boolean;
+  last_result: { rows: RetestRow[]; anyImprovement: boolean; guaranteePays: boolean } | null;
+  retest_timing: string;
+}
 interface AccountView {
   email: string; owns: string[]; credit_basis: number | null; bridge_covered_cycles: number;
   resume_step: string | null; onboarding_complete: boolean; safety_hold: boolean;
-  banked_side_plan_choice: boolean; week: DayView[];
+  banked_side_plan_choice: boolean; week: DayView[]; retest?: RetestView;
+}
+
+function RetestForm({ label, onSubmit, count }: { label: string; onSubmit: (values: number[]) => void; count: number }) {
+  const [values, setValues] = useState<string[]>(Array(count).fill(""));
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); onSubmit(values.map(Number)); }}>
+      {values.map((v, i) => (
+        <input key={i} value={v} onChange={(e) => setValues(values.map((x, j) => (j === i ? e.target.value : x)))} inputMode="numeric" required style={{ width: 70, marginRight: 6 }} />
+      ))}
+      <button type="submit">{label}</button>
+    </form>
+  );
 }
 
 export default function MemberAccountPage() {
@@ -71,6 +90,37 @@ export default function MemberAccountPage() {
             <p>Your bridge: ${view.credit_basis} paid stands as credit toward your first annual premium, and {view.bridge_covered_cycles} premium cycles are covered free.</p>
           )}
           {view.banked_side_plan_choice && <p>You have a free side plan banked — pick it any time; it never expires.</p>}
+          {view.retest && (
+            <>
+              <h2>Your test</h2>
+              <p>Measured at the start, measured again the same way — {view.retest.retest_timing.toLowerCase()}.</p>
+              {view.retest.variables.map((v, i) => (
+                <p key={v.name}>
+                  <strong>{v.name}</strong> ({v.unit}) — {v.attempts}. Conditions: {v.conditions}
+                  {view.retest!.baseline && <> Baseline: {view.retest!.baseline[i]}.</>}
+                </p>
+              ))}
+              {!view.retest.baseline && (
+                <RetestForm label="Record my baseline" onSubmit={(values) => void act({ action: "baseline", values: values.join(",") })} count={view.retest.variables.length} />
+              )}
+              {view.retest.baseline && view.retest.due && !view.retest.last_result && (
+                <RetestForm label="Record my retest" onSubmit={(values) => void act({ action: "retest", values: values.join(",") })} count={view.retest.variables.length} />
+              )}
+              {view.retest.baseline && !view.retest.due && (
+                <p>Your retest is due {view.retest.due_date} — the same test, the same conditions.</p>
+              )}
+              {view.retest.last_result && (
+                <>
+                  {view.retest.last_result.rows.map((r) => (
+                    <p key={r.name}>{r.name}: {r.baseline} → {r.retest} ({r.outcome === "better" ? "better" : r.outcome === "same" ? "the same" : "lower"})</p>
+                  ))}
+                  <p>{view.retest.last_result.anyImprovement
+                    ? "Something improved — that is progress, and it is yours."
+                    : "Nothing improved this time. Your guarantee is on your account — the claim is one tap when you are ready."}</p>
+                </>
+              )}
+            </>
+          )}
           <h2>Your week</h2>
           {view.week.map((day) => (
             <section key={day.day_key} style={{ borderTop: "1px solid #ddd", padding: "12px 0" }}>
