@@ -1,13 +1,32 @@
 import Head from "next/head";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+import GymLayoutStill from "../../components/partners/GymLayoutStill";
+import { gymData } from "../../components/partners/gymData";
 
-// The 3D gym model is browser-only (Three.js / WebGL), so it is
-// loaded client-side only; the component itself falls back to a
-// static view of the same layout when WebGL is unavailable.
+// The 3D gym view is browser-only (Three.js / WebGL), so it is
+// loaded client-side only. The still layout view is a separate,
+// three.js-free component passed as the loading component, so it
+// renders immediately (including server-side) while the 3D chunk
+// downloads — and the 3D component itself falls back to that same
+// still view when WebGL is unavailable.
 const GymModel3D = dynamic(
   () => import("../../components/partners/GymModel3D"),
-  { ssr: false },
+  {
+    ssr: false,
+    loading: () => (
+      <div>
+        <div className="relative w-full aspect-[4/3] sm:aspect-[16/10] max-h-[520px] overflow-hidden rounded-2xl bg-[#F7F9FC]">
+          <GymLayoutStill />
+        </div>
+        <p className="text-gray-dark text-[15px] leading-relaxed mt-4 text-center">
+          Drag to look around the gym. Sample layout — a real partner
+          page is built from the property&apos;s laser-measured floor
+          map, and shows a 3D view only where one was captured for it.
+        </p>
+      </div>
+    ),
+  },
 );
 
 // Specimen partner page for a FICTIONAL property. Everything about
@@ -20,42 +39,13 @@ const GymModel3D = dynamic(
 // cookie consent is also suppressed on this route), so the whole
 // experience stays inside the place's world from first screen to last.
 
-const equipmentZones = [
-  {
-    name: "Strength Zone",
-    items: [
-      "Dumbbell rack, 5–75 lb",
-      "Adjustable benches ×3",
-      "Squat rack",
-      "Cable crossover",
-      "Plate-loaded leg press",
-      "Smith machine",
-    ],
-  },
-  {
-    name: "Free-Movement Zone",
-    items: [
-      "Kettlebells",
-      "Resistance bands",
-      "Exercise mats",
-      "Foam rollers",
-      "Open floor space",
-    ],
-  },
-  {
-    name: "Cardio Row",
-    items: [
-      "Treadmills ×4",
-      "Ellipticals ×2",
-      "Recumbent bikes ×2",
-      "Rowing machine",
-    ],
-  },
-  {
-    name: "Balance & Mobility Corner",
-    items: ["Balance pads", "Stability balls", "Stretch station"],
-  },
-];
+// The equipment list is rendered from this location's one data
+// source (components/partners/gymData) — the same source the gym
+// model and the still layout view read from.
+const equipmentZones = gymData.zones.map((zone) => ({
+  name: zone.name,
+  items: zone.stations.map((station) => station.listLabel),
+}));
 
 export default function PartnerExample() {
   // The scroll cue is an invitation, not an animation: once the visitor
@@ -82,7 +72,7 @@ export default function PartnerExample() {
         </title>
         <meta
           name="description"
-          content="A sample partner page for a fictional property, showing what a partner business page looks like: an interactive 3D gym, the equipment list, and the classes that run in this gym."
+          content="A sample partner page for a fictional property, showing what a partner business page looks like: the gym layout, the equipment list, and the classes that run in this gym."
         />
       </Head>
 
@@ -315,7 +305,7 @@ export default function PartnerExample() {
             <p className="font-heading text-xl font-bold text-navy mb-4">
               The morning
             </p>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               {[
                 { t: "6:30 AM", n: "Morning class" },
                 { t: "7:30 AM", n: "Morning class" },
@@ -324,7 +314,7 @@ export default function PartnerExample() {
               ].map((c) => (
                 <div
                   key={c.t}
-                  className="bg-gray-lightest border border-navy-100 rounded-3xl p-6 text-center"
+                  className="bg-white border border-navy-100 rounded-3xl p-6 text-center"
                 >
                   <p className="font-heading text-2xl font-bold text-navy">{c.t}</p>
                   <p className="text-gray-dark text-base mt-1">{c.n} · 5 people at most</p>
@@ -416,14 +406,15 @@ export default function PartnerExample() {
               The Gym: Layout &amp; Equipment
             </h2>
             <p className="text-gray-dark text-lg leading-relaxed mb-12 max-w-3xl">
-              About 3,200 square feet, measured and mapped by our team. Take
-              a look around — this is the room we program from, and every
-              zone below is a real part of it.
+              A sample gym of about 3,200 square feet. A real partner
+              page opens with the property&apos;s own gym — measured
+              and mapped by our team — and every zone in the view is a
+              real part of that room. Take a look around.
             </p>
 
             <div className="grid md:grid-cols-2 gap-10 items-start">
-              {/* Interactive 3D model of the gym — drag to look
-                  around. Falls back to a static view of the same
+              {/* Sample 3D view of the gym — drag to look around.
+                  Falls back to the still view of the same zone
                   layout when WebGL is unavailable. */}
               <div className="bg-white rounded-3xl border border-navy-100 shadow-[0_10px_36px_rgba(10,26,63,0.07)] p-5 sm:p-7">
                 <GymModel3D />
@@ -434,7 +425,7 @@ export default function PartnerExample() {
                 {equipmentZones.map((zone) => (
                   <div
                     key={zone.name}
-                    className="bg-white rounded-3xl border border-navy-100 shadow-[0_10px_36px_rgba(10,26,63,0.07)] p-7"
+                    className="bg-gray-lightest rounded-3xl border border-navy-100 shadow-[0_10px_36px_rgba(10,26,63,0.07)] p-7"
                   >
                     <h3 className="font-heading text-xl font-bold text-navy mb-5">
                       {zone.name}
@@ -468,7 +459,7 @@ export default function PartnerExample() {
               </div>
             </div>
 
-            <div className="mt-10 bg-white rounded-3xl border border-amber-300/60 shadow-[0_10px_36px_rgba(10,26,63,0.07)] p-7 sm:p-8">
+            <div className="mt-10 bg-gray-lightest rounded-3xl border border-amber-300/60 shadow-[0_10px_36px_rgba(10,26,63,0.07)] p-7 sm:p-8">
               <p className="font-heading font-bold text-navy text-xl mb-2">
                 A highlight of this gym
               </p>
