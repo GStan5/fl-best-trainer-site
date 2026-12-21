@@ -134,11 +134,17 @@ export default async function handler(
       payment_method_types: ["card"],
       line_items: lineItems,
       mode: "payment",
+      // Post-purchase confirmation (2026-12-21): buyers land on the
+      // dedicated /purchase-confirmed page, which records the purchase
+      // via /api/stripe/process-success and then states the confirmed
+      // facts (item, sessions, balance, total) full-page. The old
+      // return to /account showed only a small panel with no numbers
+      // inside the Purchase Packages card — a buyer missed it and paid
+      // twice. /account keeps its legacy ?success= handling for any
+      // in-flight links.
       success_url: `${
         process.env.NEXT_PUBLIC_DOMAIN || "http://localhost:3001"
-      }/account?success=true&session_id={CHECKOUT_SESSION_ID}&package=${encodeURIComponent(
-        chargeName
-      )}`,
+      }/purchase-confirmed?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${
         process.env.NEXT_PUBLIC_DOMAIN || "http://localhost:3001"
       }/account?canceled=true`,

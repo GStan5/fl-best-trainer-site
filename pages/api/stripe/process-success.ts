@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../auth/[...nextauth]";
 import sql from "../../../lib/database";
+import { sendClassPurchaseConfirmationEmail } from "../../../lib/purchaseConfirmationEmail";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: "2025-08-27.basil",
@@ -160,6 +161,39 @@ export default async function handler(
       }
 
       await sql`COMMIT`;
+
+      // Order-confirmation email (2026-12-21): sent here, on the
+      // fresh-insert branch only — the alreadyProcessed return above
+      // never re-sends, and the legacy webhook records nothing the
+      // buyer sees. Until now the account page promised an email
+      // confirmation that class purchases never sent. A failed send
+      // must never fail the purchase: log it and still answer success
+      // (the sessions are already credited).
+      try {
+        const balanceRows = await sql`
+          SELECT weightlifting_classes_remaining, private_sessions_remaining
+          FROM users WHERE id = ${userIdNum} LIMIT 1
+        `;
+        const isPrivate =
+          packageType === "private" ||
+          packageName.toLowerCase().includes("private");
+        await sendClassPurchaseConfirmationEmail(userId, {
+          packageName,
+          sessionsIncluded: parseInt(sessions),
+          amountPaid: parseFloat(price),
+          paymentReference: checkoutSession.payment_intent as string,
+          purchaseDate: new Date(),
+          sessionsBalance: isPrivate
+            ? Number(balanceRows[0]?.private_sessions_remaining ?? sessions)
+            : Number(balanceRows[0]?.weightlifting_classes_remaining ?? sessions),
+          balanceLabel: isPrivate ? "private sessions" : "class sessions",
+        });
+      } catch (emailError) {
+        console.error(
+          "Purchase recorded but confirmation email failed:",
+          emailError
+        );
+      }
 
       res.status(200).json({
         success: true,
