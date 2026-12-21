@@ -261,3 +261,47 @@ test("B5 close pass: the provider statement ties to the records (zero exceptions
   const gapped = await runWiredClosePass(ctx, { ...period, settlements: [] }, T0 + 2 * DAY);
   assert.ok(gapped.reconciliation.unexplained_gaps >= 1, "the missing settlement surfaces as an exception");
 });
+
+// ——— S-E4: money-path hardening on the wired path ———
+
+test("E4 replay: the same signed delivery twice settles once — the replay is a duplicate, the record count never moves", async () => {
+  const root = mkdtempSync(join(tmpdir(), "wired-"));
+  const { ctx, transport } = makeCtx(root);
+  const person = ensurePerson(ctx, "replay@example.com", T0);
+  const begun = await beginWiredCheckout(ctx, person.person_id, "flagship_package", T0 + DAY);
+  const delivery = transport.webhookFor(begun.provider_session_id!, "paid", T0 + DAY);
+  const first = await receiveWiredWebhook(ctx, delivery.rawBody, delivery.signatureHeader, T0 + DAY);
+  assert.equal(first.outcome, "settled");
+  const second = await receiveWiredWebhook(ctx, delivery.rawBody, delivery.signatureHeader, T0 + DAY);
+  assert.notEqual(second.outcome, "settled");
+  const purchases = getPerson(ctx.store.loadRegistry(), person.person_id).purchases
+    .filter((p) => p.product_kind === "flagship_package");
+  assert.equal(purchases.length, 1);
+});
+
+test("E4 stale signature: a correctly signed event outside the timestamp tolerance is rejected unverified", async () => {
+  const root = mkdtempSync(join(tmpdir(), "wired-"));
+  const { ctx, transport } = makeCtx(root);
+  const person = ensurePerson(ctx, "stale@example.com", T0);
+  const begun = await beginWiredCheckout(ctx, person.person_id, "flagship_package", T0 + DAY);
+  const delivery = transport.webhookFor(begun.provider_session_id!, "paid", T0 + DAY);
+  const res = await receiveWiredWebhook(ctx, delivery.rawBody, delivery.signatureHeader, T0 + 3 * DAY);
+  assert.equal(res.outcome, "rejected_unverified");
+  assert.equal(getPerson(ctx.store.loadRegistry(), person.person_id).purchases.length, 0);
+});
+
+test("E4 amount forgery: a signed event naming a different amount settles nothing and opens the mismatch case", async () => {
+  const root = mkdtempSync(join(tmpdir(), "wired-"));
+  const { ctx, transport } = makeCtx(root);
+  const person = ensurePerson(ctx, "forge@example.com", T0);
+  const begun = await beginWiredCheckout(ctx, person.person_id, "flagship_package", T0 + DAY);
+  const original = transport.webhookFor(begun.provider_session_id!, "paid", T0 + DAY);
+  const body = JSON.parse(original.rawBody) as { data: { object: { amount_total: number } } };
+  body.data.object.amount_total = 100; // $1 instead of $763
+  const rawBody = JSON.stringify(body);
+  const res = await receiveWiredWebhook(ctx, rawBody, transport.sign(rawBody, T0 + DAY), T0 + DAY);
+  assert.notEqual(res.outcome, "settled");
+  assert.equal(getPerson(ctx.store.loadRegistry(), person.person_id).purchases.length, 0);
+  const views = wiredFailureViews(ctx, person.person_id);
+  assert.ok(views.some((v) => v.state === "amount_mismatch"), "the mismatch is a named failure case, not a silent drop");
+});
