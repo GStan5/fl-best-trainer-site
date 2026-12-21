@@ -27,6 +27,7 @@ import { createPortal } from "react-dom";
 
 // Update the component definition to accept and destructure the isMobile prop
 export default function BlogSidebar({
+  onClose,
   selectedPost,
   categories,
   filteredPosts,
@@ -253,23 +254,38 @@ export default function BlogSidebar({
           {/* Add sidebar toggle at the top */}
           <div
             className={`mb-6 flex ${
-              isCollapsed ? "justify-center" : "justify-between"
+              isCollapsed
+                ? "flex-col justify-center gap-2"
+                : "justify-between"
             } items-center`}
           >
             {!isCollapsed && (
               <h3 className="text-white font-semibold">Blog Navigation</h3>
             )}
-            <button
-              onClick={() => setIsCollapsed(!isCollapsed)}
-              className="w-8 h-8 rounded-full bg-black/40 hover:bg-royal/20 flex items-center justify-center text-white/80 hover:text-white transition-all duration-300"
-              title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-            >
-              {isCollapsed ? (
-                <FaChevronRight size={14} />
-              ) : (
-                <FaChevronLeft size={14} />
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setIsCollapsed(!isCollapsed)}
+                className="w-8 h-8 rounded-full bg-black/40 hover:bg-royal/20 flex items-center justify-center text-white/80 hover:text-white transition-all duration-300"
+                title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+              >
+                {isCollapsed ? (
+                  <FaChevronRight size={14} />
+                ) : (
+                  <FaChevronLeft size={14} />
+                )}
+              </button>
+              {/* Close hides the panel entirely; it stays closed on the
+                  next visit until the visitor reopens it from the tab */}
+              {onClose && (
+                <button
+                  onClick={onClose}
+                  className="w-8 h-8 rounded-full bg-black/40 hover:bg-royal/20 flex items-center justify-center text-white/80 hover:text-white transition-all duration-300"
+                  title="Close Sidebar"
+                >
+                  <FaTimes size={14} />
+                </button>
               )}
-            </button>
+            </div>
           </div>
 
           {/* Add a divider after the toggle button */}

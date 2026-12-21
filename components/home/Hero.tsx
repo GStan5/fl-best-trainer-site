@@ -4,7 +4,6 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   FaCheckCircle,
-  FaPlay,
   FaArrowRight,
   FaShieldAlt,
   FaStar,
@@ -17,22 +16,11 @@ interface HeroProps {
 export default function Hero({ nameBackgroundOpacity }: HeroProps) {
   // Track if component is mounted for animations
   const [isMounted, setIsMounted] = useState(false);
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
     setIsMounted(true);
-
-    const handleMouseMove = (e: MouseEvent) => {
-      setMousePosition({
-        x: e.clientX / window.innerWidth - 0.5,
-        y: e.clientY / window.innerHeight - 0.5,
-      });
-    };
-
-    window.addEventListener("mousemove", handleMouseMove);
     return () => {
       setIsMounted(false);
-      window.removeEventListener("mousemove", handleMouseMove);
     };
   }, []);
 
@@ -217,7 +205,12 @@ export default function Hero({ nameBackgroundOpacity }: HeroProps) {
               </div>
             </motion.div>
 
-            {/* CTA buttons - with added Classes button */}
+            {/* CTA buttons — TWO only (preview change, 2026-12-10, per the
+                Alex/Stan hero review): Book Classes Now (in-home, the live
+                business) as filled primary, Start Training Online as strong
+                secondary. Explore packages / Meet Gavin / Fitness Blog were
+                removed from the hero — they stay reachable via the pricing
+                section, nav, and footer. */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: isMounted ? 1 : 0, y: isMounted ? 0 : 20 }}
@@ -232,25 +225,11 @@ export default function Hero({ nameBackgroundOpacity }: HeroProps) {
                 <FaArrowRight className="ml-2 group-hover:translate-x-1 transition-transform" />
               </Link>
               <Link
-                href="#pricing"
-                className="group bg-white/10 hover:bg-white/20 px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg text-white text-sm sm:text-base font-medium border border-royal/30 transition-colors flex items-center justify-center sm:justify-start"
+                href="/flagship"
+                className="group bg-white hover:bg-white/90 px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg text-stone-900 text-sm sm:text-base font-semibold transition-all shadow-lg flex items-center justify-center sm:justify-start"
               >
-                Explore packages
-                <FaArrowRight className="ml-2 opacity-70 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />
-              </Link>
-              <Link
-                href="/about"
-                className="bg-white/10 hover:bg-white/20 px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg text-white text-sm sm:text-base font-medium border border-white/20 transition-colors flex items-center justify-center sm:justify-start"
-              >
-                <FaPlay className="mr-2 text-royal-light" />
-                Meet Gavin Stanifer
-              </Link>
-              <Link
-                href="/blog"
-                className="bg-white/10 hover:bg-white/20 px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg text-white text-sm sm:text-base font-medium border border-white/20 transition-colors flex items-center justify-center sm:justify-start"
-              >
-                <FaCheckCircle className="mr-2 text-royal-light" />
-                Fitness Blog
+                Start Training Online
+                <FaArrowRight className="ml-2 group-hover:translate-x-1 transition-transform" />
               </Link>
             </motion.div>
           </div>
@@ -282,14 +261,14 @@ export default function Hero({ nameBackgroundOpacity }: HeroProps) {
                 style={{
                   objectFit: "cover",
                   objectPosition: "center",
-                  // Scale the image slightly larger to prevent edges from showing
-                  transform: `scale(1.05) translate(${
-                    mousePosition.x * -8
-                  }px, ${mousePosition.y * -8}px)`,
-                  transition: "transform 0.2s ease-out",
+                  // Scale the image slightly larger to prevent edges from showing.
+                  // Static on purpose (preview change, 2026-12-10): the
+                  // mouse-drift parallax and hover zoom were removed so the
+                  // photo sits still.
+                  transform: "scale(1.05)",
                 }}
                 priority
-                className="group-hover:scale-105 transition-transform duration-700 physique-enhance"
+                className="physique-enhance"
               />
 
               {/* Subtle inner shadow/glow */}
