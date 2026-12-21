@@ -9,6 +9,7 @@ declare global {
     fbq?: (...args: any[]) => void;
     clarity?: (...args: any[]) => void;
     ttq?: { revokeConsent?: () => void };
+    __loadDeferredTrackers?: () => void;
   }
 }
 
@@ -62,6 +63,13 @@ export default function CookieConsent() {
     document.cookie = `tracking_consent=${value}; path=/; max-age=${oneYear}; SameSite=Lax`;
     if (value === "denied") {
       applyOptOuts();
+    }
+    if (value === "granted") {
+      // Speed pass F2 (2026-12-18): trackers load deferred (see
+      // pages/_document.js); an explicit Accept loads them now rather
+      // than waiting for the next interaction or idle slot. Banner
+      // wording and behaviour are otherwise unchanged.
+      window.__loadDeferredTrackers?.();
     }
     setVisible(false);
   };
