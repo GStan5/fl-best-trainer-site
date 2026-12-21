@@ -1,8 +1,31 @@
+// PWA install basics (Stan spec: website additions §4).
+// The runtime cache policy lives in lib/pwa/runtimeCaching.js and is the
+// WHOLE policy (next-pwa replaces its defaults with it): the worker
+// caches only the precached static shell and public static assets. API
+// responses and page-props data are NetworkOnly — never cached, never
+// served stale; offline navigations get the honest offline shell
+// (/offline.html, precached from public/).
+// Kill switch: PWA_DISABLE=true (or development mode) builds and serves
+// the site with no service worker at all — one change, fully removable.
+const pwaRuntimeCaching = require("./lib/pwa/runtimeCaching");
 const withPWA = require("next-pwa")({
   dest: "public",
-  disable: process.env.NODE_ENV === "development",
+  disable:
+    process.env.NODE_ENV === "development" ||
+    process.env.PWA_DISABLE === "true",
   register: true,
   skipWaiting: true,
+  // No start-url caching in either form: next-pwa would otherwise
+  // precache the start page's HTML (cacheStartUrl) AND register a
+  // NetworkFirst runtime route for it (dynamicStartUrl). Both are off —
+  // no document is ever served from the worker's cache (see the policy
+  // in lib/pwa/runtimeCaching.js).
+  cacheStartUrl: false,
+  dynamicStartUrl: false,
+  runtimeCaching: pwaRuntimeCaching,
+  fallbacks: {
+    document: "/offline.html",
+  },
 });
 
 /** @type {import('next').NextConfig} */

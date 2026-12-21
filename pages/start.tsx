@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import Layout from "../components/shared/Layout";
 import SEO from "@/components/shared/SEO";
+import { recordFirstValue } from "../lib/pwa/installPrompt";
 import { FaCheckCircle, FaDownload, FaEnvelope } from "react-icons/fa";
 
 // Independent for Life — free 7-day guide opt-in (Phase 1).
@@ -70,6 +71,10 @@ export default function StartPage() {
         return;
       }
       setState("success");
+      // First value (PWA §4): the guide is in hand from this moment, so
+      // this device may now be offered the home-screen install — never
+      // before. Device-local only; nothing is sent anywhere.
+      recordFirstValue(window.localStorage);
     } catch {
       setErrorMsg("Something went wrong. Please try again in a moment.");
       setState("error");
