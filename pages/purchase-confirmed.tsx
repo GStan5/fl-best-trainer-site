@@ -7,7 +7,11 @@ import SEO from "../components/shared/SEO";
 import PurchaseConfirmationView, {
   PurchaseConfirmationDetails,
 } from "../components/shared/PurchaseConfirmationView";
-import { FaSpinner, FaExclamationCircle } from "react-icons/fa";
+import {
+  demoDetailsFor,
+  DemoPackageId,
+} from "../lib/purchaseConfirmationDemo";
+import { FaSpinner, FaExclamationCircle, FaEnvelope } from "react-icons/fa";
 
 // Post-purchase confirmation (2026-12-21) — where Stripe sends the
 // buyer after a completed class-package checkout
@@ -31,23 +35,109 @@ type PageState =
   | { kind: "error"; message: string };
 
 // PREVIEW DEMO — DO NOT MERGE TO LIVE IN THIS FORM.
-// ?demo=1 renders the confirmed view with the sample purchase below,
-// no session lookup and no sign-in, so the page can be eyeballed on a
-// preview deployment where sign-in doesn't work. The sample values are
-// the realistic settled shape used in this build's verification
-// (10-class package, $400 + $20 processing fee = $420, balance 12
-// after credit). Remove this block — and the demo branch in the
-// component — before this page ships to production.
-const DEMO_DETAILS: PurchaseConfirmationDetails = {
-  packageName: "10 Class Package",
-  sessionsIncluded: 10,
-  amountPaid: 420,
-  sessionsBalance: 12,
-  balanceLabel: "class sessions",
-  paymentReference: "pi_3UpBjq7hPN02XNqV1Bf4B1Td",
-  purchaseDate: "2026-12-21T18:55:19.000Z",
-  buyerEmail: "sample.buyer@example.com",
-};
+// ?demo=1 renders the confirmed view with a sample purchase, no
+// session lookup and no sign-in, so the page can be eyeballed on a
+// preview deployment where sign-in doesn't work. The sample data
+// lives in lib/purchaseConfirmationDemo.ts: ?pkg=package (or no pkg)
+// is the 10-class package ($400 + $20 processing fee = $420, balance
+// 12 after credit — the shape used in this build's verification);
+// ?pkg=single is the $55 single session. The walkable entry point is
+// /demo-purchase. Remove this demo branch — and the demo components
+// below — before this page ships to production.
+
+// Demo-only: the receipt email for the sample purchase, rendered from
+// the real builder's output (fetched from the demo API route) exactly
+// as the buyer receives it — subject, HTML, and plain text.
+function DemoReceiptEmail({ pkg }: { pkg: DemoPackageId }) {
+  const [open, setOpen] = useState(false);
+  const [email, setEmail] = useState<{
+    subject: string;
+    html: string;
+    text: string;
+  } | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  const toggle = async () => {
+    if (!open && !email && !failed) {
+      try {
+        const response = await fetch(
+          `/api/demo/purchase-confirmation-email?pkg=${pkg}`
+        );
+        if (!response.ok) {
+          throw new Error("email fetch failed");
+        }
+        setEmail(await response.json());
+      } catch {
+        setFailed(true);
+      }
+    }
+    setOpen((value) => !value);
+  };
+
+  return (
+    <div className="max-w-2xl mx-auto mt-12">
+      <div className="text-center">
+        <button
+          type="button"
+          onClick={toggle}
+          className="inline-flex items-center justify-center bg-white/10 hover:bg-white/20 text-white font-heading font-semibold text-lg py-4 px-8 rounded-xl border border-white/25 transition min-h-[56px]"
+        >
+          <FaEnvelope className="mr-3" />
+          {open ? "Hide the receipt email" : "See the receipt email"}
+        </button>
+        <p className="text-white/50 text-sm mt-3">
+          The exact email this buyer receives, from the real email
+          builder — demo only.
+        </p>
+      </div>
+
+      {open && (
+        <div className="mt-6 bg-white rounded-2xl p-5 sm:p-7 text-left shadow-xl">
+          {failed ? (
+            <p className="text-gray-800">
+              The receipt email couldn&apos;t be loaded. The confirmation
+              above is unaffected.
+            </p>
+          ) : !email ? (
+            <p className="text-gray-800 flex items-center">
+              <FaSpinner className="animate-spin mr-3" />
+              Loading the receipt email…
+            </p>
+          ) : (
+            <div>
+              <p className="text-gray-500 text-xs uppercase tracking-wide mb-1">
+                Subject
+              </p>
+              <p className="text-gray-900 font-semibold text-lg mb-4 break-words">
+                {email.subject}
+              </p>
+              <div className="border-t border-gray-200 pt-4">
+                {/* The builder's exact HTML, shown inside a minimal
+                    preview frame (viewport + word-break only, so the
+                    long links fit a phone screen — a real inbox lays
+                    the same HTML out itself). */}
+                <iframe
+                  title="Receipt email preview"
+                  srcDoc={`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1" /><style>body{margin:0;font-family:Arial,Helvetica,sans-serif;}table{max-width:100%;}td{word-break:break-word;}a{word-break:break-all;}</style></head><body>${email.html}</body></html>`}
+                  className="w-full border-0"
+                  style={{ height: 460 }}
+                />
+              </div>
+              <details className="mt-4 border-t border-gray-200 pt-4">
+                <summary className="text-gray-700 font-semibold cursor-pointer">
+                  Plain-text version
+                </summary>
+                <pre className="whitespace-pre-wrap break-words text-gray-800 text-sm mt-3">
+                  {email.text}
+                </pre>
+              </details>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function PurchaseConfirmed() {
   const { data: session, status } = useSession();
@@ -55,6 +145,9 @@ export default function PurchaseConfirmed() {
   const [pageState, setPageState] = useState<PageState>({ kind: "working" });
   const startedRef = useRef(false);
   const isDemo = router.isReady && router.query.demo === "1";
+  const demoPkg: DemoPackageId =
+    router.query.pkg === "single" ? "single" : "package";
+  const demoDetails = demoDetailsFor(demoPkg);
 
   useEffect(() => {
     if (
@@ -140,7 +233,16 @@ export default function PurchaseConfirmed() {
               <div className="max-w-2xl mx-auto mb-8 bg-yellow-400 text-black font-heading font-bold text-center text-sm sm:text-base uppercase tracking-wide py-3 px-4 rounded-xl">
                 Preview demo — sample purchase
               </div>
-              <PurchaseConfirmationView details={DEMO_DETAILS} />
+              <div className="max-w-2xl mx-auto mb-10 text-center">
+                <a
+                  href="/demo-purchase"
+                  className="inline-flex items-center justify-center bg-yellow-400/15 hover:bg-yellow-400/25 text-yellow-300 font-heading font-semibold text-base py-3 px-6 rounded-xl border border-yellow-400/40 transition min-h-[48px]"
+                >
+                  ← Try a sample purchase
+                </a>
+              </div>
+              <PurchaseConfirmationView details={demoDetails} />
+              <DemoReceiptEmail pkg={demoPkg} />
             </div>
           ) : status === "unauthenticated" ? (
             <div className="max-w-2xl mx-auto text-center py-16">
