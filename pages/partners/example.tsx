@@ -628,11 +628,15 @@ export default function PartnerExample() {
               for people over 50, aging well, who want a proper gym and a
               trainer watching their form while they use it.
             </p>
-            <div className="grid sm:grid-cols-3 gap-4">
+            <p className="font-heading text-xl font-bold text-navy mb-4">
+              The morning
+            </p>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {[
                 { t: "6:30 AM", n: "Morning class" },
                 { t: "7:30 AM", n: "Morning class" },
                 { t: "8:30 AM", n: "Morning class" },
+                { t: "9:30 AM", n: "Morning class" },
               ].map((c) => (
                 <div
                   key={c.t}
@@ -643,21 +647,46 @@ export default function PartnerExample() {
                 </div>
               ))}
             </div>
-            <div className="grid sm:grid-cols-2 gap-4 mt-4">
-              <div className="bg-navy rounded-3xl p-7">
-                <p className="font-heading text-xl font-bold text-white mb-2">The Sunrise Hour</p>
-                <p className="text-white/85 text-base leading-relaxed">
-                  A special class at first light, with the Gulf brightening
-                  beyond the palms.
-                </p>
-              </div>
-              <div className="bg-navy rounded-3xl p-7">
-                <p className="font-heading text-xl font-bold text-white mb-2">The Sunset Hour</p>
-                <p className="text-white/85 text-base leading-relaxed">
-                  A special class at the day&apos;s last light, as the sun
-                  goes down over the water.
-                </p>
-              </div>
+            <div className="bg-navy rounded-3xl p-7 mt-4">
+              <p className="font-heading text-xl font-bold text-white mb-2">The Sunrise Hour</p>
+              <p className="text-white/85 text-base leading-relaxed">
+                A special class at first light, with the Gulf brightening
+                beyond the palms.
+              </p>
+              <p className="text-white/70 text-base mt-3">5 people at most</p>
+            </div>
+            <p className="font-heading text-xl font-bold text-navy mt-12 mb-4">
+              The evening
+            </p>
+            <p className="text-gray-darkest text-lg leading-[1.75] mb-6">
+              The evening brings a second run of classes — four of them,
+              timed to the light. The first three train in the building
+              golden light, with the Gulf in view beyond the palms. The
+              evening builds, class by class, toward its last one:
+            </p>
+            <div className="grid sm:grid-cols-3 gap-4">
+              {[
+                { t: "Late light", n: "Evening class" },
+                { t: "Golden light", n: "Evening class" },
+                { t: "Deepening gold", n: "Evening class" },
+              ].map((c) => (
+                <div
+                  key={c.t}
+                  className="bg-gray-lightest border border-navy-100 rounded-3xl p-6 text-center"
+                >
+                  <p className="font-heading text-2xl font-bold text-navy">{c.t}</p>
+                  <p className="text-gray-dark text-base mt-1">{c.n} · 5 people at most</p>
+                </div>
+              ))}
+            </div>
+            <div className="bg-navy rounded-3xl p-7 mt-4">
+              <p className="font-heading text-xl font-bold text-white mb-2">The Sunset Hour</p>
+              <p className="text-white/85 text-base leading-relaxed">
+                The final class of the day. It finishes as the sun goes
+                down over the Gulf — the light, the water, and the last
+                class of the evening, all at once.
+              </p>
+              <p className="text-white/70 text-base mt-3">5 people at most</p>
             </div>
             <p className="text-gray-dark text-lg leading-relaxed mt-8">
               For adults 18 and over, and designed for adults over 50.
