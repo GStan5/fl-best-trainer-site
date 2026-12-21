@@ -1,0 +1,362 @@
+// S-B2a (G1 completion plan Stage 1) — the WIRED checkout driver:
+// preview-checkout's walk shape, production wiring. Differences from
+// the preview walk, stated plainly:
+//   - the PaymentsAdapter is INJECTED (the API routes build it from
+//     env via createPaymentsAdapter — Stripe test mode on preview;
+//     tests inject the same adapter over the fake transport);
+//   - the Registry + guarantee book load and save through a
+//     PurchaseStore on every call (NeonPurchaseStore against the
+//     PREVIEW database in the routes; FilePurchaseStore in tests) —
+//     the durable truth survives across requests;
+//   - the CheckoutBook and the direct-session map stay in this
+//     context object (server-process state): the store's persisted
+//     aggregate is Registry + guarantee book (store.ts §4), and
+//     persisting the book rides the launch persistence work — a
+//     stated preview seam, not a silent one;
+//   - doors add the ANNUAL premium forms (B-11): annual core/top/
+//     founding, with bridge redemption recorded against the annual
+//     purchase at settlement when the buyer's bridge window is open.
+//
+// Settlement discipline is unchanged from the engine: flagship doors
+// settle only through receiveWebhook (signature-verified); membership,
+// annual, and Starter sessions verify + parse through the Adapter and
+// settle through the engine's own entries (enrolMember,
+// recordStarterPurchase + startStarter, redeemBridgeCredit).
+
+import { redeemBridgeCredit } from "./bridge";
+import {
+  beginCheckout, createCheckoutBook, openFailureCase, receiveWebhook,
+  resolveOpenDeclinedCasesForAttempts, type CheckoutBook,
+} from "./checkout-flow";
+import { PURCHASE_CONFIG as C, catalogueProduct, membershipTier } from "./config";
+import {
+  enrolMember, resolveMembershipPrice, type EnrolmentRequest, type MembershipResolved,
+} from "./membership-flows";
+import type { PaymentsAdapter } from "./payments";
+import { accountStatement } from "./referral";
+import { directBuySurface, recordStarterPurchase } from "./resolver";
+import { createAccount, getPerson, personByEmail, startStarter } from "./spine";
+import type { PurchaseStore } from "./store";
+import type { FlagshipProduct, MembershipTierId, Person, ProductKind, Registry } from "./types";
+
+export type WiredDoorId =
+  | "flagship_package" | "flagship_program_only" | "starter"
+  | "membership_core" | "membership_top" | "membership_founding"
+  | "annual_core" | "annual_top" | "annual_founding";
+
+export interface WiredDoorOption {
+  door: WiredDoorId;
+  label: string;
+  price: number;
+  list_price: number | null;
+  reason: string;
+  note: string;
+}
+
+export interface WiredCheckoutResult {
+  door: WiredDoorId;
+  label: string;
+  price: number;
+  price_reason: string;
+  provider_session_id: string | null;
+  session_url: string | null;
+  attempt_id: string | null;
+  status: "awaiting_payment" | "settled" | "payment_failed" | "rejected_unverified";
+  detail: string;
+  purchase_id: string | null;
+  bridge_redeemed: number | null;
+  statement: WiredStatement | null;
+}
+
+export interface WiredStatement {
+  owns: string[];
+  credit_basis: number | null;
+  bridge_covered_cycles: number;
+  next_cycle_charge: { amount: number; starts_at: string } | null;
+}
+
+interface DirectSession {
+  provider_session_id: string;
+  attempt_key: string;
+  door: WiredDoorId;
+  person_id: string;
+  price: number;
+  reason: string;
+  membership?: { req: EnrolmentRequest; resolved: MembershipResolved };
+}
+
+export interface WiredContext {
+  store: PurchaseStore;
+  adapter: PaymentsAdapter;
+  base_url: string;
+  payment_identity_id: string;
+  book: CheckoutBook;
+  direct_sessions: Map<string, DirectSession>;
+  seq: number;
+}
+
+export function createWiredContext(input: {
+  store: PurchaseStore; adapter: PaymentsAdapter; base_url: string; payment_identity_id?: string;
+}): WiredContext {
+  return {
+    store: input.store,
+    adapter: input.adapter,
+    base_url: input.base_url,
+    payment_identity_id: input.payment_identity_id ?? "card-preview",
+    book: createCheckoutBook(),
+    direct_sessions: new Map(),
+    seq: 0,
+  };
+}
+
+function load(ctx: WiredContext): Registry {
+  return ctx.store.loadRegistry();
+}
+function save(ctx: WiredContext, r: Registry): void {
+  ctx.store.saveRegistry(r);
+}
+
+/** The preview page's buyer: an account-door person, created once and
+ *  found again by email (the account door is where a real buyer's
+ *  window opens). */
+export function ensurePerson(ctx: WiredContext, email: string, now: number): Person {
+  const r = load(ctx);
+  const existing = personByEmail(r, email);
+  if (existing) return existing;
+  const person = createAccount(r, `acct-${email}`, email, now);
+  save(ctx, r);
+  return person;
+}
+
+const FLAGSHIP_PRODUCT: Partial<Record<WiredDoorId, FlagshipProduct>> = {
+  flagship_package: "package",
+  flagship_program_only: "program_only",
+};
+const CYCLE_TIER: Partial<Record<WiredDoorId, MembershipTierId>> = {
+  membership_core: "core", membership_top: "top", membership_founding: "founding",
+};
+const ANNUAL_TIER: Partial<Record<WiredDoorId, MembershipTierId>> = {
+  annual_core: "core", annual_top: "top", annual_founding: "founding",
+};
+
+function membershipRequest(tier: MembershipTierId, form: "cycle" | "annual", paymentIdentityId: string): EnrolmentRequest {
+  return { road: "direct", tier, billing_form: form, payment_identity_id: paymentIdentityId };
+}
+
+export function wiredDoorOptions(ctx: WiredContext, personId: string, now: number): WiredDoorOption[] {
+  const r = load(ctx);
+  const person = getPerson(r, personId);
+  const options: WiredDoorOption[] = [];
+  for (const door of ["flagship_package", "flagship_program_only"] as const) {
+    const product = FLAGSHIP_PRODUCT[door]!;
+    const surface = directBuySurface(person, product, now);
+    options.push({
+      door, label: catalogueProduct(door).label,
+      price: surface.resolved.price, list_price: surface.resolved.list_price,
+      reason: surface.resolved.reason,
+      note: door === "flagship_package"
+        ? "The package: the program, 3 premium months free, credit for what you pay toward your first annual premium, and a free side plan of your choice."
+        : "Program only: the program, 3 premium months free, and credit for what you pay toward your first annual premium. No free side plan on this door.",
+    });
+  }
+  options.push({
+    door: "starter", label: catalogueProduct("starter").label,
+    price: C.starter_price, list_price: C.starter_price,
+    reason: `Starter is $${C.starter_price}, once — finishing it earns the completer price on Flagship, with no clock on it.`,
+    note: "Starter on its own. (The $37 first premium month is a different door — it is a membership price, never Starter's price.)",
+  });
+  for (const [doorMap, form] of [[CYCLE_TIER, "cycle"], [ANNUAL_TIER, "annual"]] as const) {
+    for (const door of Object.keys(doorMap) as WiredDoorId[]) {
+      const tier = doorMap[door]!;
+      const resolved = resolveMembershipPrice(r, person, membershipRequest(tier, form, ctx.payment_identity_id), now);
+      const row = membershipTier(resolved.tier);
+      // Bridge standing shows on the annual doors: an open window's
+      // credit redeems against the first annual premium at settlement.
+      let note = form === "cycle"
+        ? `One 4-week cycle of the ${row.descriptor} tier. It bills every 4 weeks while it runs, and you can cancel any time.`
+        : `One year of the ${row.descriptor} tier, paid once.`;
+      if (form === "annual") {
+        const open = person.purchases.find((p) => p.credit_state === "open");
+        if (open) {
+          const standing = (open.credit_basis ?? 0) - (open.credit_redeemed_amount ?? 0);
+          if (standing > 0) note += ` Your $${standing} bridge credit redeems against this purchase.`;
+        }
+      }
+      if (tier === "founding") {
+        note = resolved.founding
+          ? "Founding: the top tier at the founding price, 20 spots — the cap is the engine's, checked again at settlement."
+          : `${note} Founding has not opened (no launch date is set), so this door resolves to the top tier at its own price, with the reason above — the engine resolves it; nothing here invents a founding price.`;
+      }
+      options.push({
+        door, label: form === "cycle" ? `Membership — ${row.descriptor} tier, one 4-week cycle` : `Membership — ${row.descriptor} tier, annual`,
+        price: resolved.price, list_price: resolved.list_price, reason: resolved.reason, note,
+      });
+    }
+  }
+  return options;
+}
+
+export async function beginWiredCheckout(
+  ctx: WiredContext, personId: string, door: WiredDoorId, now: number,
+): Promise<WiredCheckoutResult> {
+  const options = wiredDoorOptions(ctx, personId, now);
+  const option = options.find((o) => o.door === door);
+  if (!option) throw new Error(`unknown wired door ${door}`);
+  const r = load(ctx);
+  const person = getPerson(r, personId);
+
+  const flagship = FLAGSHIP_PRODUCT[door];
+  if (flagship) {
+    const { attempt, session_url } = await beginCheckout(
+      ctx.book, r, ctx.adapter, personId, flagship, now, { base_url: ctx.base_url },
+    );
+    save(ctx, r);
+    return {
+      door, label: option.label, price: attempt.resolved.price, price_reason: attempt.resolved.reason,
+      provider_session_id: attempt.provider_session_id, session_url,
+      attempt_id: attempt.attempt_id, status: "awaiting_payment",
+      detail: "Your price is set and shown above. Paying is the next thing that happens — nothing is yours yet, and nothing has been charged.",
+      purchase_id: null, bridge_redeemed: null, statement: null,
+    };
+  }
+
+  const attemptKey = `wired-${door}-${++ctx.seq}`;
+  let membership: DirectSession["membership"];
+  let productKind: ProductKind = "starter";
+  const tier = CYCLE_TIER[door] ?? ANNUAL_TIER[door];
+  if (tier) {
+    const form = ANNUAL_TIER[door] ? "annual" : "cycle";
+    const req = membershipRequest(tier, form, ctx.payment_identity_id);
+    const resolved = resolveMembershipPrice(r, person, req, now);
+    membership = { req, resolved };
+    productKind = form === "annual" ? "membership_annual" : "membership_cycle";
+  }
+  const session = await ctx.adapter.createCheckoutSession({
+    business_id: r.business_id,
+    attempt_id: attemptKey,
+    idempotency_key: `${r.business_id}:${attemptKey}`,
+    account_id: person.account_ids[0],
+    person_id: person.person_id,
+    product_kind: productKind,
+    door: "none",
+    amount: option.price,
+    currency: "USD",
+    base_url: ctx.base_url,
+  });
+  ctx.direct_sessions.set(session.provider_session_id, {
+    provider_session_id: session.provider_session_id, attempt_key: attemptKey,
+    door, person_id: personId, price: option.price, reason: option.reason, membership,
+  });
+  return {
+    door, label: option.label, price: option.price, price_reason: option.reason,
+    provider_session_id: session.provider_session_id, session_url: session.url,
+    attempt_id: null, status: "awaiting_payment",
+    detail: "Your price is set and shown above. Paying is the next thing that happens — nothing is yours yet, and nothing has been charged.",
+    purchase_id: null, bridge_redeemed: null, statement: null,
+  };
+}
+
+export function wiredStatement(ctx: WiredContext, personId: string, now: number): WiredStatement {
+  const r = load(ctx);
+  const person = getPerson(r, personId);
+  const account = accountStatement(person, now);
+  const flagshipBuys = person.purchases.filter(
+    (b) => b.product_kind === "flagship_package" || b.product_kind === "flagship_program_only",
+  );
+  const latest = flagshipBuys[flagshipBuys.length - 1] ?? null;
+  const m = person.membership;
+  const nextPaid = m?.cycles.find((cy) => cy.covered_by === "member" && cy.charge_amount > 0) ?? null;
+  return {
+    owns: account.entitlement_lines.map((l) => `${l.label} — ${l.status_word}: ${l.detail}`),
+    credit_basis: latest?.credit_basis ?? null,
+    bridge_covered_cycles: m ? m.cycles.filter((cy) => cy.covered_by === "bridge").length : 0,
+    next_cycle_charge: nextPaid ? { amount: nextPaid.charge_amount, starts_at: nextPaid.starts_at } : null,
+  };
+}
+
+/** The webhook entry the API route calls: flagship attempts settle
+ *  through the engine's receiveWebhook; direct sessions verify, parse,
+ *  and settle through the engine's product entries. The registry is
+ *  saved only when something actually settled or mutated. */
+export async function receiveWiredWebhook(
+  ctx: WiredContext, rawBody: string, signatureHeader: string | null, now: number,
+): Promise<{ outcome: string; detail: string; result: WiredCheckoutResult | null }> {
+  const r = load(ctx);
+  // Direct-session deliveries carry a session id the book knows
+  // nothing about; flagship deliveries match attempts in the book.
+  // The adapter parses only after verification, so: verify first
+  // (cheap, fail-closed), then route by the parsed session.
+  if (!ctx.adapter.verifyWebhookSignature(rawBody, signatureHeader, now)) {
+    return { outcome: "rejected_unverified", detail: "signature verification failed — event rejected, nothing processed", result: null };
+  }
+  const event = ctx.adapter.parseWebhookEvent(rawBody);
+  const direct = event?.provider_session_id ? ctx.direct_sessions.get(event.provider_session_id) : undefined;
+  if (!direct) {
+    const res = await receiveWebhook(ctx.book, r, ctx.adapter, rawBody, signatureHeader, now);
+    if (res.outcome === "settled" || res.outcome === "payment_failed") save(ctx, r);
+    return { outcome: res.outcome, detail: res.detail, result: null };
+  }
+
+  // Direct session settlement (membership / annual / starter).
+  const base: WiredCheckoutResult = {
+    door: direct.door, label: direct.door, price: direct.price, price_reason: direct.reason,
+    provider_session_id: direct.provider_session_id, session_url: null, attempt_id: null,
+    status: "awaiting_payment", detail: "", purchase_id: null, bridge_redeemed: null, statement: null,
+  };
+  if (!event || event.provider_session_id !== direct.provider_session_id) {
+    return { outcome: "unmatched", detail: "that payment report did not match this checkout — nothing settled", result: base };
+  }
+  if (event.kind === "payment_failed") {
+    if (direct.membership) {
+      const person = getPerson(r, direct.person_id);
+      openFailureCase(ctx.book, r.business_id, {
+        state: "declined", person_id: direct.person_id, account_id: person.account_ids[0],
+        attempt_id: direct.attempt_key, expected_amount: direct.price,
+        note: "the membership payment was declined at the provider — no charge was made",
+      }, now);
+    }
+    return { outcome: "payment_failed", detail: "Your payment didn't go through — no charge was made, and nothing was added to your account. You can try again at the same price.", result: { ...base, status: "payment_failed" } };
+  }
+  if (event.kind !== "settlement" || event.amount_minor !== Math.round(direct.price * 100)) {
+    return { outcome: "unmatched", detail: "that payment report did not settle this checkout — nothing was added to your account", result: base };
+  }
+  const person = getPerson(r, direct.person_id);
+  let purchaseId: string | null = null;
+  let bridgeRedeemed: number | null = null;
+  if (direct.membership) {
+    const enrolled = enrolMember(r, direct.person_id, direct.membership.req, direct.membership.resolved, now, undefined, event.provider_transaction_id);
+    purchaseId = enrolled.purchase.purchase_id;
+    const membershipAttemptKeys = new Set(
+      [...ctx.direct_sessions.values()].filter((s) => s.membership).map((s) => s.attempt_key),
+    );
+    resolveOpenDeclinedCasesForAttempts(ctx.book, direct.person_id, membershipAttemptKeys, now);
+    // B-11: bridge redemption rides the first annual premium — when
+    // the buyer's bridge window is open, the standing credit redeems
+    // against this annual purchase, recorded by the engine.
+    if (direct.membership.req.billing_form === "annual") {
+      const open = person.purchases.find((p) => p.credit_state === "open");
+      if (open) {
+        const before = open.credit_redeemed_amount ?? 0;
+        redeemBridgeCredit(r, direct.person_id, open.purchase_id, purchaseId, now, direct.price);
+        bridgeRedeemed = (open.credit_redeemed_amount ?? 0) - before;
+      }
+    }
+  } else {
+    const purchase = recordStarterPurchase(r, person, {
+      paymentIdentityId: ctx.payment_identity_id,
+      providerTransactionId: event.provider_transaction_id,
+      priceReason: direct.reason,
+    }, now);
+    startStarter(r, person, now, "standalone");
+    purchaseId = purchase.purchase_id;
+  }
+  save(ctx, r);
+  return {
+    outcome: "settled",
+    detail: "Paid and settled — everything below is on your account now.",
+    result: {
+      ...base, status: "settled", purchase_id: purchaseId, bridge_redeemed: bridgeRedeemed,
+      statement: wiredStatement(ctx, direct.person_id, now),
+    },
+  };
+}
