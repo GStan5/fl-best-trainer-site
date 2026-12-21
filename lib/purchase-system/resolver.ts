@@ -407,6 +407,99 @@ export function creditBasisFor(
   return resolverAmount - generalPortion;
 }
 
+export interface StarterSettlementInput {
+  paymentIdentityId: string;
+  // The provider's identifier for the settled charge — null only on
+  // a seam where no provider event exists; a settled provider
+  // payment always carries the real one.
+  providerTransactionId: string | null;
+  // The one-sentence reason printed on the order summary before
+  // payment, stored verbatim (§5.2 — a record with no reason is a
+  // defect). The caller renders it (the door the buyer stood at);
+  // the builder keeps it.
+  priceReason: string;
+}
+
+/**
+ * Create the purchase record for a SETTLED Starter payment — the
+ * Starter sibling of recordSettledPurchase above and of
+ * recordMembershipPurchase (membership-flows.ts), with the same
+ * §5.2 shape. Starter is a catalogue product with no door pricing
+ * (door `none`, like membership), a flat config price, no credit
+ * basis and no flagship guarantee; what it carries is the ownership
+ * row — Starter is owned for life — and the payment identity
+ * binding every settled builder performs. Before this builder
+ * existed, a settled Starter payment started Starter on the spine
+ * (startStarter) and left NO record: a real Starter sale would
+ * have stood in the registry with nothing in the ledger. The
+ * builder records; starting Starter on the spine stays the
+ * caller's settlement step, exactly as enrolMember pairs
+ * recordMembershipPurchase with the membership's start.
+ */
+export function recordStarterPurchase(
+  r: Registry, p: Person, input: StarterSettlementInput, now: number,
+): PurchaseRecord {
+  const purchase: PurchaseRecord = {
+    purchase_id: nextId(r, "purchase"),
+    business_id: p.business_id,
+    account_id: p.account_ids[0],
+    person_id: p.person_id,
+    provider_transaction_id: input.providerTransactionId,
+    purchased_at: iso(now),
+    currency: INSTANCE_CONFIG.currency,
+    amount_paid: C.starter_price,
+    list_price: C.starter_price,
+    product_kind: "starter",
+    door: "none", // catalogue product — no door pricing (see the Door type)
+    price_reason: input.priceReason, // stored verbatim (§5.2)
+    window_reference: null,
+    payment_identity_id: input.paymentIdentityId,
+    entitlements: [{
+      entitlement_id: nextId(r, "entitlement"),
+      kind: "program_ownership",
+      state: "active",
+      state_history: [
+        { state: "granted", at: iso(now) },
+        { state: "active", at: iso(now) },
+      ],
+      detail: "Starter — yours for life.",
+      plan_id: null,
+    }],
+    credit_basis: null, // Starter carries no bridge basis
+    credit_window_opens_at: null,
+    credit_window_closes_at: null,
+    credit_state: null,
+    credit_redeemed_amount: 0,
+    payment_composition: null,
+    guarantee_state: "not_applicable", // the flagship guarantee does not cover Starter
+    guarantee_claim_id: null,
+    failure_state: null,
+    fulfilment_state: "fulfilled",
+    chargeback: null,
+    events: [{
+      event_id: nextId(r, "event"),
+      type: "purchased",
+      at: iso(now),
+      reason: input.priceReason,
+      ticket_ref: null,
+    }],
+    refunded_at: null,
+    ownership_ended_at: null,
+  };
+  p.purchases.push(purchase);
+
+  // Bind the payment identity, as every settled builder does:
+  // first payer owns the mapping; the person accumulates every
+  // card they have paid with.
+  if (!r.payment_to_person[input.paymentIdentityId]) {
+    r.payment_to_person[input.paymentIdentityId] = p.person_id;
+  }
+  if (!p.payment_identity_ids.includes(input.paymentIdentityId)) {
+    p.payment_identity_ids.push(input.paymentIdentityId);
+  }
+  return purchase;
+}
+
 export interface MismatchedSettlementInput {
   paymentIdentityId: string;
   providerTransactionId: string;

@@ -30,21 +30,22 @@
 //     created through the Adapter directly by this driver, their
 //     signed webhooks are verified and parsed by the Adapter here,
 //     and settlement calls the engine's own settlement entries for
-//     those products — enrolMember (membership-flows.ts) and
-//     startStarter (spine.ts). A declined membership/Starter
-//     payment consequently opens no CheckoutBook failure case —
-//     the failure-case book is attempt-keyed — it simply grants
-//     nothing, which the tests pin.
-//   - Starter has no purchase-record builder anywhere in the
-//     engine (no recordSettledPurchase sibling for the starter
-//     kind): a settled Starter payment starts Starter on the
-//     spine via startStarter, and no PurchaseRecord is invented
-//     for it here.
+//     those products — enrolMember (membership-flows.ts),
+//     recordStarterPurchase (resolver.ts), and startStarter
+//     (spine.ts). A declined MEMBERSHIP payment opens a failure
+//     case in the book under this driver's own attempt key — the
+//     same `declined` state a declined Flagship payment opens,
+//     granting nothing, closed by a later settled membership
+//     purchase (checkout-flow's
+//     resolveOpenDeclinedCasesForAttempts). A declined Starter
+//     payment opens no case; it simply grants nothing, which the
+//     tests pin.
 
 import { createHmac } from "node:crypto";
 import { PURCHASE_CONFIG as C, catalogueProduct, membershipTier } from "./config";
 import {
-  beginCheckout, createCheckoutBook, receiveWebhook,
+  beginCheckout, createCheckoutBook, openFailureCase, receiveWebhook,
+  resolveOpenDeclinedCasesForAttempts,
   type CheckoutBook,
 } from "./checkout-flow";
 import { accountStatement } from "./referral";
@@ -55,7 +56,7 @@ import {
 import {
   StripePaymentsAdapter, type StripeTransport,
 } from "./payments";
-import { directBuySurface, resolvePrice } from "./resolver";
+import { directBuySurface, recordStarterPurchase, resolvePrice } from "./resolver";
 import { createAccount, createRegistry, getPerson, startStarter } from "./spine";
 import type {
   FlagshipProduct, MembershipTierId, Person, ProductKind, Registry,
@@ -259,6 +260,7 @@ export function previewDoorOptions(walk: PreviewWalk, now: number): PreviewDoorO
 
 interface DirectSession {
   provider_session_id: string;
+  attempt_key: string; // this driver's own attempt key (the session's metadata key; not a CheckoutBook attempt)
   door: PreviewDoorId;
   price: number;
   reason: string;
@@ -386,6 +388,7 @@ export async function beginPreviewCheckout(
   });
   walk.direct_sessions.set(session.provider_session_id, {
     provider_session_id: session.provider_session_id,
+    attempt_key: attemptKey,
     door, price: option.price, reason: option.reason, membership,
   });
   return {
@@ -502,8 +505,31 @@ export async function completePreviewPayment(
     return { ...checkout, detail: "That payment report did not match this checkout — nothing settled." };
   }
   if (event.kind === "payment_failed") {
+    // A declined MEMBERSHIP payment opens a failure case in the
+    // checkout book, the same way a declined Flagship payment does
+    // (checkout-flow's webhook path): the case stands open in
+    // `declined` — the retry-at-the-same-price remedy — until a
+    // settled membership purchase closes it, and the decline
+    // grants nothing: no record, no membership, no charge. The
+    // case is keyed to this driver's own attempt key (the book's
+    // attempts are flagship-only). A declined Starter payment
+    // opens no case; it simply grants nothing.
+    let failureCaseState: string | null = null;
+    if (direct.membership) {
+      const person = previewPerson(walk);
+      const failureCase = openFailureCase(walk.book, walk.registry.business_id, {
+        state: "declined",
+        person_id: walk.person_id,
+        account_id: person.account_ids[0],
+        attempt_id: direct.attempt_key,
+        expected_amount: direct.price,
+        note: "the membership payment was declined at the provider — no charge was made",
+      }, now);
+      failureCaseState = failureCase.state;
+    }
     return {
       ...checkout, status: "payment_failed",
+      failure_case_state: failureCaseState,
       detail: "Your payment didn't go through — no charge was made, and nothing was added to your account. You can try again at the same price.",
     };
   }
@@ -522,10 +548,27 @@ export async function completePreviewPayment(
       now, undefined, event.provider_transaction_id,
     );
     purchaseId = enrolled.purchase.purchase_id;
+    // A settled membership purchase closes the buyer's open
+    // declined cases from earlier membership attempts — the
+    // declined state's remedy (try again at the same price) has
+    // run its course, exactly as a flagship settlement closes
+    // its own.
+    const membershipAttemptKeys = new Set(
+      [...walk.direct_sessions.values()].filter((s) => s.membership).map((s) => s.attempt_key),
+    );
+    resolveOpenDeclinedCasesForAttempts(walk.book, walk.person_id, membershipAttemptKeys, now);
   } else {
-    // Starter's only engine entry: the spine record. There is no
-    // Starter purchase-record builder to call (see the seam note).
+    // Starter's settlement pair: the purchase record (resolver.ts's
+    // recordStarterPurchase — the starter kind's builder) and the
+    // spine record (startStarter), the same record-then-start
+    // pairing enrolMember runs for membership.
+    const purchase = recordStarterPurchase(walk.registry, person, {
+      paymentIdentityId: walk.payment_identity_id,
+      providerTransactionId: event.provider_transaction_id,
+      priceReason: direct.reason,
+    }, now);
     startStarter(walk.registry, person, now, "standalone");
+    purchaseId = purchase.purchase_id;
   }
   return {
     ...checkout, status: "settled", purchase_id: purchaseId,

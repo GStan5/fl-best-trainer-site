@@ -35,7 +35,9 @@ test("the doors carry the decided prices, each with its reason printed before pa
   // launch timestamp is an unset working-value config row, so the
   // engine resolves this door to the top tier at $196 — no bypass.
   assert.equal(doors.membership_founding.price, 196);
-  assert.match(doors.membership_founding.reason, /founding spots are gone/);
+  // The reason states the true cause: the founding window has not
+  // opened (its launch row is unset) — the spots are not "gone".
+  assert.match(doors.membership_founding.reason, /founding window has not opened yet/);
   for (const d of Object.values(doors)) assert.ok(d.reason.length > 0);
 });
 
@@ -168,14 +170,50 @@ test("the founding door never invents the $92 price: with its window unopened it
   assert.equal(walk.registry.founding_spots.length, 0); // no spot taken — the price never rested on one
 });
 
-test("a declined membership payment grants nothing and records no purchase", async () => {
+test("a declined membership payment grants nothing, records no purchase, and opens a declined failure case a settled retry closes", async () => {
   const walk = createPreviewWalk(T0);
   const person = previewPerson(walk);
   const checkout = await beginPreviewCheckout(walk, "membership_top", T0 + DAY);
   const declined = await completePreviewPayment(walk, checkout, "declined", T0 + DAY);
   assert.equal(declined.status, "payment_failed");
+  assert.equal(declined.failure_case_state, "declined");
   assert.equal(person.purchases.length, 0);
   assert.equal(person.membership, null);
+  // The case stands open in the book — the flagship declined shape:
+  // the buyer, the resolver's price, no charge, remedy = retry.
+  const failureCase = walk.book.failure_cases.find(
+    (c) => c.state === "declined" && c.person_id === walk.person_id,
+  )!;
+  assert.ok(failureCase);
+  assert.equal(failureCase.expected_amount, 196);
+  assert.equal(failureCase.purchase_id, null);
+  assert.equal(failureCase.resolved_at, null);
+
+  // The retry at the same price settles — and closes the case.
+  const retry = await beginPreviewCheckout(walk, "membership_top", T0 + DAY);
+  const settled = await completePreviewPayment(walk, retry, "paid", T0 + DAY);
+  assert.equal(settled.status, "settled");
+  assert.equal(person.membership?.state, "active");
+  assert.ok(failureCase.resolved_at);
+});
+
+test("a flagship settlement does not close an open membership declined case", async () => {
+  const walk = createPreviewWalk(T0);
+  const person = previewPerson(walk);
+  const checkout = await beginPreviewCheckout(walk, "membership_top", T0 + DAY);
+  await completePreviewPayment(walk, checkout, "declined", T0 + DAY);
+  const failureCase = walk.book.failure_cases.find(
+    (c) => c.state === "declined" && c.person_id === walk.person_id,
+  )!;
+  assert.ok(failureCase);
+
+  const flagship = await beginPreviewCheckout(walk, "flagship_package", T0 + DAY);
+  const settled = await completePreviewPayment(walk, flagship, "paid", T0 + DAY);
+  assert.equal(settled.status, "settled");
+  assert.equal(person.purchases.length, 1); // the flagship record only
+  // The membership case is not the flagship attempt's case: it
+  // stands open until a membership payment settles.
+  assert.equal(failureCase.resolved_at, null);
 });
 
 test("Starter settles at $149 and starts Starter on the buyer's record", async () => {
@@ -187,4 +225,31 @@ test("Starter settles at $149 and starts Starter on the buyer's record", async (
   assert.equal(settled.status, "settled");
   assert.equal(person.starter?.via, "standalone");
   assert.ok(person.starter?.started_at);
+
+  // The settled payment leaves its §5.2 purchase record
+  // (recordStarterPurchase): buyer, amount, door, reason,
+  // timestamps — like every other purchase in the ledger.
+  assert.equal(person.purchases.length, 1);
+  const buy = person.purchases[0];
+  assert.equal(settled.purchase_id, buy.purchase_id);
+  assert.equal(buy.business_id, walk.registry.business_id);
+  assert.equal(buy.account_id, person.account_ids[0]);
+  assert.equal(buy.person_id, person.person_id);
+  assert.equal(buy.product_kind, "starter");
+  assert.equal(buy.amount_paid, 149);
+  assert.equal(buy.list_price, 149);
+  assert.equal(buy.door, "none");
+  assert.equal(buy.price_reason, checkout.price_reason); // the printed reason, stored verbatim
+  assert.equal(buy.purchased_at, new Date(T0 + DAY).toISOString());
+  assert.equal(buy.provider_transaction_id, `pi_preview_${checkout.provider_session_id}`);
+  assert.equal(buy.payment_identity_id, walk.payment_identity_id);
+  assert.ok(person.payment_identity_ids.includes(walk.payment_identity_id));
+  assert.equal(buy.guarantee_state, "not_applicable");
+  assert.equal(buy.credit_basis, null);
+  assert.equal(buy.credit_state, null);
+  assert.equal(buy.failure_state, null);
+  assert.equal(buy.fulfilment_state, "fulfilled");
+  const ownership = buy.entitlements.find((e) => e.kind === "program_ownership");
+  assert.equal(ownership?.state, "active");
+  assert.equal(buy.events.at(-1)?.type, "purchased");
 });

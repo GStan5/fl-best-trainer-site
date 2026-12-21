@@ -1,6 +1,12 @@
 // Surface tests (spec criteria 26, 28, 29): the blocked row is absent
 // from every surface; update-email audiences come from ownership
 // records; every shelf record lives in Profile 1's instance.
+// Run (the shelf suite's standard run — the fixture copy step is
+// REQUIRED: this file and catalog.test.ts read
+// fixtures/catalog.fixture.json relative to the compiled tree, and
+// tsc does not copy it; without the copy the suite silently loses
+// tests and reports false failures):
+// ./node_modules/.bin/tsc lib/side-plan-shelf/*.ts lib/purchase-system/*.ts lib/workout-skeleton/*.ts lib/hero-flow/*.ts --module commonjs --target es2022 --esModuleInterop --skipLibCheck --outDir /tmp/shelf-test-build && mkdir -p /tmp/shelf-test-build/side-plan-shelf/fixtures && cp lib/side-plan-shelf/fixtures/catalog.fixture.json /tmp/shelf-test-build/side-plan-shelf/fixtures/ && node --test /tmp/shelf-test-build/side-plan-shelf/*.test.js
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

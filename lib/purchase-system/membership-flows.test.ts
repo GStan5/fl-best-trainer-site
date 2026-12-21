@@ -558,6 +558,10 @@ test("F4-2: after the 30-day window closes, founding is not an entitled price ev
   }, late, FOUNDING_CFG);
   assert.equal(resolved.tier, "top");
   assert.equal(resolved.price, 196);
+  // The reason states the true cause: the window has closed —
+  // not that the spots are gone (they were never filled).
+  assert.match(resolved.reason, /founding offer window has closed/);
+  assert.doesNotMatch(resolved.reason, /spots are gone/);
 });
 
 test("F4-3: a Grand Slam founder-price enrolment creates no spot and moves no count", () => {
@@ -597,6 +601,37 @@ test("F4-4: the spot-release rule is the DP-2 config flag — both settings pass
     assert.equal(r.founding_spots.find((s) => s.person_id === first.person_id)?.state, "released");
     const ent = foundingEntitlement(r, T0 + CYCLE, RELEASE_CFG);
     assert.equal(ent.entitled, true); // the released place is back in the pool
+  }
+});
+
+test("F4-6: the founding-closed reason states the true cause — not opened, closed, and only at the cap, spots gone", () => {
+  const req: EnrolmentRequest = {
+    road: "direct", tier: "founding", billing_form: "cycle", payment_identity_id: "card-1",
+  };
+  // Window never opened (the default config: the launch row is unset).
+  {
+    const r = createRegistry();
+    const p = person(r, "unopened@example.com");
+    const resolved = resolveMembershipPrice(r, p, req, T0);
+    assert.equal(resolved.tier, "top");
+    assert.match(resolved.reason, /founding window has not opened yet/);
+    assert.doesNotMatch(resolved.reason, /spots are gone/);
+    assert.match(foundingSurface(r, T0).join("\n"), /founding window has not opened yet/);
+  }
+  // Window opened and closed again (FOUNDING_CFG's window ends at T0 + 29 days).
+  {
+    const r = createRegistry();
+    const p = person(r, "closed@example.com");
+    assert.match(foundingSurface(r, T0 + 40 * DAY, FOUNDING_CFG).join("\n"), /founding offer window has closed/);
+    const resolved = resolveMembershipPrice(r, p, req, T0 + 40 * DAY, FOUNDING_CFG);
+    assert.match(resolved.reason, /founding offer window has closed/);
+    assert.doesNotMatch(resolved.reason, /spots are gone/);
+  }
+  // Window open, cap actually exhausted: the spots-gone line, and only there.
+  {
+    const r = createRegistry();
+    for (let i = 0; i < 20; i++) founder(r, `cap${i}@example.com`);
+    assert.match(foundingSurface(r, T0, FOUNDING_CFG).join("\n"), /founding spots are gone/);
   }
 });
 

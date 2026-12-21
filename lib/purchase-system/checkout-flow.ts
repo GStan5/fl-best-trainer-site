@@ -407,6 +407,10 @@ export function createRefundRemedy(
  * same product: the remedy the declined state names — try again at
  * the same price — has run its course. (Abandoned cases are born
  * resolved; confirming and grant cases resolve on their own paths.)
+ * A case whose attempt is not IN this book — a membership decline,
+ * whose attempt lives outside the flagship book (see
+ * resolveOpenDeclinedCasesForAttempts) — is never closed here: a
+ * flagship settlement says nothing about a membership retry.
  */
 export function resolveOpenDeclinedCases(
   book: CheckoutBook, personId: string, product: FlagshipProduct, now: number,
@@ -415,7 +419,27 @@ export function resolveOpenDeclinedCases(
     if (failureCase.person_id !== personId || failureCase.state !== "declined") continue;
     if (failureCase.resolved_at !== null) continue;
     const attempt = book.attempts.find((a) => a.attempt_id === failureCase.attempt_id);
-    if (attempt && attempt.product !== product) continue;
+    if (!attempt || attempt.product !== product) continue;
+    resolveFailureCase(failureCase, "You tried again and the payment went through — you're all set.", now);
+  }
+}
+
+/**
+ * The membership sibling of resolveOpenDeclinedCases: a settled
+ * membership purchase closes the buyer's open DECLINED cases that
+ * stand on the given attempt ids — the membership settlement
+ * path's own attempt keys, which are not CheckoutBook attempts
+ * (the book's attempts are flagship-only; see preview-checkout.ts).
+ * The remedy is the declined state's own: the buyer tried again
+ * at the same price and the payment went through.
+ */
+export function resolveOpenDeclinedCasesForAttempts(
+  book: CheckoutBook, personId: string, attemptIds: ReadonlySet<string>, now: number,
+): void {
+  for (const failureCase of book.failure_cases) {
+    if (failureCase.person_id !== personId || failureCase.state !== "declined") continue;
+    if (failureCase.resolved_at !== null) continue;
+    if (!failureCase.attempt_id || !attemptIds.has(failureCase.attempt_id)) continue;
     resolveFailureCase(failureCase, "You tried again and the payment went through — you're all set.", now);
   }
 }

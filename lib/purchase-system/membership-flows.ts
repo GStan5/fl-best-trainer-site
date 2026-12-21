@@ -112,6 +112,12 @@ export interface FoundingEntitlement {
   /** Why not, in the resolver's internal words (the member surface
    *  line is foundingSurface's). Null when entitled. */
   reason: string | null;
+  /** Why not, as a cause the customer lines word truthfully: the
+   *  spots-gone line may print only for `cap_reached` — a window
+   *  that has not opened, or has closed, is a different fact and
+   *  is stated as itself (foundingClosedReason). Null when
+   *  entitled. */
+  closed_cause: "window_not_open" | "window_closed" | "cap_reached" | null;
   held_count: number;
   /** Spots spoken for, held or retired: a retired spot (DP-2's
    *  default) never returns to the pool, so it counts against the
@@ -146,6 +152,7 @@ export function foundingEntitlement(r: Registry, now: number, cfg: Cfg = C): Fou
     return {
       entitled: false, held_count: held, taken_count: taken, cap, window_open: false,
       window_closes_at: closes === null ? null : iso(closes),
+      closed_cause: opens === null || now < opens ? "window_not_open" : "window_closed",
       reason: opens === null
         ? "the founding offer window has not opened — launch has not been declared"
         : now < opens
@@ -156,13 +163,13 @@ export function foundingEntitlement(r: Registry, now: number, cfg: Cfg = C): Fou
   if (taken >= cap) {
     return {
       entitled: false, held_count: held, taken_count: taken, cap, window_open: true,
-      window_closes_at: iso(closes as number),
+      window_closes_at: iso(closes as number), closed_cause: "cap_reached",
       reason: `all ${cap} founding spots are taken`,
     };
   }
   return {
     entitled: true, held_count: held, taken_count: taken, cap, window_open: true,
-    window_closes_at: iso(closes as number), reason: null,
+    window_closes_at: iso(closes as number), reason: null, closed_cause: null,
   };
 }
 
@@ -204,6 +211,24 @@ function endFoundingSpot(r: Registry, m: MembershipRecord, now: number, cfg: Cfg
   }
 }
 
+const FOUNDING_SPOTS_GONE_LINE = "The founding spots are gone — the top tier is $196 every 4 weeks, with the same guarantee.";
+const FOUNDING_NOT_OPEN_LINE = "The founding window has not opened yet — the top tier is $196 every 4 weeks, with the same guarantee.";
+const FOUNDING_WINDOW_CLOSED_LINE = "The founding offer window has closed — the top tier is $196 every 4 weeks, with the same guarantee.";
+
+/** The customer line for a founding price that cannot be had: it
+ *  states the TRUE cause (ent.closed_cause). The spots-gone line
+ *  prints only when the cap is actually exhausted inside an open
+ *  window — before this split it printed for every cause, telling
+ *  a buyer the spots were gone when in fact the window had never
+ *  opened. */
+export function foundingClosedReason(ent: FoundingEntitlement): string {
+  switch (ent.closed_cause) {
+    case "window_not_open": return FOUNDING_NOT_OPEN_LINE;
+    case "window_closed": return FOUNDING_WINDOW_CLOSED_LINE;
+    default: return FOUNDING_SPOTS_GONE_LINE;
+  }
+}
+
 /** §8.3 lines. The full/closed line is shown only to a person who
  *  was looking at founding; no line states a spot count, a Grand
  *  Slam price, or anything about a departed member's spot (F4-5). */
@@ -212,7 +237,7 @@ export function foundingSurface(r: Registry, now: number, cfg: Cfg = C): string[
   if (ent.entitled) {
     return ["Founding members pay $92 every 4 weeks for the top tier, and that price holds while your membership stays active."];
   }
-  return ["The founding spots are gone — the top tier is $196 every 4 weeks, with the same guarantee."];
+  return [foundingClosedReason(ent)];
 }
 
 // ————————————————————————————————————————————————————————————
@@ -254,7 +279,6 @@ const r1Reason = (price: number, form: "cycle" | "annual"): string =>
 const R2_REASON = "$37 is your first month of premium membership, and Starter comes with it free.";
 const R3_REASON = "$49 is your first month of premium membership, and the side plan comes with it free.";
 const FOUNDING_REASON = "Founding members pay $92 every 4 weeks for the top tier, and that price holds while your membership stays active.";
-const FOUNDING_CLOSED_REASON = "The founding spots are gone — the top tier is $196 every 4 weeks, with the same guarantee.";
 
 /**
  * The resolver step for membership: the buyer's entitled price,
@@ -322,12 +346,14 @@ export function resolveMembershipPrice(
     }
     // Not entitled: the buyer is offered the regular top tier at
     // its own price with its own reason — never shown a founding
-    // price they cannot have (spec §8.2).
+    // price they cannot have (spec §8.2). The reason states the
+    // true cause (foundingClosedReason): spots gone only when
+    // the cap is actually exhausted.
     const t = membershipTier("top");
     const topPrice = form === "cycle" ? t.cycle_price : t.annual_price;
     return {
       road: "direct", tier: "top", billing_form: form,
-      price: topPrice, list_price: topPrice, reason: FOUNDING_CLOSED_REASON,
+      price: topPrice, list_price: topPrice, reason: foundingClosedReason(ent),
       founding: false, grand_slam_price: false, credit_on_account: credit,
     };
   }
