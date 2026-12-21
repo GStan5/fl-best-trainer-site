@@ -41,7 +41,7 @@
 //     payment opens no case; it simply grants nothing, which the
 //     tests pin.
 
-import { createHmac } from "node:crypto";
+import { createHmac } from "./node-hmac";
 import { PURCHASE_CONFIG as C, catalogueProduct, membershipTier } from "./config";
 import {
   beginCheckout, createCheckoutBook, openFailureCase, receiveWebhook,

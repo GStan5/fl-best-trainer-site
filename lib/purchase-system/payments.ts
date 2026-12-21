@@ -40,7 +40,7 @@
 // normalized here too (§6.2.6): the flow matches them to a purchase
 // by transaction, never by session.
 
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "./node-hmac";
 import { CHECKOUT_PATHS, PURCHASE_CONFIG as C, catalogueProduct } from "./config";
 import type { Door, ProductKind } from "./types";
 
