@@ -190,7 +190,7 @@ export function buildAccountView(input: AccountInputs): AccountView {
         // itself cannot say which day it belonged to.
         pain_flags: overlay.pain_events
           .filter((p) => p.date === input.todayISO && p.kind === "sharp/boundary"
-            && (EXERCISE_BY_ID[p.exercise_id]?.day_fit ?? []).includes(day.day_key))
+            && ((EXERCISE_BY_ID[p.exercise_id]?.day_fit ?? []) as string[]).includes(day.day_key))
           .map((p) => ({ exercise_id: p.exercise_id, name: EXERCISE_BY_ID[p.exercise_id]?.name ?? p.exercise_id })),
         entries,
       };
