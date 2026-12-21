@@ -112,6 +112,7 @@ export default function ExampleBookingPage() {
   const [occ, setOcc] = useState("");
   const [levelId, setLevelId] = useState<number>(1);
   const [pattern, setPattern] = useState<number>(3);
+  const [guestsPerBooking, setGuestsPerBooking] = useState<number>(2);
   const [stayNights, setStayNights] = useState<number>(14);
   const [exampleUsed, setExampleUsed] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -128,7 +129,7 @@ export default function ExampleBookingPage() {
   const costPerWeek = classesPerWeek * 500;
   // Weekly ceiling chain (Design 1): seats ÷ (guests per booking ×
   // sessions per guest per week) = bookings carried → × 7 room-nights.
-  const bookingsCarried = seatsPerWeek / (2 * pattern);
+  const bookingsCarried = seatsPerWeek / (guestsPerBooking * pattern);
   const ceilingRoomNights = bookingsCarried * 7;
   const ceilingWeekly = ceilingRoomNights * (Number.isFinite(adrN) ? adrN : 0);
   const ceilingPoints =
@@ -275,13 +276,21 @@ export default function ExampleBookingPage() {
 
           <Question title="What exactly is this?">
             <p>
+              We help you turn your business into a complete wellness
+              place — private, and only available to the people who stay
+              there — and we provide all the tools needed to make that
+              happen: the page, the film, the mapping, the classes, the
+              promotion, the tracking, and the reporting. The classes are
+              one tool among them, not the whole offer.
+            </p>
+            <p>
               Go Lift Here is FL Best Trainer&apos;s program for places
               whose guests and residents train. We map your gym, build your
               place&apos;s page in the program, and run trainer-led strength
               classes in your gym for the people staying with you — free to
-              them, arranged before they arrive. Our members choose where
-              to stay and where to live by where they can keep training;
-              partner places are where they can.
+              them, arranged before they arrive. The program is built so
+              members can choose where to stay and where to live by where
+              they can keep training — partner places are where they can.
             </p>
             <p>
               The partnership itself is free. What a place pays for, only
@@ -420,6 +429,7 @@ export default function ExampleBookingPage() {
               property — that measurement plan is set out below the
               questions.
             </p>
+            <h4 className="font-heading text-xl font-bold text-navy pt-3">How many rooms are standing empty around here?</h4>
             <p>
               <strong className="text-navy">The space is worth money.</strong>{" "}
               Sarasota County&apos;s paid lodging ran 58.9% full in FY2026
@@ -433,24 +443,30 @@ export default function ExampleBookingPage() {
               Visit Sarasota County / Downs &amp; St. Germain, FY2026
               county lodging figures.
             </SourceLine>
+            <h4 className="font-heading text-xl font-bold text-navy pt-3">What is my gym space costing me while it sits idle?</h4>
             <p>
               Cushman &amp; Wakefield model a typical 200-room hotel&apos;s
               gym — about 75 square metres — at roughly $100,000 a year of
               opportunity cost, on about 20% guest usage: space that costs
-              six figures a year and sits mostly idle. And the people are
-              there: in a 2024 survey of more than 172,000 renters, 55% of
+              six figures a year and sits mostly idle.
+            </p>
+            <SourceLine>
+              Cushman &amp; Wakefield — a modelled calculation for a
+              typical property, not a measured rate.
+            </SourceLine>
+            <h4 className="font-heading text-xl font-bold text-navy pt-3">Do guests actually use a gym like mine?</h4>
+            <p>
+              The people are there: in a 2024 survey of more than 172,000 renters, 55% of
               residents with an on-site gym used it at least monthly —
               while about 45% used it less than monthly or never. The gap
               between having a gym and having a gym people actually use is
               the gap this program is built to close.
             </p>
             <SourceLine>
-              Cushman &amp; Wakefield — a modelled calculation for a
-              typical property, not a measured rate. NMHC / Grace Hill
-              Renter Preferences Survey, 2024.
+              NMHC / Grace Hill Renter Preferences Survey, 2024.
             </SourceLine>
+            <h4 className="font-heading text-xl font-bold text-navy pt-3">Will guests come back?</h4>
             <p>
-              <strong className="text-navy">Will guests come back?</strong>{" "}
               That is the claim this program stands or falls on, and we
               will not print it as a fact until our own pilot measures it.
               What exists today is an existence proof: Rancho La Puerta, a
@@ -466,6 +482,7 @@ export default function ExampleBookingPage() {
               National Geographic (2025) — operator-reported, single
               property.
             </SourceLine>
+            <h4 className="font-heading text-xl font-bold text-navy pt-3">Does training together make people show up?</h4>
             <p>
               The mechanism underneath it is studied: in a trial of an
               over-65 community exercise program, classes designed as real
@@ -481,6 +498,7 @@ export default function ExampleBookingPage() {
               attendance adherence in over-65s (effect size d = 0.51).
               Adherence only; it measures showing up, not booking.
             </SourceLine>
+            <h4 className="font-heading text-xl font-bold text-navy pt-3">What does the club data say?</h4>
             <p>
               Club data points the same direction: class attendees visit
               65% more often, stay 39% longer, and carry 27% higher
@@ -722,7 +740,7 @@ export default function ExampleBookingPage() {
               <button
                 type="button"
                 onClick={fillExample}
-                className="mt-6 inline-flex items-center justify-center rounded-full border border-amber-200/50 bg-amber-400/10 hover:bg-amber-400/20 transition-colors text-amber-100 font-heading font-semibold text-base px-7 py-3 min-h-[52px]"
+                className="mt-6 inline-flex items-center justify-center rounded-full border border-amber-200/50 bg-amber-400/10 hover:bg-amber-400/20 transition-colors text-amber-100 font-heading font-semibold text-base px-7 py-3 min-h-[56px]"
               >
                 Fill in the worked example — 200 rooms, $304.91, 58.9%
               </button>
@@ -731,7 +749,7 @@ export default function ExampleBookingPage() {
                 averages. Your own numbers replace them the moment you type.
               </p>
 
-              <div className="grid sm:grid-cols-3 gap-5 mt-8">
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 mt-8">
                 <div>
                   <label htmlFor="calc-level" className={labelClass}>
                     Classes running each week
@@ -761,6 +779,23 @@ export default function ExampleBookingPage() {
                   >
                     <option value={3}>3 — the full-body set: pull, push, legs</option>
                     <option value={6}>6 — both day-sets, where they run</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="calc-guests" className={labelClass}>
+                    Guests per booking
+                  </label>
+                  <select
+                    id="calc-guests"
+                    value={guestsPerBooking}
+                    onChange={(e) => setGuestsPerBooking(Number(e.target.value))}
+                    className={inputClass}
+                  >
+                    {[1, 2, 3, 4].map((g) => (
+                      <option key={g} value={g}>
+                        {g} guest{g === 1 ? "" : "s"} per booking
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div>
@@ -856,28 +891,31 @@ export default function ExampleBookingPage() {
                     ].map((row) => (
                       <div
                         key={row.share}
-                        className={`flex items-baseline justify-between gap-4 py-3 border-b border-white/10 last:border-b-0 ${
+                        className={`flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 sm:gap-4 py-3 border-b border-white/10 last:border-b-0 ${
                           row.share === 1 ? "text-amber-100" : ""
                         }`}
                       >
-                        <span className="font-heading font-semibold text-lg max-w-[55%]">
+                        <span className="font-heading font-semibold text-lg sm:max-w-[55%]">
                           {row.name}
                         </span>
-                        <span className="text-lg text-right">
+                        <span className="text-lg sm:text-right">
                           {money(ceilingWeekly * row.share)} a week ·{" "}
                           {pts(ceilingRoomNights * row.share)} room-nights ·{" "}
                           {pts(ceilingPoints * row.share)} points
                         </span>
                       </div>
                     ))}
+                    <p className="text-white/60 text-sm leading-relaxed mt-3">
+                      Scenario arithmetic in your numbers — not a forecast, not a result
+                    </p>
                     <p className="text-white/70 text-base leading-relaxed mt-4">
                       Weekly figures, counting each booking the classes
                       carry with its full stay. &ldquo;Incremental&rdquo;
                       means bookings that happen — or extend — because of
                       the classes. The set behind this ceiling costs{" "}
                       {money(costPerWeek)} a week ({classesPerWeek} classes ×
-                      $500) — about {Math.round(breakEvenShare)}% of the
-                      ceiling, printed as ≈{Math.round(breakEvenShare)}% and
+                      $500) — about {Math.ceil(breakEvenShare)}% of the
+                      ceiling, printed as ≈{Math.ceil(breakEvenShare)}% and
                       never rounded down.
                     </p>
                     {hasOcc && ceilingPoints > headroom && (
@@ -943,12 +981,12 @@ export default function ExampleBookingPage() {
                     ].map((f) => (
                       <div
                         key={f.name}
-                        className="flex items-baseline justify-between gap-4 py-3 border-b border-white/10 last:border-b-0"
+                        className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 sm:gap-4 py-3 border-b border-white/10 last:border-b-0"
                       >
-                        <span className="font-heading font-semibold text-lg max-w-[60%]">
+                        <span className="font-heading font-semibold text-lg sm:max-w-[60%]">
                           {f.name}
                         </span>
-                        <span className="text-white/85 text-lg text-right">
+                        <span className="text-white/85 text-lg sm:text-right">
                           ≈ {(Math.round((f.v / pointYear) * 100) / 100).toFixed(2)} of
                           a point, {f.per}
                         </span>
@@ -994,12 +1032,14 @@ export default function ExampleBookingPage() {
               <li>
                 <strong className="text-navy">Classes, run end to end.</strong>{" "}
                 Trainer-led classes for your guests — screened, waivered,
-                insured — free to them, arranged before they arrive.
+                insured for our company and trainers — free to them,
+                arranged before they arrive.
               </li>
               <li>
-                <strong className="text-navy">Our members, routed to you.</strong>{" "}
-                Members who choose where to stay and where to live by where
-                they can keep training — partner places are where they can.
+                <strong className="text-navy">Built so members can come to you.</strong>{" "}
+                The program is built so members can choose where to stay
+                and where to live by where they can keep training —
+                partner places are where they can.
               </li>
               <li>
                 <strong className="text-navy">Reporting on your own numbers.</strong>{" "}
@@ -1011,13 +1051,44 @@ export default function ExampleBookingPage() {
             <p className="text-gray-darkest text-lg leading-[1.7] mt-7">
               Bought separately — a gym consultant, a production crew, an
               agency, instructors, an attribution system — the same stack
-              runs to roughly $156,000–$239,000 in year one. Ours, at three
+              runs to ≈ $149,900–$227,000 in year one. Ours, at three
               classes a week, is about $95,400 in year one — and the classes
               line is not the cheap part: $500 buys a delivered class, not
               an instructor&apos;s hour. What separate buying cannot buy at
               any price is the tracked booking and the before-and-after
               report.
             </p>
+            <p className="text-gray-darkest text-lg leading-[1.7] mt-5">
+              What buying separately buys <em>more</em> of — stated
+              plainly, because it is true:
+            </p>
+            <ul className="space-y-3.5 text-gray-darkest text-lg leading-[1.7] mt-4">
+              <li>
+                <strong className="text-navy">Full-time staffing.</strong>{" "}
+                An operator&apos;s attendants are in the gym all operating
+                hours, cleaning, supervising, present. We dispatch a
+                trainer for scheduled classes and are otherwise not in the
+                room — deliberately: this is classes at set times, not a
+                staffed facility.
+              </li>
+              <li>
+                <strong className="text-navy">Agency depth.</strong>{" "}
+                A full hospitality retainer can carry a dedicated account
+                team and more channels than ours.
+              </li>
+              <li>
+                <strong className="text-navy">Content volume.</strong>{" "}
+                Standalone production buys more shoot days and broader
+                licensing than one production&apos;s footage pool.
+              </li>
+              <li>
+                <strong className="text-navy">A locals&apos;-membership business.</strong>{" "}
+                A staffed operator can sell memberships to people off the
+                street. At a partner place, our classes are for the
+                place&apos;s own people — the gym never becomes a public
+                gym.
+              </li>
+            </ul>
             <SourceLine>
               The separate figure sums six vendors&apos; published ranges —
               one agency would bundle some of it for less, and its top end
@@ -1026,15 +1097,22 @@ export default function ExampleBookingPage() {
             </SourceLine>
             <div className="mt-8 rounded-3xl border border-amber-300/60 bg-amber-50 px-7 sm:px-8 py-7">
               <p className="font-heading font-bold text-navy text-lg mb-2">
-                The founding terms — the honest reason to act now
+                The founding terms
               </p>
               <p className="text-gray-darkest text-base leading-relaxed">
-                The first three places mapped in the founding window earn
-                priority scheduling and specimen status. The prices are the
-                same as for everyone after them — being early earns
-                position, not a discount. Our production capacity is four
-                places a month, and it is genuinely capped: when a
-                month&apos;s four are spoken for, the next place waits.
+                The first 3 mapped places in the first 6 months from the
+                first production sale earn priority scheduling. That
+                priority expires at the earlier of the specimen
+                place&apos;s first-shown date or 12 months from its map
+                delivery, and it applies only inside the queue of
+                productions and refreshes of the same kind. Specimen
+                status attaches only to the one place whose map is
+                actually used as the specimen, and only with that
+                place&apos;s written consent. The prices are the same as
+                for everyone after them — being early earns position, not
+                a discount. Our production capacity is four places a
+                month, and it is genuinely capped: when a month&apos;s
+                four are spoken for, the next place waits.
               </p>
             </div>
           </div>
@@ -1082,76 +1160,90 @@ export default function ExampleBookingPage() {
             )}
 
             <div className="grid sm:grid-cols-2 gap-5">
+              <div className="sm:col-span-2">
+                <h3 className="font-heading text-xl font-bold text-navy">Your place</h3>
+              </div>
               <div>
                 <label htmlFor="inq-place" className="block text-navy font-heading font-semibold text-[15px] mb-2">
-                  The place&apos;s name
+                  The place&apos;s name <span className="text-royal font-semibold">· Required</span>
                 </label>
+                <p className="text-gray-dark text-sm mb-2">Required — without it, no record for your place can be opened.</p>
                 <input id="inq-place" type="text" autoComplete="organization" className="w-full rounded-xl border border-navy-100 bg-[#f7f9fc] px-4 py-3.5 min-h-[52px] text-lg text-navy-dark focus:outline-none focus:ring-2 focus:ring-royal/50" />
               </div>
               <div>
                 <label htmlFor="inq-type" className="block text-navy font-heading font-semibold text-[15px] mb-2">
-                  Type of place
+                  Type of place <span className="text-royal font-semibold">· Required</span>
                 </label>
+                <p className="text-gray-dark text-sm mb-2">Required — without it, the entry record is incomplete.</p>
                 <input id="inq-type" type="text" placeholder="Hotel, resort, residential community…" className="w-full rounded-xl border border-navy-100 bg-[#f7f9fc] px-4 py-3.5 min-h-[52px] text-lg text-navy-dark focus:outline-none focus:ring-2 focus:ring-royal/50" />
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="inq-address" className="block text-navy font-heading font-semibold text-[15px] mb-2">
-                  Destination / address
+                  Destination / address <span className="text-royal font-semibold">· Required</span>
                 </label>
+                <p className="text-gray-dark text-sm mb-2">Required — without it, the entry record is incomplete.</p>
                 <input id="inq-address" type="text" autoComplete="street-address" className="w-full rounded-xl border border-navy-100 bg-[#f7f9fc] px-4 py-3.5 min-h-[52px] text-lg text-navy-dark focus:outline-none focus:ring-2 focus:ring-royal/50" />
+              </div>
+              <div className="sm:col-span-2">
+                <h3 className="font-heading text-xl font-bold text-navy mt-2">You</h3>
               </div>
               <div>
                 <label htmlFor="inq-name" className="block text-navy font-heading font-semibold text-[15px] mb-2">
-                  Your name
+                  Your name <span className="text-royal font-semibold">· Required</span>
                 </label>
+                <p className="text-gray-dark text-sm mb-2">Required — you are the named contact this record runs through.</p>
                 <input id="inq-name" type="text" autoComplete="name" className="w-full rounded-xl border border-navy-100 bg-[#f7f9fc] px-4 py-3.5 min-h-[52px] text-lg text-navy-dark focus:outline-none focus:ring-2 focus:ring-royal/50" />
               </div>
               <div>
                 <label htmlFor="inq-role" className="block text-navy font-heading font-semibold text-[15px] mb-2">
-                  Your role
+                  Your role <span className="text-gray-dark font-semibold">· Optional</span>
                 </label>
+                <p className="text-gray-dark text-sm mb-2">Optional — if left blank, we work with you as the contact of record.</p>
                 <input id="inq-role" type="text" autoComplete="organization-title" className="w-full rounded-xl border border-navy-100 bg-[#f7f9fc] px-4 py-3.5 min-h-[52px] text-lg text-navy-dark focus:outline-none focus:ring-2 focus:ring-royal/50" />
               </div>
               <div>
                 <label htmlFor="inq-email" className="block text-navy font-heading font-semibold text-[15px] mb-2">
-                  Your email
+                  Your email <span className="text-royal font-semibold">· Required</span>
                 </label>
+                <p className="text-gray-dark text-sm mb-2">Required — this system runs email-first; without it, nothing can be sent to you.</p>
                 <input id="inq-email" type="email" autoComplete="email" className="w-full rounded-xl border border-navy-100 bg-[#f7f9fc] px-4 py-3.5 min-h-[52px] text-lg text-navy-dark focus:outline-none focus:ring-2 focus:ring-royal/50" />
               </div>
               <div>
                 <label htmlFor="inq-phone" className="block text-navy font-heading font-semibold text-[15px] mb-2">
-                  Your phone
+                  Your phone <span className="text-gray-dark font-semibold">· Optional</span>
                 </label>
+                <p className="text-gray-dark text-sm mb-2">Optional — if left blank, everything reaches you by email.</p>
                 <input id="inq-phone" type="tel" autoComplete="tel" className="w-full rounded-xl border border-navy-100 bg-[#f7f9fc] px-4 py-3.5 min-h-[52px] text-lg text-navy-dark focus:outline-none focus:ring-2 focus:ring-royal/50" />
               </div>
             </div>
 
             <div className="border-t border-navy-100 my-9" aria-hidden="true"></div>
 
+            <h3 className="font-heading text-xl font-bold text-navy mb-5">Who we coordinate with</h3>
             <div className="grid sm:grid-cols-2 gap-5">
               <div>
                 <label htmlFor="inq-sched" className="block text-navy font-heading font-semibold text-[15px] mb-2">
-                  Scheduling contact — name and role
+                  Scheduling contact — name and role <span className="text-gray-dark font-semibold">· Optional</span>
                 </label>
                 <input id="inq-sched" type="text" className="w-full rounded-xl border border-navy-100 bg-[#f7f9fc] px-4 py-3.5 min-h-[52px] text-lg text-navy-dark focus:outline-none focus:ring-2 focus:ring-royal/50" />
-                <p className="text-gray-dark text-sm mt-2">Who we schedule with, day to day.</p>
+                <p className="text-gray-dark text-sm mt-2">Optional — if left blank, all activation traffic routes through your named contact above, and no event scheduling begins until an event-day contact is named.</p>
               </div>
               <div>
                 <label htmlFor="inq-sched-email" className="block text-navy font-heading font-semibold text-[15px] mb-2">
-                  Scheduling contact — email
+                  Scheduling contact — email <span className="text-gray-dark font-semibold">· Optional</span>
                 </label>
                 <input id="inq-sched-email" type="email" className="w-full rounded-xl border border-navy-100 bg-[#f7f9fc] px-4 py-3.5 min-h-[52px] text-lg text-navy-dark focus:outline-none focus:ring-2 focus:ring-royal/50" />
               </div>
               <div>
                 <label htmlFor="inq-maint" className="block text-navy font-heading font-semibold text-[15px] mb-2">
-                  Maintenance contact — name and role
+                  Maintenance contact — name and role <span className="text-gray-dark font-semibold">· Optional</span>
                 </label>
                 <input id="inq-maint" type="text" className="w-full rounded-xl border border-navy-100 bg-[#f7f9fc] px-4 py-3.5 min-h-[52px] text-lg text-navy-dark focus:outline-none focus:ring-2 focus:ring-royal/50" />
-                <p className="text-gray-dark text-sm mt-2">Receives equipment courtesy notes and access notices.</p>
+                <p className="text-gray-dark text-sm mt-2">Optional — if left blank, equipment courtesy notes go to the best contact on record until a maintenance contact is named.</p>
               </div>
               <div>
                 <label htmlFor="inq-maint-email" className="block text-navy font-heading font-semibold text-[15px] mb-2">
-                  Maintenance contact — email
+                  Maintenance contact — email <span className="text-gray-dark font-semibold">· Optional</span>
                 </label>
                 <input id="inq-maint-email" type="email" className="w-full rounded-xl border border-navy-100 bg-[#f7f9fc] px-4 py-3.5 min-h-[52px] text-lg text-navy-dark focus:outline-none focus:ring-2 focus:ring-royal/50" />
               </div>
@@ -1161,8 +1253,9 @@ export default function ExampleBookingPage() {
 
             <fieldset>
               <legend className="text-navy font-heading font-semibold text-[15px] mb-3">
-                The channels your place carries things through
+                The channels your place carries things through <span className="text-royal font-semibold">· Required</span>
               </legend>
+              <p className="text-gray-dark text-sm mb-3">Required — if none are named, the commitment is incomplete and no special window opens until they are.</p>
               <div className="flex flex-wrap gap-3">
                 {["Email newsletter", "Social accounts", "On-property — signage, in-room", "Other"].map(
                   (c) => (
@@ -1180,29 +1273,15 @@ export default function ExampleBookingPage() {
 
             <div className="mt-7">
               <label htmlFor="inq-space" className="block text-navy font-heading font-semibold text-[15px] mb-2">
-                Your class space, in your own words
+                Your class space, in your own words <span className="text-gray-dark font-semibold">· Optional</span>
               </label>
+              <p className="text-gray-dark text-sm mb-2">Optional — if left blank, nothing class-shaped is proposed, scheduled, or implied for your place; everything else runs.</p>
               <textarea
                 id="inq-space"
                 rows={4}
                 placeholder="Is there a space where a class of five could run? Roughly how big — and anything we should know about it?"
                 className="w-full rounded-xl border border-navy-100 bg-[#f7f9fc] px-4 py-3.5 text-lg text-navy-dark leading-relaxed focus:outline-none focus:ring-2 focus:ring-royal/50"
               />
-            </div>
-
-            <div className="mt-7">
-              <label htmlFor="inq-wants" className="block text-navy font-heading font-semibold text-[15px] mb-2">
-                What are you interested in?
-              </label>
-              <select
-                id="inq-wants"
-                className="w-full sm:w-auto rounded-xl border border-navy-100 bg-[#f7f9fc] px-4 py-3.5 min-h-[52px] text-lg text-navy-dark focus:outline-none focus:ring-2 focus:ring-royal/50"
-                defaultValue="both"
-              >
-                <option value="partnership">The partnership</option>
-                <option value="production">A production</option>
-                <option value="both">Both</option>
-              </select>
             </div>
 
             <button

@@ -48,52 +48,6 @@ const equipmentZones = [
   },
 ];
 
-// A sample workout route built from this gym's equipment list.
-// Exercise names, equipment, and routing order ONLY — no sets, reps,
-// tempo, weights, or dosage of any kind.
-const workoutRoute = [
-  {
-    step: "Start at the cable station",
-    movement: "Cable Row",
-    equipment: "Cable crossover",
-  },
-  {
-    step: "Move to the bench area",
-    movement: "Dumbbell Bench Press",
-    equipment: "Dumbbells and an adjustable bench",
-  },
-  {
-    step: "Head to the leg press",
-    movement: "Leg Press",
-    equipment: "Plate-loaded leg press",
-  },
-  {
-    step: "Cross to the open floor",
-    movement: "Kettlebell Deadlift",
-    equipment: "Kettlebell",
-  },
-  {
-    step: "Stay on the open floor",
-    movement: "Band Pull-Apart",
-    equipment: "Resistance band",
-  },
-  {
-    step: "Move to the cardio row",
-    movement: "Recumbent Bike",
-    equipment: "Recumbent bike",
-  },
-  {
-    step: "Finish in the balance corner",
-    movement: "Balance Pad Stand",
-    equipment: "Balance pad",
-  },
-  {
-    step: "Wind down at the mats",
-    movement: "Foam Roll",
-    equipment: "Foam roller",
-  },
-];
-
 export default function PartnerExample() {
   // The scroll cue is an invitation, not an animation: once the visitor
   // scrolls, it fades out and never comes back.
@@ -119,13 +73,13 @@ export default function PartnerExample() {
         </title>
         <meta
           name="description"
-          content="A sample partner page for a fictional property, showing what a partner business page looks like: gym tour film, floor map, equipment list, and a sample workout built for that gym."
+          content="A sample partner page for a fictional property, showing what a partner business page looks like: floor map, equipment list, and the classes that run in this gym."
         />
       </Head>
 
       {/* Block 1 — Hero: the first screen belongs to the partnered
-          business alone. It reads as the place's own premium video ad:
-          full-viewport gym film, the place's name as the headline, one
+          business alone. It reads as the place's own premium ad:
+          the designed dawn frame, the place's name as the headline, one
           calm sentence naming the program (Go Lift Here — the FL Best
           Trainer partner program), a small-caps location line, one
           quiet tracked booking CTA ("Go Lift Here"), and a
@@ -134,8 +88,7 @@ export default function PartnerExample() {
         {/* Fallback frame — a composed still in place of the film: deep
             pre-dawn navy, first light gathering low over the Gulf, palm
             silhouettes framing the shore, a whisper of film grain. It
-            shows until real gym footage is wired into the video element
-            below, and wherever the video cannot play — so it is designed
+            stands as the hero image — so it is designed
             as the hero's portrait, not a placeholder. No people. */}
         <div className="absolute inset-0 bg-[linear-gradient(180deg,#04091c_0%,#081638_42%,#0a1f47_68%,#061029_100%)]">
           {/* First light on the horizon */}
@@ -224,22 +177,7 @@ export default function PartnerExample() {
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_90%_80%_at_50%_45%,transparent_55%,rgba(2,6,18,0.55)_100%)]" />
         </div>
 
-        {/* Gym film — muted, autoplaying, looping. Wired for the real
-            filmed tour of this gym; until that footage exists the
-            designed fallback frame above shows through. Faceless gym /
-            equipment footage only — no people. */}
-        <video
-          className="absolute inset-0 w-full h-full object-cover"
-          autoPlay
-          muted
-          loop
-          playsInline
-          aria-hidden="true"
-        >
-          <source src="/videos/azure-palms-gym-tour.mp4" type="video/mp4" />
-        </video>
-
-        {/* Dark gradient overlay so the hero text stays legible over the film */}
+        {/* Dark gradient overlay so the hero text stays legible over the frame */}
         <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/25 to-black/70"></div>
 
         {/* Hero content — the place's name, one calm sentence naming
@@ -249,13 +187,12 @@ export default function PartnerExample() {
             className="w-12 h-px bg-amber-200/80 mb-8"
             aria-hidden="true"
           ></div>
-          <h1 className="font-heading text-[2.6rem] leading-[1.08] sm:text-6xl md:text-7xl font-bold tracking-[-0.01em] text-white mb-6 max-w-4xl">
+          <h1 className="font-heading text-[2.6rem] leading-[1.08] sm:text-6xl md:text-6xl font-bold tracking-[-0.01em] text-white mb-6 max-w-4xl">
             The Azure Palms Resort &amp; Residences
           </h1>
           <p className="text-white/90 text-xl md:text-[22px] leading-relaxed mb-6 max-w-2xl">
-            Go Lift Here at The Azure Palms — the FL Best Trainer program: a
-            serious gym, trainer-led classes at sunrise, and the Gulf beyond
-            the palms.
+            Go Lift Here — the FL Best Trainer program: a serious gym,
+            trainer-led classes at sunrise, and the Gulf beyond the palms.
           </p>
           <p className="text-white/85 text-[13px] md:text-sm font-heading font-semibold uppercase tracking-[0.22em] mb-14">
             Longboat Key, Florida
@@ -360,9 +297,31 @@ export default function PartnerExample() {
             <div className="grid md:grid-cols-2 gap-10 items-start">
               {/* Inline SVG floor map */}
               <div className="bg-white rounded-3xl border border-navy-100 shadow-[0_10px_36px_rgba(10,26,63,0.07)] p-5 sm:p-7">
+                {/* Simplified small-screen map — far fewer, larger labels;
+                    the zone lists beside it carry the detail on phones. */}
+                <svg
+                  viewBox="0 0 400 300"
+                  className="w-full h-auto sm:hidden"
+                  role="img"
+                  aria-label="Simplified floor map of The Azure Palms gym showing the cardio row, strength zone, free-movement zone, and balance and mobility corner"
+                >
+                  <rect x="5" y="5" width="390" height="290" rx="10" fill="#F7F9FC" stroke="#0A1A3F" strokeWidth="3" />
+                  <rect x="15" y="15" width="370" height="55" rx="6" fill="#E9EFF7" stroke="#8A9FC1" strokeWidth="2" />
+                  <text x="30" y="50" fontSize="22" fontWeight="700" fill="#0A1A3F">CARDIO ROW</text>
+                  <rect x="15" y="85" width="180" height="130" rx="6" fill="#DCE5F2" stroke="#516790" strokeWidth="2" />
+                  <text x="30" y="125" fontSize="22" fontWeight="700" fill="#0A1A3F">STRENGTH</text>
+                  <text x="30" y="152" fontSize="22" fontWeight="700" fill="#0A1A3F">ZONE</text>
+                  <rect x="205" y="85" width="180" height="70" rx="6" fill="#EDF1F7" stroke="#8A9FC1" strokeWidth="2" />
+                  <text x="220" y="115" fontSize="20" fontWeight="700" fill="#0A1A3F">FREE-MOVEMENT</text>
+                  <text x="220" y="140" fontSize="20" fontWeight="700" fill="#0A1A3F">ZONE</text>
+                  <rect x="205" y="165" width="180" height="50" rx="6" fill="#FAF2DA" stroke="#C9A24B" strokeWidth="2" />
+                  <text x="220" y="197" fontSize="20" fontWeight="700" fill="#0A1A3F">BALANCE CORNER</text>
+                  <rect x="145" y="232" width="110" height="34" rx="4" fill="#0A1A3F" />
+                  <text x="200" y="255" fontSize="18" fontWeight="700" fill="#FFFFFF" textAnchor="middle">ENTRANCE</text>
+                </svg>
                 <svg
                   viewBox="0 0 800 500"
-                  className="w-full h-auto"
+                  className="w-full h-auto hidden sm:block"
                   role="img"
                   aria-label="Floor map of The Azure Palms gym showing the cardio row, strength zone, free-movement zone, and balance and mobility corner"
                 >
@@ -631,86 +590,136 @@ export default function PartnerExample() {
                 ))}
               </div>
             </div>
+
+            <div className="mt-10 bg-white rounded-3xl border border-amber-300/60 shadow-[0_10px_36px_rgba(10,26,63,0.07)] p-7 sm:p-8">
+              <p className="font-heading font-bold text-navy text-xl mb-2">
+                A highlight of this gym
+              </p>
+              <p className="text-gray-dark text-lg leading-relaxed">
+                The Smith machine and the plate-loaded leg press — pieces
+                many hotel gyms never carry — sit in the Strength Zone,
+                alongside the dumbbell rack that runs from 5 to 75 lb.
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Block 3 — A sample workout generated from this gym's list */}
+      {/* The class experience — in customer language: who leads the
+          classes, how small they are, who they are for, and when they
+          run. No programming detail and no health or outcome claims. */}
       <section className="py-20 md:py-28 bg-white">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mx-auto">
             <div className="w-12 h-[2px] bg-amber-500/70 mb-6" aria-hidden="true"></div>
             <h2 className="font-heading text-3xl md:text-[2.6rem] md:leading-[1.15] font-bold tracking-[-0.01em] text-navy mb-5">
-              A Sample Workout, Built for This Gym
+              Classes in This Gym
             </h2>
-            <p className="text-gray-dark text-lg leading-relaxed mb-12">
-              Every movement below uses only equipment in this room, in the
-              order you would walk it. This is the route — members get the full
-              workout built for this gym in the program.
+            <p className="text-gray-dark text-[15px] leading-relaxed mb-6">
+              Sample class times — a real partner page shows the
+              property&apos;s own class times.
             </p>
-
-            <ol className="space-y-4">
-              {workoutRoute.map((item, index) => (
-                <li
-                  key={item.movement}
-                  className="flex items-start bg-gray-lightest border border-navy-100 rounded-3xl p-6"
+            <p className="text-gray-darkest text-lg leading-[1.75] mb-10">
+              Everything here is for the people staying at The Azure
+              Palms — this is not a public gym, and nothing here is open
+              to anyone passing by. The classes are led by professionally trained trainers
+              who specialise in lifting form. Groups stay small — every
+              class is capped at 5 people — and the classes are designed
+              for people over 50, aging well, who want a proper gym and a
+              trainer watching their form while they use it.
+            </p>
+            <div className="grid sm:grid-cols-3 gap-4">
+              {[
+                { t: "6:30 AM", n: "Morning class" },
+                { t: "7:30 AM", n: "Morning class" },
+                { t: "8:30 AM", n: "Morning class" },
+              ].map((c) => (
+                <div
+                  key={c.t}
+                  className="bg-gray-lightest border border-navy-100 rounded-3xl p-6 text-center"
                 >
-                  <span className="flex-shrink-0 w-11 h-11 rounded-full bg-navy text-white font-heading font-bold flex items-center justify-center mr-5">
-                    {index + 1}
-                  </span>
-                  <span>
-                    <span className="block text-navy-500 text-[13px] font-heading font-semibold uppercase tracking-[0.14em] mb-1.5">
-                      {item.step}
-                    </span>
-                    <span className="block font-heading text-xl font-bold text-navy">
-                      {item.movement}
-                    </span>
-                    <span className="block text-gray-dark text-[1.05rem] mt-1.5">
-                      Equipment: {item.equipment}
-                    </span>
-                  </span>
-                </li>
+                  <p className="font-heading text-2xl font-bold text-navy">{c.t}</p>
+                  <p className="text-gray-dark text-base mt-1">{c.n} · 5 people at most</p>
+                </div>
               ))}
-            </ol>
-
-            <p className="text-gray-dark text-lg leading-relaxed mt-10">
-              Members get the full workout built for this gym in the program —
-              this sample shows the route only.
+            </div>
+            <div className="grid sm:grid-cols-2 gap-4 mt-4">
+              <div className="bg-navy rounded-3xl p-7">
+                <p className="font-heading text-xl font-bold text-white mb-2">The Sunrise Hour</p>
+                <p className="text-white/85 text-base leading-relaxed">
+                  A special class at first light, with the Gulf brightening
+                  beyond the palms.
+                </p>
+              </div>
+              <div className="bg-navy rounded-3xl p-7">
+                <p className="font-heading text-xl font-bold text-white mb-2">The Sunset Hour</p>
+                <p className="text-white/85 text-base leading-relaxed">
+                  A special class at the day&apos;s last light, as the sun
+                  goes down over the water.
+                </p>
+              </div>
+            </div>
+            <p className="text-gray-dark text-lg leading-relaxed mt-8">
+              For adults 18 and over, and designed for adults over 50.
             </p>
           </div>
         </div>
       </section>
 
-      {/* Block 4 — About the place (invented copy, in the place's voice) */}
+      {/* Wellness & recovery — the place's own complements to the gym */}
       <section className="py-20 md:py-28 bg-gray-lightest">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl mx-auto">
+            <div className="w-12 h-[2px] bg-amber-500/70 mb-6" aria-hidden="true"></div>
+            <h2 className="font-heading text-3xl md:text-[2.6rem] md:leading-[1.15] font-bold tracking-[-0.01em] text-navy mb-7">
+              Wellness &amp; Recovery
+            </h2>
+            <p className="text-gray-darkest text-lg leading-[1.75] mb-8">
+              Training is only part of a stay here. The rest of the day is
+              built for taking it easy, in rooms made for exactly that —
+              and, like the gym, they are for the people staying here,
+              and no one else.
+            </p>
+            <ul className="grid sm:grid-cols-2 gap-4">
+              {[
+                { h: "The spa", b: "Treatment rooms off the courtyard, open daily." },
+                { h: "Massage", b: "Bookable at the front desk, in the spa or in your room." },
+                { h: "Sauna & steam", b: "A sauna and a steam room beside the gym, open from early morning." },
+                { h: "The courtyard pool", b: "A quiet pool at the centre of the grounds, shaded by palms." },
+                { h: "The Gulf", b: "Swimming from the beach at the back gate, a short walk from every room." },
+                { h: "Quiet corners", b: "Shaded verandas and a sunset deck made for sitting, not rushing." },
+              ].map((w) => (
+                <li key={w.h} className="bg-white rounded-3xl border border-navy-100 shadow-[0_10px_36px_rgba(10,26,63,0.07)] p-6">
+                  <p className="font-heading text-lg font-bold text-navy mb-1.5">{w.h}</p>
+                  <p className="text-gray-dark text-base leading-relaxed">{w.b}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* Block 4 — About the place (invented copy, in the place's voice) */}
+      <section className="py-20 md:py-28 bg-white">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mx-auto">
             <div className="w-12 h-[2px] bg-amber-500/70 mb-6" aria-hidden="true"></div>
             <h2 className="font-heading text-3xl md:text-[2.6rem] md:leading-[1.15] font-bold tracking-[-0.01em] text-navy mb-7">
               About The Azure Palms
             </h2>
-            <div className="space-y-6 text-gray-darkest text-lg leading-[1.75]">
-              <p>
-                The Azure Palms sits behind the dunes on a quiet stretch of
-                Gulf shoreline, where the mornings start with coffee on the
-                terrace and the water is the first thing you see from almost
-                every room. Our residences and guest suites were built for
-                people who come to slow down — wide verandas, shaded palms, and
-                a beach path that starts at the back gate.
-              </p>
-              <p>
-                Days here are simple on purpose. Swim in the Gulf or the
-                courtyard pool, take the shuttle into the village for lunch,
-                and end the evening on the sunset deck. Our fitness room looks
-                out over the palms, so keeping up your routine on holiday never
-                feels like leaving the holiday.
-              </p>
-              <p>
-                Whether you stay for a week or own a residence and stay for the
-                season, our small team knows your name by the second day — and
-                the beach is never more than a short walk from your door.
-              </p>
-            </div>
+            <p className="text-gray-darkest text-lg leading-[1.75] mb-8">
+              A small resort and residences on a quiet stretch of Gulf
+              shoreline on Longboat Key — built for slowing down, with the
+              water as the first thing you see in the morning.
+            </p>
+            <ul className="space-y-3.5 text-gray-darkest text-lg leading-relaxed">
+              <li><strong className="text-navy">The beach:</strong> a short walk from every door, down the beach path that starts at the back gate.</li>
+              <li><strong className="text-navy">The gym:</strong> about 3,200 square feet, looking out over the palms.</li>
+              <li><strong className="text-navy">The rooms:</strong> guest suites and residences, with wide verandas and shaded palms outside.</li>
+              <li><strong className="text-navy">The pool:</strong> a courtyard pool at the centre of the grounds.</li>
+              <li><strong className="text-navy">The evenings:</strong> a sunset deck facing the Gulf, and a shuttle into the village for lunch or dinner.</li>
+              <li><strong className="text-navy">The stay:</strong> a week as a guest, or a season as a resident — the same small team, who know your name by the second day.</li>
+            </ul>
           </div>
         </div>
       </section>
@@ -732,17 +741,19 @@ export default function PartnerExample() {
             </h2>
             <p className="text-white/85 text-lg leading-relaxed mb-12">
               Book direct with the property, and your training program is
-              already matched to the gym waiting for you there.
+              already matched to the gym waiting for you there — a
+              complete, private wellness place, for the people who stay
+              here.
             </p>
             <a
               href="/partners/example/book?ref=flbt"
               data-link-type="partner-booking-sample"
-              className="inline-flex items-center justify-center bg-royal hover:bg-royal-dark text-white font-heading font-bold text-lg tracking-wide py-4 px-12 rounded-full shadow-[0_18px_40px_rgba(0,0,0,0.35)] transition min-h-[60px]"
+              className="text-white font-heading font-semibold text-lg underline underline-offset-4 hover:text-amber-200 transition-colors"
             >
               Book your stay at The Azure Palms
             </a>
             <p className="text-white/65 text-sm leading-relaxed mt-6">
-              This button uses the place&apos;s own tracked booking link
+              This link uses the place&apos;s own tracked booking link
               (sample — it leads to a sample booking page).
             </p>
           </div>
