@@ -655,6 +655,18 @@ export default function PartnerExample() {
               </p>
               <p className="text-white/70 text-base mt-3">5 people at most</p>
             </div>
+            <p className="text-gray-darkest text-lg leading-[1.75] mt-8">
+              Morning light is the strongest signal that sets the human
+              body clock — in studies, bright morning light improved
+              sleep, and a week lived by natural light alone moved
+              people&apos;s internal night about two hours earlier, to
+              begin at sunset and end at sunrise.
+            </p>
+            <p className="text-gray-dark text-sm leading-relaxed mt-3">
+              Sources: van Maanen et al. (2016), Sleep Medicine Reviews;
+              Wright et al. (2013), Current Biology; Brown et al. (2022),
+              PLoS Biology.
+            </p>
             <p className="font-heading text-xl font-bold text-navy mt-12 mb-4">
               The evening
             </p>
@@ -682,9 +694,8 @@ export default function PartnerExample() {
             <div className="bg-navy rounded-3xl p-7 mt-4">
               <p className="font-heading text-xl font-bold text-white mb-2">The Sunset Hour</p>
               <p className="text-white/85 text-base leading-relaxed">
-                The final class of the day. It finishes as the sun goes
-                down over the Gulf — the light, the water, and the last
-                class of the evening, all at once.
+                The final class of the day — it finishes in the day&apos;s
+                softest light, as the sun goes down over the Gulf.
               </p>
               <p className="text-white/70 text-base mt-3">5 people at most</p>
             </div>
