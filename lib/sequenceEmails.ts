@@ -7,6 +7,15 @@
 //
 // APPROVED by Gavin 2026-11-23 ~14:32 ("day 2 looks good", "day 4
 // good", "day 7 good", "day 14 good") and wired into `html` here.
+//
+// CORRECTED 2026-12-21 (guide fix pass, preview only — changes list:
+// ~/workspace/fl-best-trainer-guide-fix-changes-2026-12-21.md):
+// email 1's counted tempo ("2–3 seconds") replaced with Gavin's real
+// cue; email 2's unsourced neck-pain/headache claim cut; email 3's
+// Starter price/guarantee corrected to the adopted decisions ($149
+// plan-only; $37 = first premium month with Starter free; guarantee
+// pays as non-expiring membership credit, never cash; no promised
+// future updates). Everything else is the approved body, untouched.
 // The restructured bodies (Hormozi structure: immediate reward →
 // problem → solution → bullets → CTA → PS → PPS) ARE the approved
 // bodies now — there is no separate draft copy in this file anymore.
@@ -107,7 +116,7 @@ export const SEQUENCE_EMAILS: SequenceEmail[] = [
 <p>When you rush a rep, momentum takes over. The weight moves. Your muscles barely work. And the weight you are rushing through is usually too heavy to control, so your joints and your lower back pick up what your muscles were supposed to do. That is how people get hurt doing exercises that should have been safe.</p>
 <p>Slow it down.</p>
 <ul>
-<li>Take 2–3 seconds on the way down.</li>
+<li>Slow down on the way down. Focus on the muscle doing the work, and keep complete control of the weight the whole way down.</li>
 <li><strong>If you can not control it on the way down, it is too heavy.</strong> Drop the weight.</li>
 </ul>
 <p>There is no shame in a lighter dumbbell.</p>
@@ -136,7 +145,6 @@ export const SEQUENCE_EMAILS: SequenceEmail[] = [
 <p>Bags in both hands. A door to deal with. Maybe stairs. No warm-up. That is real life, and it is harder than most people admit.</p>
 <p>That is why every class I teach does farmer carries. All of them. It uses your whole body at once. Balance, posture, grip, core, legs. And because everything has to work together, one side can not cover for the other when both hands are full.</p>
 <p>Two things make it work. <strong>Go slow. And squeeze.</strong> Squeeze the weight with your hands, and squeeze your back so you stand tall. The grip work alone is worth it. Jars, bags, anything you pick up all day.</p>
-<p>Here is something most people do not know. Farmer carries stretch out your shoulders and traps. That can help with neck pain, and neck pain can cause headaches.</p>
 <p>If you are thinking you are too old for this, or that lifting will hurt you, you are not the only one. That is the worry almost everyone walks in with. Going slow is what keeps it safe.</p>
 <p>So next time you bring the groceries in, pay attention. When the bags do not feel as heavy and your grip does not quit halfway and you are not out of breath at the door, that is your training working.</p>
 <p>I wrote the full thing here: <a href="https://flbesttrainer.com/blog/farmer-carries-every-class">Why I Make Every Class Do Farmer Carries</a>.</p>
@@ -149,12 +157,12 @@ export const SEQUENCE_EMAILS: SequenceEmail[] = [
     sendAfterDays: 7,
     approved: SEQUENCE_APPROVED,
     cta: {
-      label: "Start the Starter plan — $37",
+      label: "Start the Starter plan — $149",
       url: "https://flbesttrainer.com/starter",
     },
     ctaRepeat: true,
     headline: "Seven days proves you can do it. Four weeks changes your strength.",
-    ps: "$37 once, yours forever — the full 4 weeks, the 14-exercise library, and the Day 1 and Day 28 retest.",
+    ps: "$149 once, yours for life — the full 4 weeks, the 14-exercise library, and the Day 1 and Day 28 retest. Or $37 for your first month of premium membership, with the Starter free.",
     pps: "The guide stays yours either way.",
     preheader: "Four weeks. Twelve sessions. One plan.",
     eyebrow: "Tip 3 of 3",
@@ -173,8 +181,8 @@ export const SEQUENCE_EMAILS: SequenceEmail[] = [
 </ul>
 <!--cta-->
 <p>Starter won't make you 25 again. It'll make the stairs easier.</p>
-<p><strong>One session with me is $160. Twelve sessions one-on-one would be $1,920. The Starter plan is $37.</strong> One time. Yours forever, including future updates.</p>
-<p>And the guarantee. Finish all 12 sessions and retest on Day 28. If your numbers didn't improve, email me for a full $37 refund.</p>
+<p><strong>One session with me is $160. Twelve sessions one-on-one would be $1,920. The Starter plan is $149.</strong> One time. Yours for life — the plan as it is, yours to keep. Or start with premium membership instead: $37 for your first month, and the Starter comes free with it.</p>
+<p>And the guarantee. Finish all 12 sessions and retest on Day 28. If your numbers didn't improve, the full $149 comes back to you as membership credit — and credit here never expires.</p>
 <p>This is the last email in this first-week series. After this, you'll get one short email a week with one useful idea. If you want the full 4 weeks, it is here: <a href="https://flbesttrainer.com/starter">Start the Starter plan</a>.</p>
 `,
   },

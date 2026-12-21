@@ -82,7 +82,7 @@ export const POST_PURCHASE_EMAILS: PostPurchaseEmail[] = [
 <p>You are in. Thank you — I mean that. You just did the hard part, which is starting.</p>
 <p>Here is what to do first. Open the Starter plan and do Day 1. Not all of it if you are tired — just Day 1, slow. A chair, a wall, water bottles or your preferred dumbbell weight. That is the whole setup.</p>
 <p>Your plan, your movement library, and your tracker are all in your account. The exercise videos are still being filmed — every buyer gets them free as each one publishes.</p>
-<p>And remember the guarantee. Finish all 12 sessions and retest on Day 28. If your numbers didn't improve, email me for a full $37 refund.</p>
+<p>And remember the guarantee. Finish all 12 sessions and retest on Day 28. If your numbers didn't improve, what you paid comes back to you as membership credit — and credit here never expires.</p>
 `,
   },
   {
@@ -99,7 +99,7 @@ export const POST_PURCHASE_EMAILS: PostPurchaseEmail[] = [
     html: `
 <p>Hi {first_name},</p>
 <p>You started. Good. Here is the one thing to get right in Week 1.</p>
-<p>Slow down. Take two to three seconds on the way down of every rep. If you can not control it on the way down, it is too heavy. Drop the weight. There is no shame in a lighter dumbbell.</p>
+<p>Slow down on the way down of every rep. Focus on the muscle doing the work, and keep complete control of the weight the whole way down. If you can not control it on the way down, it is too heavy. Drop the weight. There is no shame in a lighter dumbbell.</p>
 <p>A lighter weight, lifted with control, builds more strength than a heavy one you have to heave around. That is the whole trick, and it is the reason the plan works.</p>
 <p>Do Day 2 slow. That is all I ask this week.</p>
 `,

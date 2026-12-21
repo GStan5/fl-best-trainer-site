@@ -36,8 +36,8 @@ import {
 //      Online buys live in purchase_emails (status = 'sent') — NOT the
 //      purchases table. Any product counts (research B7's ladder rule:
 //      never pitch DOWN the ladder — a Self-Study or monthly buyer
-//      who gets the Starter pitch would see a $37 offer for the thing
-//      they already bought past). A buyer skips the pitch: the send
+//      who gets the Starter pitch would see a Starter offer for the
+//      thing they already bought past). A buyer skips the pitch: the send
 //      is logged as 'skipped-bought' and they advance to step 4, the
 //      Day-14 check-in — the check-in is not a pitch, buyers get it
 //      too.

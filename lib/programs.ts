@@ -28,7 +28,7 @@ export const PROGRAMS: Program[] = [
   {
     slug: "starter",
     name: "4-Week Starter Plan",
-    price: "$37",
+    price: "$149",
     page: "/starter",
     status: "guarded-off until sales approval",
     description: "12 sessions, 30 minutes, 3x a week — the low-friction first purchase.",

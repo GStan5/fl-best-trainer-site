@@ -75,7 +75,7 @@ export const WINBACK_EMAILS: WinbackEmail[] = [
     html: `
 <p>Hi {first_name},</p>
 <p>If we met today and you asked me for the one thing that matters most after 50, it would be this.</p>
-<p>Slow down. Take two to three seconds on the way down of every rep. If you can not control it on the way down, it is too heavy. Drop the weight.</p>
+<p>Slow down on the way down of every rep. Focus on the muscle doing the work, and keep complete control of the weight the whole way down. If you can not control it on the way down, it is too heavy. Drop the weight.</p>
 <p>That one change does more than any program, any gym, any piece of equipment. It is the difference between an exercise that makes you stronger and one that hurts you.</p>
 <p>I wrote the full version here: <a href="https://flbesttrainer.com/blog/slow-down-form-first-after-50">Why Slowing Down Gets You Stronger After 50</a>.</p>
 <p>No ask in this one either. Just the thing that works.</p>

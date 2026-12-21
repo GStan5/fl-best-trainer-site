@@ -57,11 +57,11 @@ export const LADDER: LadderRung[] = [
     rank: 1,
     product: "starter-plan",
     name: "Starter",
-    priceLabel: "$37",
+    priceLabel: "$149",
     url: `${SITE}/starter`,
-    dealLabel: "Start the Starter plan — $37",
+    dealLabel: "Start the Starter plan — $149",
     dealLine:
-      "The Starter plan is $37, one time, less than one session with me ($160). Four weeks, 12 sessions. Finish all 12, retest on Day 28, and if your numbers didn't improve, email me for a full $37 refund.",
+      "The Starter plan is $149, one time — or $37 for your first month of premium membership, with the Starter free. Either way it is less than one session with me ($160). Four weeks, 12 sessions. Finish all 12, retest on Day 28, and if your numbers didn't improve, what you paid comes back to you as membership credit that never expires.",
   },
   {
     rank: 2,

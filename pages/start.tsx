@@ -50,7 +50,7 @@ export default function StartPage() {
     <Layout>
       <SEO
         title="Free 7-Day Guide | Stay Strong, Steady, and Independent After 50 | FL Best Trainer"
-        description="A free 7-day starter program from a NASM-certified personal trainer who works with adults 50+ every day. 10–15 minutes a day. No gym. No getting hurt."
+        description="A free 7-day starter program from a NASM-certified personal trainer who works with adults 50+ every day. 10–15 minutes a day. No gym, no experience needed — just a chair, a wall, and water bottles."
         keywords="free fitness guide over 50, senior strength training, balance exercises at home, independent for life, FL Best Trainer"
         url="/start"
       />
@@ -69,7 +69,8 @@ export default function StartPage() {
             <p className="text-white/80 text-lg md:text-xl mb-10 leading-relaxed">
               A free 7-day starter program from a NASM-certified personal
               trainer who works with adults 50+ every day. 10–15 minutes a
-              day. No gym. No getting hurt.
+              day. No gym, no experience needed — just a chair, a wall, and
+              water bottles.
             </p>
           </div>
 
@@ -101,7 +102,7 @@ export default function StartPage() {
                     Your guide is on its way
                   </h2>
                   <p className="text-white/80 text-lg mb-6 leading-relaxed">
-                    Check your email — we've sent the 7-Day Starter Guide to{" "}
+                    Check your email — I've sent the 7-Day Starter Guide to{" "}
                     <span className="text-white font-semibold">{email}</span>.
                     (If it doesn't show up in a few minutes, look in your spam
                     folder, just in case.)

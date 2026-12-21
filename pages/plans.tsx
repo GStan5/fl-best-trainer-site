@@ -46,7 +46,7 @@ const PROGRAMS: Program[] = [
     points: [
       "7 days of guided sessions — just a chair, a wall, and water bottles",
       "A Day 1 baseline test so you can measure exactly what changes",
-      "10–15 minutes a day. No gym. No getting hurt.",
+      "10–15 minutes a day. No gym, no experience needed.",
     ],
     cta: "Get the Free Guide",
     href: "/start",
@@ -55,14 +55,14 @@ const PROGRAMS: Program[] = [
     icon: <FaDumbbell />,
     step: "Step 1",
     name: "Independent for Life — 4-Week Starter Plan",
-    price: "$37",
+    price: "$149",
     priceNote: "one time",
     blurb:
       "Four weeks of trainer-written sessions that build the strength, balance, and bone density real life runs on.",
     points: [
       "12 sessions, 30 minutes, 3 times a week — at home",
       "Chair, wall, and water bottles are all you need",
-      "Your $37 counts toward the flagship program if you continue",
+      "Or start with premium membership — $37 for your first month, and the Starter comes free",
     ],
     cta: "See the Starter Plan",
     href: "/starter",
@@ -155,7 +155,7 @@ export default function PlansPage() {
     <Layout>
       <SEO
         title="Independent for Life Programs | FL Best Trainer"
-        description="Fixed programs for adults 50+ — a free 7-day guide, the $37 4-Week Starter, the $497 Independent for Life flagship, self-study, and monthly coaching. No gym. No getting hurt."
+        description="Fixed programs for adults 50+ — a free 7-day guide, the $149 4-Week Starter, the $497 Independent for Life flagship, self-study, and monthly coaching. No gym, no experience needed."
         keywords="strength program over 50, independent for life, senior fitness program, balance training at home, FL Best Trainer"
         url="/plans"
       />

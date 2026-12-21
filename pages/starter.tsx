@@ -12,7 +12,10 @@ import {
   FaCreditCard,
 } from "react-icons/fa";
 
-// Independent for Life — $37 4-Week Starter Plan sales page (Phase 1).
+// Independent for Life — $149 4-Week Starter Plan sales page (Phase 1).
+// Price corrected 2026-12-21 (guide fix pass): adopted pricing is $149
+// plan-only; $37 is the first premium month with Starter free — it was
+// never the Starter's price.
 // Copy: PAGE_COPY.md PAGE 2, verbatim. Buy button → /api/stripe/checkout-online
 // (guest checkout, new sibling route; refuses non-test keys unless
 // ONLINE_SALES_LIVE=true). Full purchase delivery arrives in Phase 2.
@@ -97,7 +100,7 @@ export default function StarterPage() {
   return (
     <Layout>
       <SEO
-        title="The 4-Week Starter Plan — $37 | Independent for Life | FL Best Trainer"
+        title="The 4-Week Starter Plan — $149 | Independent for Life | FL Best Trainer"
         description="12 sessions. 30 minutes, 3 times a week. At home. A complete, trainer-written program that takes you from 'I should do something' to measurably stronger in 4 weeks."
         keywords="4 week strength program over 50, home workouts for seniors, starter fitness plan, independent for life, FL Best Trainer"
         url="/starter"
@@ -279,17 +282,20 @@ export default function StarterPage() {
                 Independent for Life — 4-Week Starter Plan
               </p>
               <p className="text-royal font-heading text-5xl font-bold mb-3">
-                $37
+                $149
               </p>
               <p className="text-white/75 text-base md:text-lg mb-6">
-                $37 one time. Yours forever, including future updates.
+                $149 one time. Yours for life — the plan as it is, yours to
+                keep. Or start with premium membership: $37 for your first
+                month, and the Starter comes free with it.
               </p>
               <div className="flex items-start text-left bg-white/[0.04] border border-white/10 rounded-xl p-5 mb-8 max-w-xl mx-auto">
                 <FaShieldAlt className="text-royal text-2xl mr-4 mt-1 flex-shrink-0" />
                 <p className="text-white/85 text-base md:text-lg leading-relaxed">
                   <span className="font-semibold text-white">The guarantee:</span>{" "}
                   Finish all 12 sessions and retest on Day 28. If your numbers
-                  didn't improve, email us for a full $37 refund.
+                  didn't improve, the full $149 comes back to you as
+                  membership credit — and credit here never expires.
                 </p>
               </div>
               {buyError && (
@@ -306,7 +312,7 @@ export default function StarterPage() {
                 className="inline-flex items-center justify-center bg-royal hover:bg-royal-dark disabled:opacity-60 text-white font-heading font-bold text-lg py-4 px-10 rounded-xl transition min-h-[56px]"
               >
                 <FaCreditCard className="mr-3" />
-                {buying ? "Taking you to checkout…" : "Start My 4 Weeks — $37"}
+                {buying ? "Taking you to checkout…" : "Start My 4 Weeks — $149"}
               </button>
               <p className="text-white/50 text-sm mt-5">
                 Secure checkout by Stripe. Not for you? The{" "}
