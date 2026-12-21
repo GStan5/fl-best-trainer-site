@@ -43,7 +43,25 @@
 // DURABLE IDS (§5.1): the registry's seq counter is persisted in
 // meta.json and restored on load, and save() refuses a counter that
 // moves backwards — an id, once minted, is never minted again.
+//
+// GATE 1 UPDATE (2026-12-21, Gavin-approved): a separate PREVIEW
+// Neon database (flbt_preview) now exists, and NeonPurchaseStore
+// (bottom of this file) implements this same interface against it —
+// the production database remains forbidden as a target, exactly as
+// §4 requires. The aggregate this interface carries (the whole
+// Registry + guarantee book) is persisted as JSONB in
+// purchase_system_store_snapshots (database/
+// add-purchase-system-store-snapshot-table.sql): the normalized
+// purchase_system_* tables predate several current record fields
+// (the membership record, payment composition, guarantee payout
+// fields), so a normalized mapping would silently drop data. The
+// interface is synchronous and the Neon driver is async, so each
+// operation runs through a short-lived Node child process speaking
+// to the driver — the same sync-I/O posture the FileStore takes
+// with the filesystem. FilePurchaseStore is unchanged and remains
+// the store the test suites run against.
 
+import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { INSTANCE_CONFIG } from "./config";
@@ -414,5 +432,257 @@ export class FilePurchaseStore implements PurchaseStore {
     const snap = this.loadSnapshot();
     snap.guarantee_book = clone(book);
     this.writeSnapshot();
+  }
+}
+
+// ——— NeonPurchaseStore: the interface against the PREVIEW database ———
+//
+// Gate 1 (2026-12-21). Bound to the preview Neon database only, via
+// DATABASE_URL in the preview env (.env.local — gitignored, never
+// committed). One row per business instance in
+// purchase_system_store_snapshots: the registry aggregate and the
+// guarantee book as JSONB, plus the seq high-water mark — the exact
+// counterpart of the FileStore's snapshot.json + meta.json.
+//
+// Append-only is enforced here the same way the FileStore enforces
+// it: save() diffs against the last persisted registry and refuses
+// (AppendOnlyViolation) any removed person/purchase/credit, any
+// changed immutable purchase or credit field, any dropped or edited
+// purchase event, any shrunk entitlement history, and any seq
+// regression. The production database is never a target: this store
+// connects only to the connection string the preview env hands it.
+
+const NEON_HELPER = `
+const { neon } = require("@neondatabase/serverless");
+let input = "";
+process.stdin.on("data", (d) => { input += d; });
+process.stdin.on("end", async () => {
+  try {
+    const req = JSON.parse(input);
+    const sql = neon(process.env.DATABASE_URL);
+    await sql.query(
+      "CREATE TABLE IF NOT EXISTS purchase_system_store_snapshots (" +
+      "business_id VARCHAR(64) NOT NULL, registry JSONB NOT NULL, " +
+      "guarantee_book JSONB NOT NULL, seq BIGINT NOT NULL DEFAULT 0, " +
+      "updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), " +
+      "PRIMARY KEY (business_id))"
+    );
+    if (req.op === "load") {
+      const rows = await sql.query(
+        "SELECT registry, guarantee_book FROM purchase_system_store_snapshots WHERE business_id = $1",
+        [req.business_id],
+      );
+      process.stdout.write(JSON.stringify(rows[0] ?? null));
+    } else if (req.op === "save") {
+      await sql.query(
+        "INSERT INTO purchase_system_store_snapshots (business_id, registry, guarantee_book, seq, updated_at) " +
+        "VALUES ($1, $2, $3, $4, now()) " +
+        "ON CONFLICT (business_id) DO UPDATE SET registry = EXCLUDED.registry, " +
+        "guarantee_book = EXCLUDED.guarantee_book, seq = EXCLUDED.seq, updated_at = now()",
+        [req.business_id, JSON.stringify(req.registry), JSON.stringify(req.guarantee_book), req.registry.seq],
+      );
+      process.stdout.write(JSON.stringify({ ok: true }));
+    } else {
+      console.error("unknown op " + req.op);
+      process.exit(1);
+    }
+  } catch (e) {
+    console.error(e && e.message ? e.message : String(e));
+    process.exit(1);
+  }
+});
+`;
+
+interface NeonLoadResult {
+  registry: Registry;
+  guarantee_book: GuaranteeBook;
+}
+
+export class NeonPurchaseStore implements PurchaseStore {
+  readonly business_id: string;
+  private readonly connectionString: string;
+  private snapshotCache: Snapshot | null = null;
+  private lastRegistry: Registry | null = null;
+
+  constructor(connectionString: string, businessId: string = INSTANCE_CONFIG.business_id) {
+    if (!connectionString) {
+      throw new Error("NeonPurchaseStore needs a connection string — the preview env's DATABASE_URL");
+    }
+    this.business_id = businessId;
+    this.connectionString = connectionString;
+  }
+
+  /** Open the preview store from env (DATABASE_URL — preview only). */
+  static openPreview(businessId: string = INSTANCE_CONFIG.business_id): NeonPurchaseStore {
+    return new NeonPurchaseStore(process.env.DATABASE_URL ?? "", businessId);
+  }
+
+  // ——— the sync bridge to the async driver ———
+
+  private runHelper(req: Record<string, unknown>): string {
+    try {
+      return execFileSync(process.execPath, ["-e", NEON_HELPER], {
+        input: JSON.stringify(req),
+        env: { ...process.env, DATABASE_URL: this.connectionString },
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+        stdio: ["pipe", "pipe", "pipe"],
+      });
+    } catch (e) {
+      const err = e as { stderr?: string; message: string };
+      const detail = (err.stderr ?? "").trim() || err.message;
+      throw new Error(`Neon preview store operation failed: ${detail}`);
+    }
+  }
+
+  private loadSnapshot(): Snapshot {
+    if (this.snapshotCache) return this.snapshotCache;
+    const out = this.runHelper({ op: "load", business_id: this.business_id });
+    const row = JSON.parse(out) as NeonLoadResult | null;
+    if (row) {
+      if (row.registry.business_id !== this.business_id) {
+        throw new Error(
+          `preview store holds business ${row.registry.business_id}, not ${this.business_id} — instances never share a store`,
+        );
+      }
+      this.snapshotCache = {
+        business_id: this.business_id,
+        registry: row.registry,
+        guarantee_book: row.guarantee_book,
+      };
+    } else {
+      const registry = createRegistry();
+      registry.business_id = this.business_id;
+      this.snapshotCache = {
+        business_id: this.business_id,
+        registry,
+        guarantee_book: { claims: {} },
+      };
+    }
+    this.lastRegistry = clone(this.snapshotCache.registry);
+    return this.snapshotCache;
+  }
+
+  private persistSnapshot(): void {
+    const snap = this.loadSnapshot();
+    this.runHelper({
+      op: "save",
+      business_id: this.business_id,
+      registry: snap.registry,
+      guarantee_book: snap.guarantee_book,
+    });
+  }
+
+  // ——— the append-only diff (the FileStore's rules, same fields) ———
+
+  private verifyAppendOnly(old: Registry, reg: Registry): void {
+    for (const oldPerson of Object.values(old.persons)) {
+      const newPerson: Person | undefined = reg.persons[oldPerson.person_id];
+      if (!newPerson) {
+        throw new AppendOnlyViolation(`person ${oldPerson.person_id} was removed — records are never deleted`);
+      }
+      for (const oldBuy of oldPerson.purchases) {
+        const newBuy = newPerson.purchases.find((x) => x.purchase_id === oldBuy.purchase_id);
+        if (!newBuy) {
+          throw new AppendOnlyViolation(`purchase ${oldBuy.purchase_id} was removed — records are never deleted`);
+        }
+        for (const f of PURCHASE_IMMUTABLE_FIELDS) {
+          if (!deepEqual(oldBuy[f], newBuy[f])) {
+            throw new AppendOnlyViolation(
+              `purchase ${oldBuy.purchase_id}: field ${f} changed after it was persisted — corrections are new events, never edits`,
+            );
+          }
+        }
+        for (const f of ["provider_transaction_id", "refunded_at", "ownership_ended_at", "credit_basis", "payment_composition"] as const) {
+          if (oldBuy[f] !== null && oldBuy[f] !== newBuy[f]) {
+            throw new AppendOnlyViolation(
+              `purchase ${oldBuy.purchase_id}: field ${f} was already set and cannot change`,
+            );
+          }
+        }
+        if (newBuy.events.length < oldBuy.events.length) {
+          throw new AppendOnlyViolation(
+            `purchase ${oldBuy.purchase_id}: a persisted event was dropped — history is append-only`,
+          );
+        }
+        for (let i = 0; i < oldBuy.events.length; i++) {
+          if (!deepEqual(oldBuy.events[i], newBuy.events[i])) {
+            throw new AppendOnlyViolation(
+              `purchase ${oldBuy.purchase_id}: persisted event ${oldBuy.events[i].event_id} was edited — history is append-only`,
+            );
+          }
+        }
+        for (const oldRow of oldBuy.entitlements) {
+          const newRow = newBuy.entitlements.find((x) => x.entitlement_id === oldRow.entitlement_id);
+          if (!newRow) {
+            throw new AppendOnlyViolation(
+              `purchase ${oldBuy.purchase_id}: entitlement ${oldRow.entitlement_id} was dropped`,
+            );
+          }
+          if (newRow.state_history.length < oldRow.state_history.length) {
+            throw new AppendOnlyViolation(
+              `entitlement ${oldRow.entitlement_id}: state history shrank — it is append-only`,
+            );
+          }
+          for (let i = 0; i < oldRow.state_history.length; i++) {
+            if (!deepEqual(oldRow.state_history[i], newRow.state_history[i])) {
+              throw new AppendOnlyViolation(
+                `entitlement ${oldRow.entitlement_id}: a persisted state change was edited`,
+              );
+            }
+          }
+        }
+      }
+      for (const oldCredit of oldPerson.credits) {
+        const newCredit = newPerson.credits.find((x) => x.credit_id === oldCredit.credit_id);
+        if (!newCredit) {
+          throw new AppendOnlyViolation(`credit ${oldCredit.credit_id} was removed — the ledger is append-only`);
+        }
+        for (const f of CREDIT_IMMUTABLE_FIELDS) {
+          if (!deepEqual(oldCredit[f], newCredit[f])) {
+            throw new AppendOnlyViolation(
+              `credit ${oldCredit.credit_id} (person ${oldPerson.person_id}): field ${f} changed after it was persisted — a credit's amount and identity never change; its lifecycle moves through transitions`,
+            );
+          }
+        }
+      }
+    }
+  }
+
+  // ——— PurchaseStore ———
+
+  loadRegistry(): Registry {
+    const snap = this.loadSnapshot();
+    this.lastRegistry = clone(snap.registry);
+    return clone(snap.registry);
+  }
+
+  saveRegistry(reg: Registry): void {
+    if (reg.business_id !== this.business_id) {
+      throw new Error(
+        `registry belongs to business ${reg.business_id}; this store is ${this.business_id} — instances never share a store`,
+      );
+    }
+    const snap = this.loadSnapshot();
+    const persistedSeq = snap.registry.seq;
+    if (reg.seq < persistedSeq) {
+      throw new AppendOnlyViolation(
+        `the id counter moved backwards (${reg.seq} < ${persistedSeq}) — ids must never be reused`,
+      );
+    }
+    if (this.lastRegistry) this.verifyAppendOnly(this.lastRegistry, reg);
+    snap.registry = clone(reg);
+    this.persistSnapshot();
+    this.lastRegistry = clone(reg);
+  }
+
+  loadGuaranteeBook(): GuaranteeBook {
+    return clone(this.loadSnapshot().guarantee_book);
+  }
+
+  saveGuaranteeBook(book: GuaranteeBook): void {
+    const snap = this.loadSnapshot();
+    snap.guarantee_book = clone(book);
+    this.persistSnapshot();
   }
 }
