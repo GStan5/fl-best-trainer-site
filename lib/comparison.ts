@@ -187,8 +187,9 @@ function monthlyGridRow() {
 /** Our tiers, prices read from config. DISPLAY RULE (Gavin,
  *  2026-12-21): founding is offer-only — the DEFAULT "public"
  *  scope returns core and top only, under their ruled customer
- *  names (Decision 5: Keep Showing Up = core · Keep Building =
- *  top · Never Miss a Block = founding). The "offer" scope adds
+ *  names (Decision 5, revised 2026-12-21: Keep Showing Up =
+ *  core · Never Miss a Block = top · Founding Member = founding;
+ *  "Keep Building" retired). The "offer" scope adds
  *  the founding row for the offer/invite context only. */
 export function ourTiers(scope: "public" | "offer" = "public"): OurTier[] {
   const coreCents = monthlyGridRow().priceCents;
@@ -227,7 +228,7 @@ export function ourTiers(scope: "public" | "offer" = "public"): OurTier[] {
     },
     {
       key: "top",
-      name: "Keep Building (top)",
+      name: "Never Miss a Block (top)",
       pricePerCycleCents: topCents,
       earnerPricePerCycleCents: earner(topCents),
       claims: {
@@ -255,7 +256,7 @@ export function ourTiers(scope: "public" | "offer" = "public"): OurTier[] {
     },
     {
       key: "founding",
-      name: "Never Miss a Block (founding)",
+      name: "Founding Member (founding)",
       pricePerCycleCents: foundingCents,
       earnerPricePerCycleCents: earner(foundingCents),
       claims: {

@@ -194,8 +194,8 @@ export function wiredDoorOptions(
       }
       if (tier === "founding") {
         note = resolved.founding
-          ? "Never Miss a Block: the top tier at the founding price, 20 spots — the cap is the engine's, checked again at settlement."
-          : `${note} Never Miss a Block has not opened (no launch date is set), so this door resolves to the top tier at its own price, with the reason above — the engine resolves it; nothing here invents a founding price.`;
+          ? "Founding Member: the top tier at the founding price, 20 spots — the cap is the engine's, checked again at settlement."
+          : `${note} Founding Member has not opened (no launch date is set), so this door resolves to the top tier at its own price, with the reason above — the engine resolves it; nothing here invents a founding price.`;
       }
       options.push({
         door, label: form === "cycle" ? `Membership — ${displayName}, one 4-week cycle` : `Membership — ${displayName}, annual`,

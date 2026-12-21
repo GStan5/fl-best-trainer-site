@@ -39,7 +39,7 @@
 //   until its content exists, no-promise rule). Gated rows are
 //   returned with their reason, never as buyable options.
 // - The membership option is Independent for Life (the program name
-//   DECIDED 2026-11-30 — not "a monthly service"), Keep Building
+//   DECIDED 2026-11-30 — not "a monthly service"), Keep Showing Up
 //   tier, core $97 per 4-week cycle. Its link is /flagship today:
 //   the grid doc (§2.3) says /flagship carries the 4-Week
 //   Membership next step, and the dedicated membership page link is
@@ -91,8 +91,9 @@ export const MEMBERSHIP_CORE_CYCLE_CENTS = 9700;
 /** The program name (DECIDED 2026-11-30 — Gavin tapped
  *  "Independent for Life"). */
 export const MEMBERSHIP_PROGRAM_NAME = "Independent for Life";
-/** The core tier name (tiers Q12). */
-export const MEMBERSHIP_CORE_TIER_NAME = "Keep Building";
+/** The core tier name (Decision 5, ruled + revised by Gavin
+ *  2026-12-21: core = Keep Showing Up; "Keep Building" retired). */
+export const MEMBERSHIP_CORE_TIER_NAME = "Keep Showing Up";
 /** Completion email subject (DRAFT copy — see below). */
 export const COMPLETION_EMAIL_SUBJECT = "You finished Starter";
 /** The email_sends kind for the completion email send record. */

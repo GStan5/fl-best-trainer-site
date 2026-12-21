@@ -90,9 +90,10 @@ export interface PurchaseConfigValues {
 
 export interface TierRow {
   id: string;
-  // DP-1 RULED (Gavin, 2026-12-21 — G1 plan Decision 5): Keep
-  // Showing Up = core · Keep Building = top · Never Miss a Block =
-  // founding. The names live in this config row so they swap
+  // DP-1 RULED, REVISED (Gavin, 2026-12-21 — G1 plan Decision 5):
+  // Keep Showing Up = core · Never Miss a Block = top · Founding
+  // Member = founding ("Keep Building" retired — the 18:02
+  // mapping it belonged to was superseded at 18:05). The names live in this config row so they swap
   // without a code change. DISPLAY RULE (same day): founding is
   // offer-only — public pricing prints core and top names only;
   // the founding name prints only in the offer context and in a
@@ -284,11 +285,11 @@ export const PROFILE_CONFIG_ROWS: ProfileConfigRow[] = [
     key: "membership_tiers",
     value: [
       { id: "core", customer_name: "Keep Showing Up", descriptor: "core tier", cycle_price: 97, annual_price: 1072, annual_cycle_value: 82.46, premium: false, founding_cap: null },
-      { id: "top", customer_name: "Keep Building", descriptor: "top tier", cycle_price: 196, annual_price: 2166, annual_cycle_value: 166.62, premium: true, founding_cap: null },
-      { id: "founding", customer_name: "Never Miss a Block", descriptor: "founding tier", cycle_price: 92, annual_price: 1017, annual_cycle_value: 78.23, premium: true, founding_cap: 20 },
+      { id: "top", customer_name: "Never Miss a Block", descriptor: "top tier", cycle_price: 196, annual_price: 2166, annual_cycle_value: 166.62, premium: true, founding_cap: null },
+      { id: "founding", customer_name: "Founding Member", descriptor: "founding tier", cycle_price: 92, annual_price: 1017, annual_cycle_value: 78.23, premium: true, founding_cap: 20 },
     ],
     status: "decided",
-    source: "Decided record — Core $97 / Top $196 / Founding $92 per 4-week cycle; founding capped at 20, top tier only. DP-1 RULED (Gavin, 2026-12-21 18:02 EST — G1 plan Decision 5): Keep Showing Up = core · Keep Building = top · Never Miss a Block = founding; the names live here in config so they swap without a code change. DISPLAY RULE (Gavin, 2026-12-21 18:01 EST): founding is offer-only — its name and price never appear on public pricing (public surfaces show core and top only); the founding name appears only in the offer/invite context and in a founding member's own account.",
+    source: "Decided record — Core $97 / Top $196 / Founding $92 per 4-week cycle; founding capped at 20, top tier only. DP-1 RULED then REVISED (Gavin, 2026-12-21 — G1 plan Decision 5): the 18:02 mapping (Keep Building = top · Never Miss a Block = founding) is SUPERSEDED by the 18:05 revision — Keep Showing Up = core · Never Miss a Block = top · Founding Member = founding, and 'Keep Building' is retired unused. Rationale of record: Never Miss a Block names what the top tier rewards (Train 12, Get 4 Free — finishing blocks); founding is a status and gets a status name. The names live here in config so they swap without a code change. DISPLAY RULE (Gavin, 2026-12-21 18:01 EST): founding is offer-only — its name and price never appear on public pricing (public surfaces show core and top only); the founding name appears only in the offer/invite context and in a founding member's own account.",
   },
   {
     key: "promo_calendar",

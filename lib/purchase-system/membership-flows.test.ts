@@ -892,9 +892,10 @@ test("surfaces: no flows surface prints a tier customer name, an internal token,
     ...m.cycles.map((c) => c.reason),
   ].join("\n");
 
-  for (const name of ["Keep Showing Up", "Keep Building", "Never Miss a Block"]) {
-    assert.ok(!text.includes(name), `surface printed the tier customer name "${name}" (DP-1)`);
-  }
+  // The DP-1 name ban that used to be scanned here is SUPERSEDED:
+  // Decision 5 was ruled (and revised) on 2026-12-21 — tier names
+  // now print in their ruled scopes, pinned by tier-names.test.ts.
+  // What this scan still guards is the internal-token leak below.
   assert.doesNotMatch(text, /\brent(al)?\b|\blease\b/i);
   for (const token of [
     "bridge_free", "pending_tier_change", "membership_guarantee", "product_kind",

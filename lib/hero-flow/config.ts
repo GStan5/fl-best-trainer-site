@@ -38,7 +38,7 @@ export const FLOW_CONFIG = {
   // is deliberately NOT exposed on the journey config: the
   // display rule keeps it off public pricing entirely.
   membership_core_name: tierName("core"), // Keep Showing Up
-  membership_top_name: tierName("top"), // Keep Building
+  membership_top_name: tierName("top"), // Never Miss a Block
   starter_standalone_price: P.starter_price, // Starter on its own
   premium_first_month_price: P.premium_first_month_price, // first month of premium; Starter is FREE with it
   // NOTE: the premium first-month price is NOT Starter's price. Copy

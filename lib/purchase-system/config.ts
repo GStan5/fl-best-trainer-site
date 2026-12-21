@@ -33,8 +33,9 @@ export type PurchaseConfig = PurchaseConfigValues;
 // grants PREMIUM (top-tier) time, and the tenure payout gates on
 // premium. Prices are the decided per-cycle figures (Core $97 /
 // Top $196 / Founding $92). DP-1 RULED (Gavin, 2026-12-21 — G1 plan
-// Decision 5): Keep Showing Up = core · Keep Building = top ·
-// Never Miss a Block = founding, carried on the rows'
+// Decision 5, revised 18:05 EST): Keep Showing Up = core ·
+// Never Miss a Block = top · Founding Member = founding
+// ("Keep Building" retired), carried on the rows'
 // customer_name. DISPLAY RULE (Gavin, 2026-12-21): founding is
 // offer-only — public pricing shows core and top only; the
 // founding name/price appear only in the offer context and in a
