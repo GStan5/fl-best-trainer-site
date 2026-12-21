@@ -52,6 +52,10 @@ const ROW_FIELDS = new Set([
   "applicability", "maturity", "boundary_wording", "problem", "problem_taxonomy_ids",
   "eligibility", "shape", "moves", "session_template", "log_fields", "test",
   "finish_rule", "guarantee", "guarantee_gate", "open_items", "alternation_template",
+  // A-09 conform (G1 completion plan): the full catalog carries the row's
+  // ceiling rule as ceiling_threshold{rule, values, status, source}; the
+  // values normalize into the test's ceiling_thresholds.
+  "ceiling_threshold",
 ]);
 
 type Raw = Record<string, unknown>;
@@ -77,7 +81,7 @@ function resolutionFor(type: VariableType, test: Raw): number {
   return 1;
 }
 
-function normalizeTest(rawTest: unknown, rawFinish: unknown, rawRow: Raw, planId: string): TestDef {
+function normalizeTest(rawTest: unknown, rawFinish: unknown, rawRow: Raw, planId: string, rowCeilingValues?: Record<string, number> | null): TestDef {
   if (!isObj(rawTest)) fail(`row ${planId}: test must be an object`);
   const test = rawTest;
   const finish = isObj(rawFinish) ? rawFinish : {};
@@ -141,7 +145,7 @@ function normalizeTest(rawTest: unknown, rawFinish: unknown, rawRow: Raw, planId
     ceiling_handling: ceilingHandling,
     ceiling_thresholds: isObj(test["ceiling_thresholds"])
       ? (test["ceiling_thresholds"] as Record<string, number>)
-      : null,
+      : (rowCeilingValues ?? null),
     test_exempt_start: Boolean(test["test_exempt_start"] ?? finish["test_exempt_start"]),
     not_right_plan_on_baseline_failure: Boolean(
       test["not_right_plan_on_baseline_failure"] ?? test["floor_handling"],
@@ -206,11 +210,19 @@ function normalizeRow(rawRow: unknown): ShelfPlanRow {
     ? (row["moves"] as unknown[]).map((rawMove) => {
         const m = isObj(rawMove) ? rawMove : {};
         const toggle = isObj(m["toggle"]) ? m["toggle"] : {};
+        // A-09 conform: the catalog authors a ladder as {easier, harder}
+        // prose; the normalized shape is the ordered step list.
+        const ladderRaw = m["ladder"];
+        const ladder: string[] = Array.isArray(ladderRaw)
+          ? (ladderRaw as string[])
+          : isObj(ladderRaw)
+            ? [str(ladderRaw["easier"]), str(ladderRaw["harder"])].filter((x): x is string => x !== null)
+            : [];
         return {
           move_id: str(m["move_id"]) ?? "",
           name: str(m["name"]) ?? "",
           role: str(m["role"]),
-          ladder: Array.isArray(m["ladder"]) ? (m["ladder"] as string[]) : [],
+          ladder,
           toggle: {
             flagship_addable: toggle["flagship_addable"] === true, // §5.4.1: defaults false, never inferred
             recommendation: str(toggle["recommendation"]),
@@ -220,12 +232,42 @@ function normalizeRow(rawRow: unknown): ShelfPlanRow {
       })
     : [];
 
-  const alternation = isObj(row["alternation_template"])
-    ? (row["alternation_template"] as unknown as AlternationTemplate)
+  // A-09 conform: the catalog's alternation rows speak {id, focus} and a
+  // row may explicitly claim NO alternation ({claimed: false, …}) — that
+  // is a null template, never a nameless one. Normalized shape is the
+  // §5.1.1 {variant_id, label} the engines read.
+  const alternationRaw = isObj(row["alternation_template"]) ? row["alternation_template"] : null;
+  const alternation: AlternationTemplate | null =
+    alternationRaw === null || alternationRaw["claimed"] === false
+      ? null
+      : {
+          name: str(alternationRaw["name"]) ?? "",
+          variants: (Array.isArray(alternationRaw["variants"]) ? alternationRaw["variants"] : []).map((rawV) => {
+            const v = isObj(rawV) ? rawV : {};
+            return {
+              variant_id: str(v["variant_id"]) ?? str(v["id"]) ?? "",
+              label: str(v["label"]) ?? str(v["focus"]) ?? "",
+            };
+          }),
+          test_linkage: (str(alternationRaw["test_linkage"]) ?? "training_only") as AlternationTemplate["test_linkage"],
+        };
+
+  // A-09 conform: eligibility arrives as {statement, entry_requirements,
+  // not_right_plan_when, source}; the normalized row carries the statement.
+  const eligibilityRaw = row["eligibility"];
+  const eligibility = typeof eligibilityRaw === "string"
+    ? eligibilityRaw
+    : isObj(eligibilityRaw)
+      ? str(eligibilityRaw["statement"])
+      : null;
+
+  const ceilingRaw = isObj(row["ceiling_threshold"]) ? row["ceiling_threshold"] : null;
+  const ceilingValues = ceilingRaw && isObj(ceilingRaw["values"])
+    ? Object.fromEntries(Object.entries(ceilingRaw["values"]).filter(([, v]) => typeof v === "number")) as Record<string, number>
     : null;
 
   const guaranteeGate = str(finish["guarantee_gate"]) ?? str(row["guarantee_gate"]);
-  const test = normalizeTest(row["test"], row["finish_rule"], row, id);
+  const test = normalizeTest(row["test"], row["finish_rule"], row, id, ceilingValues);
 
   return {
     id,
@@ -239,7 +281,7 @@ function normalizeRow(rawRow: unknown): ShelfPlanRow {
     boundary_wording: str(row["boundary_wording"]) ?? "",
     problem: str(row["problem"]) ?? "",
     problem_taxonomy_ids: Array.isArray(row["problem_taxonomy_ids"]) ? (row["problem_taxonomy_ids"] as string[]) : [],
-    eligibility: str(row["eligibility"]),
+    eligibility,
     shape: {
       on_ramp_weeks: num(shape["on_ramp_weeks"]) ?? num(finish["counted_weeks"]) ?? 8,
       days_per_week: Array.isArray(shape["days_per_week"]) ? (shape["days_per_week"] as number[]) : [1, 2],

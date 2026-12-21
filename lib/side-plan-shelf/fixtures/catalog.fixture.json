@@ -113,7 +113,113 @@
         ],
         "void_attempt": "setup slip drop in first 3 seconds only; one redo after 2 minutes, reason logged"
       },
-      "working_name": "Grip side plan"
+      "working_name": "Grip side plan",
+      "moves": [
+        {
+          "move_id": "supported-single-hand-hold",
+          "name": "Supported single-hand hold",
+          "role": "Main hold \u2014 Session A of the Hold Alternation Sequence; one-hand carry pattern",
+          "ladder": {
+            "easier": "seated, lighter object, shorter hold",
+            "harder": "standing, heavier object, longer hold; hardest in-plan version \u2014 support hand hovering just off the counter instead of resting on it"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended",
+            "note": "\u00a73.4: the main hold (per the alternation sequence) is the toggle-in candidate",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1"
+        },
+        {
+          "move_id": "two-hand-hold",
+          "name": "Two-hand hold",
+          "role": "Main hold \u2014 Session B of the Hold Alternation Sequence; two-bag grocery carry pattern",
+          "ladder": {
+            "easier": "seated, lighter objects",
+            "harder": "standing, heavier objects, longer hold; optional short walk on a clear, flat, familiar path with support nearby"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended",
+            "note": "\u00a73.4: the main hold (per the alternation sequence) is the toggle-in candidate",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1"
+        },
+        {
+          "move_id": "towel-squeeze",
+          "name": "Towel squeeze",
+          "role": "The closer \u2014 jar-opening pattern; done every session",
+          "ladder": {
+            "easier": "thinner roll or softer ball, fewer reps",
+            "harder": "thicker roll or firmer ball, more reps, firmer squeeze inside the effort cap"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended-against",
+            "note": "\u00a73.4: the towel squeeze stays in the short standalone session",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1"
+        },
+        {
+          "move_id": "finger-spread",
+          "name": "Finger spread",
+          "role": "The opener \u2014 balances the squeezers; done every session",
+          "ladder": {
+            "easier": "no band, fewer reps",
+            "harder": "light band, then a stronger band, more reps"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended-against",
+            "note": "\u00a73.4: the finger spread stays in the short standalone session",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1"
+        }
+      ],
+      "alternation_template": {
+        "claimed": true,
+        "name": "Hold Alternation Sequence",
+        "variants": [
+          {
+            "id": "A",
+            "focus": "main hold = Move 1, supported single-hand hold"
+          },
+          {
+            "id": "B",
+            "focus": "main hold = Move 2, two-hand hold"
+          }
+        ],
+        "advance_rule": "Sessions alternate A, B, A, B\u2026; on a 1-day schedule the alternation runs week to week; the sequence counts sessions wherever they happen \u2014 standalone or toggled into a Flagship day \u2014 so the alternation never breaks",
+        "test_linkage": "variants_are_test_variables",
+        "source": "\u00a73.2"
+      },
+      "problem_taxonomy_ids": [
+        "grip_holding_carrying"
+      ],
+      "eligibility": {
+        "statement": "Any adult, any level, who feels the problem in daily life; entry set by the member's own baseline test and comfort, never by age, sex, or a norm table",
+        "entry_requirements": [
+          "PAR-Q+ screening before the first session (\u00a72)"
+        ],
+        "not_right_plan_when": [
+          "hand or wrist pain, numbness, a recent injury or surgery, or a diagnosed condition that is getting worse \u2014 pointed to their doctor first (\u00a72)",
+          "not a treatment for a hand, wrist, or joint condition (\u00a72)"
+        ],
+        "source": "\u00a72"
+      },
+      "ceiling_threshold": {
+        "rule": "If all three test numbers hit the 60-second cap at baseline, the load was too light to measure improvement \u2014 re-baseline with a heavier pair the next day, before training, and the clock starts from the valid baseline",
+        "values": {
+          "test_cap_seconds": 60,
+          "variables_at_cap_required": 3
+        },
+        "status": "stated in finalized draft; test_cap_seconds=60 is listed in \u00a75 among config values described as RECOMMENDATION defaults carried from the 2026-12-03 draft",
+        "source": "\u00a74.2"
+      }
     },
     {
       "applicability": "launch-required",
@@ -223,7 +329,103 @@
         ],
         "void_attempt": "external interruption only; one redo after 2 minutes, reason logged; wobble/grab/foot-down is the result"
       },
-      "working_name": "Balance side plan"
+      "working_name": "Balance side plan",
+      "moves": [
+        {
+          "move_id": "supported-weight-shift",
+          "name": "Supported weight shift",
+          "role": "Weight transfer / foundation; also the warm-up",
+          "ladder": {
+            "easier": "two hands, smaller shifts, feet a little wider",
+            "harder": "one hand, then fingertips; slower shifts with a brief pause on each foot"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": null,
+            "note": "\u00a73.5 names only Move 3 as the recommended toggle candidate and Move 4 as the second candidate; this move is not addressed",
+            "status": "not-addressed-in-draft"
+          },
+          "source": "\u00a73.1"
+        },
+        {
+          "move_id": "tandem-stance-hold",
+          "name": "Tandem stance hold",
+          "role": "Standing hold \u2014 narrowed base",
+          "ladder": {
+            "easier": "two hands or one hand, feet not fully in line (a small stagger instead of heel-to-toe), shorter holds",
+            "harder": "fingertips, then hovering hand; longer holds; feet fully in line"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": null,
+            "note": "\u00a73.5 names only Move 3 as the recommended toggle candidate and Move 4 as the second candidate; this move is not addressed",
+            "status": "not-addressed-in-draft"
+          },
+          "source": "\u00a73.1"
+        },
+        {
+          "move_id": "supported-single-leg-hold",
+          "name": "Supported single-leg hold",
+          "role": "Standing hold \u2014 single leg; the training version of the test",
+          "ladder": {
+            "easier": "two hands, toe of the raised foot resting lightly on the floor as a kickstand, shorter holds",
+            "harder": "one hand, fingertips, hovering hand; longer holds"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended",
+            "note": "\u00a73.5: the recommended toggle candidate \u2014 it is the training version of the test and the most direct balance dose",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1"
+        },
+        {
+          "move_id": "supported-stepping",
+          "name": "Supported stepping",
+          "role": "Moving balance \u2014 staying steady while moving / foot placement",
+          "ladder": {
+            "easier": "two hands, shorter steps, fewer steps, forward steps only",
+            "harder": "one hand, then fingertips; longer (still controlled) steps; more steps per set"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended-second",
+            "note": "\u00a73.5: Move 4 (supported stepping) is the second candidate",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1"
+        }
+      ],
+      "alternation_template": {
+        "claimed": false,
+        "reasoning": "Bell (derived) judgment: it is not \u2014 the plan's design is a fixed set of four moves dosed by support level and seconds; its progression is needing less support, not swapping a main move between sessions",
+        "source": "\u00a73.2"
+      },
+      "problem_taxonomy_ids": [
+        "balance_uneven_ground"
+      ],
+      "eligibility": {
+        "statement": "Any adult, any level, who feels the problem in daily life; entry set by the member's own baseline test and the support they need, never by age, sex, or a norm table",
+        "entry_requirements": [
+          "PAR-Q+ screening before the first session (\u00a72)"
+        ],
+        "not_right_plan_when": [
+          "dizziness that spins the room (vertigo), dizziness that keeps coming back, or dizziness with nausea or hearing changes \u2014 doctor first (\u00a72)",
+          "a fall that caused an injury, or falls the member cannot explain \u2014 doctor first (\u00a72)",
+          "new or worsening unsteadiness that arrived suddenly \u2014 doctor first (\u00a72)",
+          "not a treatment for any balance, inner-ear, joint, or nerve condition, and not a fall-prevention program (\u00a72)"
+        ],
+        "source": "\u00a72"
+      },
+      "ceiling_threshold": {
+        "rule": "If both legs hit the 60-second cap at baseline, the test cannot measure improvement \u2014 re-baseline the next day, before training, with the cap raised to 90 seconds, and that raised cap is locked for the retest",
+        "values": {
+          "test_cap_seconds": 60,
+          "ceiling_cap_seconds": 90
+        },
+        "status": "stated in finalized draft; test_cap_seconds=60 and ceiling_cap_seconds=90 are listed in \u00a75 among config values described as RECOMMENDATION defaults carried from the 2026-12-04 draft",
+        "source": "\u00a74.2"
+      }
     },
     {
       "applicability": "launch-required",
@@ -329,7 +531,107 @@
         ],
         "void_attempt": "external interruption that changes the walk itself only (route blocked mid-test, being stopped by an emergency, timer failure); one redo on a later day inside the applicable window (one 7-day extension if the void falls too late in the retest window); no same-day redo; a slow time or many rests is the result, never a void"
       },
-      "working_name": "Walking side plan"
+      "working_name": "Walking side plan",
+      "moves": [
+        {
+          "move_id": "easy-start",
+          "name": "Easy start",
+          "role": "Part 1 \u2014 opening part of every session; walk easy until warmed up, never brisk",
+          "ladder": {
+            "easier": "indoor version, shorter (1 minute), fully supported",
+            "harder": "the full 2 minutes outdoors; the ladder for this part is about readiness, not effort \u2014 it never goes above easy"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": null,
+            "note": "Only the session's main block (Part 2 or Part 3) toggles into Flagship; the easy start and finish stay in the short standalone session (\u00a73.4). No per-part toggle recommendation is stated.",
+            "status": "not-addressed-in-draft"
+          },
+          "source": "\u00a73.1, \u00a73.4"
+        },
+        {
+          "move_id": "brisk-intervals",
+          "name": "Brisk intervals",
+          "role": "Part 2 \u2014 main block of Session A in the alternation sequence",
+          "ladder": {
+            "easier": "shorter intervals, fewer of them, longer easy recoveries, indoor version",
+            "harder": "longer intervals at the same count, then one more interval; never both in the same week"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": null,
+            "note": "Toggles into Flagship only as the session's main block, per the alternation sequence (\u00a73.4); the draft gives no per-part recommended / second / against ranking.",
+            "status": "not-addressed-in-draft"
+          },
+          "source": "\u00a73.1, \u00a73.2, \u00a73.4"
+        },
+        {
+          "move_id": "steady-walk",
+          "name": "Steady walk",
+          "role": "Part 3 \u2014 main block of Session B in the alternation sequence",
+          "ladder": {
+            "easier": "fewer minutes, an allowed rest in the middle (logged)",
+            "harder": "one more minute, then a slightly firmer moderate pace inside the effort range"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": null,
+            "note": "Toggles into Flagship only as the session's main block, per the alternation sequence (\u00a73.4); the draft gives no per-part recommended / second / against ranking.",
+            "status": "not-addressed-in-draft"
+          },
+          "source": "\u00a73.1, \u00a73.2, \u00a73.4"
+        },
+        {
+          "move_id": "easy-finish",
+          "name": "Easy finish",
+          "role": "Part 4 \u2014 closing part of every session; walk easy until breathing is back to normal, then log",
+          "ladder": {
+            "easier": "longer finish, seated rest after",
+            "harder": "none; the finish never gets harder \u2014 it is a floor, not a ladder"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": null,
+            "note": "Only the session's main block (Part 2 or Part 3) toggles into Flagship; the easy start and finish stay in the short standalone session (\u00a73.4). No per-part toggle recommendation is stated.",
+            "status": "not-addressed-in-draft"
+          },
+          "source": "\u00a73.1, \u00a73.4"
+        }
+      ],
+      "alternation_template": {
+        "claimed": true,
+        "name": "Brisk\u2013Steady Alternation Sequence",
+        "variants": [
+          {
+            "id": "A",
+            "focus": "main block = Part 2, brisk intervals"
+          },
+          {
+            "id": "B",
+            "focus": "main block = Part 3, steady walk"
+          }
+        ],
+        "advance_rule": "Sessions alternate A, B, A, B\u2026; on a 1-day schedule the alternation runs week to week. The sequence counts sessions wherever they happen \u2014 standalone, toggled into a Flagship day, indoor or outdoor \u2014 so the alternation never breaks.",
+        "test_linkage": "training_only",
+        "source": "\u00a73.2"
+      },
+      "problem_taxonomy_ids": [
+        "walking_endurance"
+      ],
+      "eligibility": {
+        "statement": "Any adult, any level, within the stated limit: assumes the member can walk for 5 minutes, with their usual walking aid if they use one.",
+        "entry_requirements": [
+          "PAR-Q+ screening before the first session",
+          "Can walk for 5 minutes, with their usual walking aid if they use one"
+        ],
+        "not_right_plan_when": [
+          "Cannot walk for 5 minutes (with usual aid) \u2014 the plan is simply not the right plan for them yet, and no seated substitute is invented",
+          "Calf-pain pattern \u2014 pain in the calf or leg that comes on while walking, forces a stop, and eases after a few minutes of rest \u2014 doctor first, before training",
+          "Unusual breathlessness \u2014 out of proportion to the pace, or not settling within a few minutes of stopping \u2014 stop, get checked, doctor first if it recurs",
+          "Diagnosed condition that is getting worse, a recent injury or surgery, or new leg pain \u2014 pointed to their doctor first"
+        ],
+        "source": "\u00a72"
+      }
     },
     {
       "applicability": "own-plan-decided-2026-12-18",
@@ -438,7 +740,97 @@
         ],
         "void_attempt": "external interruption or setup failure only; one redo of that attempt after reset, reason logged; short reach/wobble/discomfort stop is the result"
       },
-      "working_name": "Flexibility side plan"
+      "working_name": "Flexibility side plan",
+      "moves": [
+        {
+          "move_id": "seated-reach-toward-the-toes",
+          "name": "Seated reach toward the toes",
+          "role": "Training version of the test; reach-down direction",
+          "ladder": {
+            "easier": "Reach toward the shin or knee instead of the toes, shorter holds, knee of the extended leg softened slightly",
+            "harder": "Longer holds at the same comfortable range; range only moves because it feels comfortable further"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": null,
+            "note": "Not named as a toggle candidate in Section 3.5",
+            "status": "not-addressed-in-draft"
+          },
+          "source": "Section 3.1 (Move 1); toggle: Section 3.5"
+        },
+        {
+          "move_id": "supported-calf-stretch",
+          "name": "Supported calf stretch",
+          "role": "Calf stretch \u2014 the calf as limiter on bending and reaching down with heels down",
+          "ladder": {
+            "easier": "Back foot stepped in closer, shorter holds, seated version",
+            "harder": "Back foot stepped a little further back, longer holds; heel still comes down on its own, never pressed down"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended",
+            "note": "Recommended toggle candidate \u2014 supported, simple, fits the end of a training day without asking anything of tired legs beyond a gentle hold",
+            "status": "parked-pending-gavin"
+          },
+          "source": "Section 3.1 (Move 2); toggle: Section 3.5"
+        },
+        {
+          "move_id": "supported-overhead-reach",
+          "name": "Supported overhead reach",
+          "role": "Reach-up direction, dosed as mobility practice (not progressed as a task, unlike Overhead Reach plan)",
+          "ladder": {
+            "easier": "Seated, reach to a lower comfortable height, shorter holds",
+            "harder": "Longer holds, standing; height only follows comfort, never a target on the wall"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended-second",
+            "note": "Named as the second toggle candidate in Section 3.5 (no separate rationale given there)",
+            "status": "parked-pending-gavin"
+          },
+          "source": "Section 3.1 (Move 3); toggle: Section 3.5"
+        },
+        {
+          "move_id": "back-scratch-reach",
+          "name": "Back-scratch reach",
+          "role": "Reach-behind direction (dressing tasks); fingers meeting is never required or a goal",
+          "ladder": {
+            "easier": "Towel assist, shorter holds, smaller comfortable range",
+            "harder": "No towel, longer holds"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": null,
+            "note": "Not named as a toggle candidate in Section 3.5",
+            "status": "not-addressed-in-draft"
+          },
+          "source": "Section 3.1 (Move 4); toggle: Section 3.5"
+        }
+      ],
+      "alternation_template": {
+        "claimed": false,
+        "reasoning": "Bell (derived) judgment: not the plan's design \u2014 a fixed set of four gentle moves dosed by comfortable range and hold time; progression is longer comfortable holds, not swapping a main move between sessions; within-session both-legs/both-arms alternation is symmetry inside a move, not a template alternation",
+        "source": "Section 3.2 (\u00a713.22)"
+      },
+      "problem_taxonomy_ids": [
+        "flexibility_reach_bend"
+      ],
+      "eligibility": {
+        "statement": "Any adult, any level, within one stated limit: the plan assumes the member can sit on the front edge of a sturdy chair and stand next to support; a member who cannot do that is not failed \u2014 the plan is simply not the right plan for them yet, and no floor version is invented. Test-exempt start: a member the test safety line applies to does not baseline-test, starts at Start, trains the moves the safety line does not exclude (Move 1 excluded where the line applies), and can finish and earn the Written Fix award and premium completion credit, but no guarantee credit is promised (stated before purchase)",
+        "entry_requirements": [
+          "PAR-Q+ screening before the first session (doctor clearance recommended, not a gate, except chest pain, dizziness/fainting, or 'medically supervised only', where clearance comes first)",
+          "Can sit on the front edge of a sturdy chair and stand next to support"
+        ],
+        "not_right_plan_when": [
+          "Cannot sit on the front edge of a sturdy chair and stand next to support (no floor version in this plan; that problem belongs to the Floor Get-Up plan)",
+          "Test safety line (test and Move 1 only): severe osteoporosis \u2014 do not do the chair sit-and-reach test; history of back problems or hip replacement \u2014 check with doctor first",
+          "Sharp pain or numbness/tingling during a hold \u2014 hold/move ends",
+          "Recent strain or tear \u2014 that area is not stretched until healed and, where applicable, the care team says movement practice may resume",
+          "Replaced joint \u2014 member follows their own care team's restrictions for that joint; plan is never rehab",
+          "Not a treatment for stiffness, arthritis, back pain, or any joint or muscle condition, and not a rehab program"
+        ],
+        "source": "Section 2; test-exempt start: Section 5.1"
+      }
     },
     {
       "applicability": "launch-required",
@@ -550,7 +942,107 @@
         ],
         "void_attempt": "external interruption or setup failure only; one redo of that leg after at least 2 minutes seated rest, reason logged; low count/form loss/discomfort stop is the result"
       },
-      "working_name": "Calves side plan"
+      "working_name": "Calves side plan",
+      "moves": [
+        {
+          "move_id": "seated-heel-lift",
+          "name": "Seated heel lift (bent knee)",
+          "role": "Bent-knee form \u2014 deep calf (soleus) work; the plan's floor, the version every member can do on day one",
+          "ladder": {
+            "easier": "Shorter sets, longer rests, one foot at a time with the other foot flat as a rest",
+            "harder": "More repetitions inside the effort cap; the slow-lower tempo of Move 4 applied seated"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": null,
+            "note": "Not named as a toggle candidate in Section 3.5",
+            "status": "not-addressed-in-draft"
+          },
+          "source": "Section 3.1 (Move 1); toggle: Section 3.5"
+        },
+        {
+          "move_id": "supported-two-leg-heel-raise",
+          "name": "Supported two-leg heel raise (straight knee)",
+          "role": "Straight-knee form \u2014 upper calf (gastrocnemius) in the push-off position, both legs sharing the work",
+          "ladder": {
+            "easier": "Move 1 (seated), or fewer repetitions with longer rests",
+            "harder": "More repetitions inside the cap; the Move 4 slow-lower tempo"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended",
+            "note": "Recommended toggle candidate \u2014 the simplest, cheapest calf dose to slot into a leg day",
+            "status": "parked-pending-gavin"
+          },
+          "source": "Section 3.1 (Move 2); toggle: Section 3.5"
+        },
+        {
+          "move_id": "supported-one-leg-assisted-heel-raise",
+          "name": "Supported one-leg-assisted heel raise (straight knee, one leg)",
+          "role": "One-leg-at-a-time push-off training; training version of the test; assisting toe is the dose dial",
+          "ladder": {
+            "easier": "More toe assist, fewer repetitions, or Move 2",
+            "harder": "Less toe assist, more repetitions inside the cap; never hands-off, never unassisted single-leg work in this plan"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended-second",
+            "note": "Named as the second toggle candidate in Section 3.5 (no separate rationale given there)",
+            "status": "parked-pending-gavin"
+          },
+          "source": "Section 3.1 (Move 3); toggle: Section 3.5"
+        },
+        {
+          "move_id": "supported-slow-lower-heel-raise",
+          "name": "Supported slow-lower heel raise (straight knee, two legs)",
+          "role": "Move 2 with the lowering made the point \u2014 control of the whole range; two-leg only, no single-leg slow-lower version prescribed",
+          "ladder": {
+            "easier": "Move 2 at the standard tempo, fewer repetitions",
+            "harder": "More repetitions inside the cap at the same slow lower; the slow lower is never traded away for more repetitions"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": null,
+            "note": "Not named as a toggle candidate in Section 3.5",
+            "status": "not-addressed-in-draft"
+          },
+          "source": "Section 3.1 (Move 4); toggle: Section 3.5"
+        }
+      ],
+      "alternation_template": {
+        "claimed": false,
+        "reasoning": "Bell (derived) judgment: not the plan's design \u2014 both calf forms (bent-knee and straight-knee) are deliberately inside every session as halves of one problem; alternating them session by session would halve the dose of each; progression is version and repetitions, not swapping a main move; both legs in Move 3 is symmetry inside a move, not a template alternation",
+        "source": "Section 3.2 (\u00a713.22)"
+      },
+      "problem_taxonomy_ids": [
+        "calf_strength"
+      ],
+      "eligibility": {
+        "statement": "Any adult, any level, within a stated limit: the member can sit in a sturdy chair with feet flat, and stand holding a counter or sturdy chair; a member who cannot do that is not failed \u2014 the plan is simply not the right plan for them yet, and no lying-down version is invented. Test-exempt start: a member the test safety line applies to does not baseline-test, trains the versions the safety line does not exclude (seated and two-leg versions; Move 3 only with full toe assist if comfortable, otherwise substituted), and can finish and earn the Written Fix award and premium completion credit, but no guarantee credit is promised (stated before purchase)",
+        "entry_requirements": [
+          "PAR-Q+ screening before the first session (doctor clearance recommended, not a gate, except chest pain, dizziness/fainting, or 'medically supervised only', where clearance comes first)",
+          "Can sit in a sturdy chair with feet flat, and stand holding a counter or sturdy chair"
+        ],
+        "not_right_plan_when": [
+          "Cannot sit in a sturdy chair with feet flat and stand holding a counter or sturdy chair",
+          "Test safety line (test only): cannot stand on one leg holding support with control, or a doctor has told them not to do single-leg or heel-raise exercise \u2014 do not do the single-leg test; unsure \u2014 check with doctor first",
+          "Achilles pain or tenderness, thickened Achilles, or a sudden pop/snap at the back of the ankle \u2014 doctor first, do not test or train",
+          "One calf swollen, hot, or red compared with the other leg \u2014 stop and get checked the same day",
+          "Recent calf strain or tear, or calf pain that is not easing \u2014 doctor first; this plan is not rehab for an injury",
+          "Not a treatment for an Achilles, heel, calf, or circulation condition"
+        ],
+        "source": "Section 2; test-exempt start: Section 5.1"
+      },
+      "ceiling_threshold": {
+        "rule": "If both legs reach the 60-second cap at baseline, the test cannot measure improvement \u2014 re-baseline the next day, before training, with the cap raised to 90 seconds, locked for the retest; no harder variant (no added load, no step edge, no hands-off) is ever substituted. One leg at cap is fine",
+        "values": {
+          "test_cap_seconds": 60,
+          "ceiling_cap_seconds": 90,
+          "approximate_repetitions_at_60s_cap": 15
+        },
+        "status": "Stated as the ceiling guard in the test protocol; the two cap values also appear as config values in Section 5 (test_cap_seconds=60, ceiling_cap_seconds=90)",
+        "source": "Section 4.2, item 9 (ceiling guard); config: Section 5"
+      }
     },
     {
       "applicability": "own-plan-decided-2026-12-18",
@@ -667,7 +1159,98 @@
         ],
         "void_attempt": "external interruption or setup failure only; one redo on a later day inside applicable window, reason logged; no same-day redo; low stage/assistance/discomfort stop is the result"
       },
-      "working_name": "Floor get-up side plan"
+      "working_name": "Floor get-up side plan",
+      "moves": [
+        {
+          "move_id": "supported-chair-sit-to-stand",
+          "name": "Supported chair sit-to-stand",
+          "role": "The rise half of the problem in its smallest form; the eligibility gate in training clothes",
+          "ladder": {
+            "easier": "higher seat (a firm cushion on the chair), both hands on the arms, fewer repetitions",
+            "harder": "seat at standard height, one hand, then fingertips on the arms; slower lowering; never harder by removing the chair or adding weight"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended",
+            "note": "\u00a73.5: the recommended toggle candidate \u2014 the one move in this plan that belongs inside a gym-style session: no floor, no cushion setup, no companion requirement beyond the Flagship's own setting",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1"
+        },
+        {
+          "move_id": "supported-kneel-down-and-return",
+          "name": "Supported kneel-down and return",
+          "role": "The doorway of the whole plan \u2014 the kneeling segment every floor transition passes through, in both directions",
+          "ladder": {
+            "easier": "thicker cushion, both hands on the chair throughout, one repetition with long rests",
+            "harder": "one hand on the chair for parts of the descent the member already controls; never hands-off"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended-against",
+            "note": "\u00a73.5: Moves 2\u20134 are recommended NOT to carry the flag \u2014 they need the floor setup, the cushion, the checked furniture, and the companion",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1"
+        },
+        {
+          "move_id": "floor-position-change-beside-the-chair",
+          "name": "Floor position change beside the chair",
+          "role": "The middle segment of the full transition, practiced on its own \u2014 kneeling to sitting on the floor and back to kneeling",
+          "ladder": {
+            "easier": "thicker cushion stack raising the floor seat, shorter holds, one repetition",
+            "harder": "standard cushion, two repetitions; never by removing the chair or rushing the segment"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended-against",
+            "note": "\u00a73.5: Moves 2\u20134 are recommended NOT to carry the flag \u2014 they need the floor setup, the cushion, the checked furniture, and the companion",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1"
+        },
+        {
+          "move_id": "full-controlled-floor-transition",
+          "name": "Full controlled floor transition",
+          "role": "The whole chain in one slow sequence \u2014 standing \u2192 kneeling \u2192 sitting on the floor \u2192 kneeling \u2192 standing; also the test's shape",
+          "ladder": {
+            "easier": "the chain is not made easier; a member not ready for it trains Moves 1\u20133 instead, which is the ladder",
+            "harder": "a second repetition; there is no harder version \u2014 no less support, no lower furniture, no hands-off variant exists in this plan"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended-against",
+            "note": "\u00a73.5: Moves 2\u20134 are recommended NOT to carry the flag \u2014 they need the floor setup, the cushion, the checked furniture, and the companion",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1"
+        }
+      ],
+      "alternation_template": {
+        "claimed": false,
+        "reasoning": "Bell (derived) judgment: it is not \u2014 the plan's design is a fixed sequence of stages progressed by control and mastery; a member advances when a stage is slow, staged, and reversible, not when the calendar swaps a main move",
+        "source": "\u00a73.2"
+      },
+      "problem_taxonomy_ids": [
+        "floor_get_up"
+      ],
+      "eligibility": {
+        "statement": "Any adult who feels the problem in daily life AND is inside the eligibility limit in \u00a72 \u2014 this limit narrows the decided 'any level' shape for this one plan; entry otherwise set by the member's own baseline stages, never by age, sex, or a norm table",
+        "entry_requirements": [
+          "PAR-Q+ screening before the first session (\u00a72)",
+          "can already, with sturdy furniture for support and another person present: sit down in a sturdy chair and stand back up, slowly and in control, without boundary symptoms (\u00a72)",
+          "can already, with sturdy furniture for support and another person present: lower to kneeling on a cushion beside the chair and return to standing, slowly and in control, without boundary symptoms (\u00a72)"
+        ],
+        "not_right_plan_when": [
+          "cannot do the chair sit-to-stand and kneel-and-return prerequisites \u2014 not the right plan for them yet; they should not buy it and should not attempt the floor stages, and no easier floor version is invented under the limit (\u00a72)",
+          "dizziness or light-headedness on standing up, or fainting, at any point \u2014 doctor first (\u00a72)",
+          "a doctor has told the member not to kneel or not to get down on the floor \u2014 doctor first (\u00a72)",
+          "a recent joint replacement, surgery, or injury whose restrictions the member has not been cleared past \u2014 doctor first (\u00a72)",
+          "new or worsening joint pain that changes how the member moves \u2014 doctor first (\u00a72)",
+          "not a treatment for any joint, balance, or mobility condition, not a fall-prevention program, and not rehabilitation after surgery or injury (\u00a72)"
+        ],
+        "source": "\u00a72"
+      }
     },
     {
       "applicability": "own-plan-decided-2026-12-18",
@@ -775,7 +1358,97 @@
         ],
         "void_attempt": "external interruption or setup failure only; one redo after at least 5 minutes seated rest, reason logged; slow rep/missed count/discomfort stop is the result"
       },
-      "working_name": "Sit-stand side plan"
+      "working_name": "Sit-stand side plan",
+      "moves": [
+        {
+          "move_id": "sit-to-stand",
+          "name": "Sit-to-stand",
+          "role": "The problem itself, practiced; training version of the test",
+          "ladder": {
+            "easier": "push on the armrests or seat, hands on thighs, a higher sturdy chair (training only)",
+            "harder": "less arm help in steps (armrests \u2192 hands on thighs \u2192 arms crossed), then a lower sturdy chair (training only, optional)"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended",
+            "note": "Recommended toggle candidate \u2014 the training version of the test and the most direct seat-task dose; replaces a non-anchor exercise, never the squat anchor",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1; toggle \u00a73.5"
+        },
+        {
+          "move_id": "slow-sit-down",
+          "name": "Slow sit-down",
+          "role": "The lowering half of the task; the stand back up is only the reset",
+          "ladder": {
+            "easier": "full arm help, slower count, higher chair",
+            "harder": "less arm help, slower still; the reset stand never gets harder than Move 1 that day"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": null,
+            "note": "Not addressed for toggle-in in the draft",
+            "status": "not-addressed-in-draft"
+          },
+          "source": "\u00a73.1"
+        },
+        {
+          "move_id": "staggered-feet-sit-to-stand",
+          "name": "Staggered-feet sit-to-stand",
+          "role": "The task as real life presents it, one foot ahead; both sides trained as the lead",
+          "ladder": {
+            "easier": "smaller stagger, full arm help, fewer reps",
+            "harder": "bigger stagger, less arm help"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": null,
+            "note": "Not addressed for toggle-in in the draft",
+            "status": "not-addressed-in-draft"
+          },
+          "source": "\u00a73.1"
+        },
+        {
+          "move_id": "supported-heel-raise",
+          "name": "Supported heel raise",
+          "role": "The ankle \u2014 the last link in a stand, steadying the member once up",
+          "ladder": {
+            "easier": "smaller rise, more support, fewer reps",
+            "harder": "slower lowering, more reps; support stays on at every level"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": null,
+            "note": "Not addressed for toggle-in in the draft; the draft separately flags whether Move 4 belongs in this plan at all as GAVIN MATERIAL OWED (\u00a73.1, \u00a78)",
+            "status": "not-addressed-in-draft"
+          },
+          "source": "\u00a73.1"
+        }
+      ],
+      "alternation_template": {
+        "claimed": false,
+        "reasoning": "The plan's design is a fixed set of four moves dosed by reps, arm help, and seat height; its progression is needing less help and doing more controlled reps, not swapping a main move between sessions. Switching which foot leads in Move 3 is symmetry inside a move, not a template alternation.",
+        "source": "\u00a73.2"
+      },
+      "problem_taxonomy_ids": [
+        "sit_stand"
+      ],
+      "eligibility": {
+        "statement": "RECOMMENDATION limit, stated before purchase: the plan assumes the member can already stand up once from a sturdy chair using their arms for help, and sit back down under control, without another person lifting them. Any adult within that limit; entry by own baseline test and comfort, never by age, sex, or a norm table.",
+        "entry_requirements": [
+          "Can stand up once from a sturdy chair using arms for help",
+          "Can sit back down under control, without another person lifting them",
+          "PAR-Q+ screening before the first session"
+        ],
+        "not_right_plan_when": [
+          "Cannot do the one stand and controlled sit above, even with arm help \u2014 the plan is simply not the right plan for them yet",
+          "Dizziness or light-headedness on standing up, or feeling faint during or right after a stand \u2014 doctor first",
+          "A knee or hip that gives way, locks, or has sharp or pinching pain during a stand \u2014 doctor first",
+          "New or worsening joint pain still there the next day, more than once \u2014 doctor first",
+          "A recent joint surgery or replacement, or a recent fall, without the doctor's clearance to exercise \u2014 doctor first"
+        ],
+        "source": "\u00a72"
+      }
     },
     {
       "applicability": "own-plan-decided-2026-12-18",
@@ -885,7 +1558,98 @@
         ],
         "void_attempt": "external interruption or setup failure only; one redo after at least 5 minutes rest, reason logged; slow cycle/missed count/grab/discomfort stop is the result"
       },
-      "working_name": "Stairs side plan"
+      "working_name": "Stairs side plan",
+      "moves": [
+        {
+          "move_id": "low-step-up",
+          "name": "Low step-up",
+          "role": "The stair climb itself, cut down to one repeatable rep; the plan's core climb dose",
+          "ladder": {
+            "easier": "lower step, both hands on the rail, fewer reps",
+            "harder": "more reps first, then a small step-height increase; rail use is the member's choice at every rung and is never the thing that changes"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended",
+            "note": "Recommended toggle candidate \u2014 the plan's core climb dose and the training cousin of the test",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1; toggle \u00a73.5"
+        },
+        {
+          "move_id": "slow-step-down",
+          "name": "Slow step-down",
+          "role": "Descent trained as its own move \u2014 the higher-risk, most-feared direction",
+          "ladder": {
+            "easier": "lower step, both hands, fewer reps, partial lowering (touch down closer to the step)",
+            "harder": "more reps, then slower tempo (a longer lowering), then a small step-height increase; never speed, never less rail by instruction"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended-against",
+            "note": "NOT recommended for toggle-in: descent is the higher-risk direction and its dose belongs in the standalone session beside the member's own step and rail setup, under this plan's logging",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1; toggle \u00a73.5"
+        },
+        {
+          "move_id": "alternating-step-touch",
+          "name": "Alternating step-touch",
+          "role": "Trains the alternation of stairs itself \u2014 foot placement, weight transfer, and rhythm; training cousin of the test",
+          "ladder": {
+            "easier": "both hands, slower pace, shorter sets, longer rests",
+            "harder": "longer sets at the same slow pace, then more sets; the pace ceiling never moves, and rail use never reduces by instruction"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": null,
+            "note": "Not addressed for toggle-in in the draft",
+            "status": "not-addressed-in-draft"
+          },
+          "source": "\u00a73.1"
+        },
+        {
+          "move_id": "supported-heel-raise",
+          "name": "Supported heel raise",
+          "role": "The ankle \u2014 push-off going up and the final brake coming down, floor-based and fully supported",
+          "ladder": {
+            "easier": "smaller range, fewer reps, both hands",
+            "harder": "more reps, then a slower lowering; never single-leg by instruction, and never on the step edge"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended-second",
+            "note": "Second toggle candidate, as the cheapest ankle dose to slot in",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1; toggle \u00a73.5"
+        }
+      ],
+      "alternation_template": {
+        "claimed": false,
+        "reasoning": "Move 3 alternates feet inside a set and Moves 1 and 2 switch the leading/working leg between sets, but that is symmetry inside a move, present in every session, not a template that swaps a main move between sessions; the design is a fixed four-move set progressing by reps and then by small step-height steps.",
+        "source": "\u00a73.2"
+      },
+      "problem_taxonomy_ids": [
+        "stairs"
+      ],
+      "eligibility": {
+        "statement": "Any adult, any level, who meets the limit stated before purchase: the plan assumes the member can already climb stairs holding a rail, can step up onto a low sturdy step and back down under control while holding a rail or counter, and has that low step plus rail/counter setup available at home. Entry by own baseline test and rail use, never by age, sex, or a norm table.",
+        "entry_requirements": [
+          "Can already climb stairs holding a rail",
+          "Can step up onto a low sturdy step and back down under control while holding a rail or counter",
+          "Has the low step plus rail/counter setup available at home",
+          "PAR-Q+ screening before the first session"
+        ],
+        "not_right_plan_when": [
+          "Cannot do the above, or has no safe setup \u2014 the plan is simply not the right plan for them yet; no improvised setup is ever substituted",
+          "Dizziness, light-headedness on standing or on stairs, or fainting \u2014 doctor or care team first",
+          "Chest pain or unusual shortness of breath with exertion \u2014 doctor or care team first",
+          "A fall on stairs, or a fall the member cannot explain \u2014 doctor or care team first",
+          "Hip, knee, or ankle replacement or any recent surgery \u2014 follows their own care team's restrictions; the plan starts only when their care team allows stair training"
+        ],
+        "source": "\u00a72"
+      }
     },
     {
       "applicability": "own-plan-decided-2026-12-18",
@@ -997,7 +1761,109 @@
         ],
         "void_attempt": "external interruption or setup failure only; one redo of that attempt after reset, reason logged; short reach/wobble/lean/tiptoe/discomfort stop is the result"
       },
-      "working_name": "Overhead reach side plan"
+      "working_name": "Overhead reach side plan",
+      "moves": [
+        {
+          "move_id": "supported-overhead-reach-hold",
+          "name": "Supported overhead reach hold",
+          "role": "The plan's base pattern \u2014 the arm going up unloaded inside today's free range; training cousin of the test",
+          "ladder": {
+            "easier": "seated, shorter holds, lower comfortable height",
+            "harder": "standing, longer holds inside the week table; the height is never the progression lever on its own"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended",
+            "note": "Recommended toggle candidate \u2014 the training version of the test and the plan's base pattern",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1; toggle \u00a73.5"
+        },
+        {
+          "move_id": "light-shelf-place-and-retrieve",
+          "name": "Light shelf place-and-retrieve",
+          "role": "The actual named task \u2014 putting a light thing up and getting it down, under a strict load cap",
+          "ladder": {
+            "easier": "lower surface (counter height to shoulder height), lighter object (an empty cup is a valid object), seated version",
+            "harder": "surface one step higher inside comfortable reach, more placements; never a heavier object past the cap and never a surface that requires a stretch"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended-against",
+            "note": "NOT recommended for toggle-in: its dose depends on the member's own shelf surface, object, and load cap at home, under this plan's logging \u2014 not on a Flagship day where the setup and the log differ",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1; toggle \u00a73.5"
+        },
+        {
+          "move_id": "wall-reach-slide",
+          "name": "Wall reach slide",
+          "role": "The gentlest range dose in the plan; the natural warm-up for Moves 1 and 2",
+          "ladder": {
+            "easier": "seated, shorter slides, fewer seconds",
+            "harder": "standing, longer holds at the top of the comfortable slide per the week table"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended-second",
+            "note": "Second toggle candidate, as the gentlest dose to slot in",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1; toggle \u00a73.5"
+        },
+        {
+          "move_id": "dressing-reach-practice",
+          "name": "Dressing reach practice",
+          "role": "The second named task \u2014 dressing's up-and-across direction toward the opposite shoulder / behind the head; unloaded and target-free",
+          "ladder": {
+            "easier": "seated, shorter holds, smaller comfortable arc",
+            "harder": "standing, longer holds inside the week table; the arc only grows because it feels comfortable further"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": null,
+            "note": "Addressed in \u00a73.5 without a recommendation: Move 4 is Gavin's call, and it is also the move closest to Flexibility's dressing-adjacent reach, so its flag should be set with both plans in view",
+            "status": "not-addressed-in-draft"
+          },
+          "source": "\u00a73.1; toggle \u00a73.5"
+        }
+      ],
+      "alternation_template": {
+        "claimed": false,
+        "reasoning": "Move 2 alternates arms between placements and Moves 1 and 4 switch arms inside every set, but that is symmetry inside a move, present in every session, not a template that swaps a main move between sessions; the design is a fixed four-move set dosed by hold seconds, placements, and surface height inside pain-free range.",
+        "source": "\u00a73.2"
+      },
+      "problem_taxonomy_ids": [
+        "overhead_reach"
+      ],
+      "eligibility": {
+        "statement": "Any adult who feels the problem; the plan is described as any level within the stated limit printed before purchase: the member can stand next to support for the test (support within reach) and can raise each arm at least to shoulder height comfortably, unloaded. Entry by own baseline test and comfort, never by age, sex, or a norm table.",
+        "entry_requirements": [
+          "Can stand next to support for the test (support within reach)",
+          "Can raise each arm at least to shoulder height comfortably, unloaded",
+          "PAR-Q+ screening before the first session"
+        ],
+        "not_right_plan_when": [
+          "Cannot stand next to support for the test or cannot raise each arm at least to shoulder height comfortably, unloaded \u2014 the plan is simply not the right plan for them yet; no seated-test variant is invented",
+          "Sharp pain in the shoulder, or pain that pinches or catches during a reach \u2014 doctor first",
+          "Night pain \u2014 shoulder pain that wakes them, or that they cannot lie on that side for \u2014 doctor first",
+          "New weakness, or an arm that will not raise the way it did, especially after a fall or an injury \u2014 doctor first",
+          "Numbness or tingling running down the arm during or after reaching \u2014 doctor first",
+          "A recent shoulder injury that has not been checked \u2014 doctor first",
+          "Recent shoulder surgery or a shoulder replacement \u2014 the care team's restrictions rule until their own care team clears the movement"
+        ],
+        "source": "\u00a72"
+      },
+      "ceiling_threshold": {
+        "rule": "If both arms baseline at or above the ceiling threshold, the member is in a ceiling-baseline state: they can still finish and earn the Written Fix award and the premium completion credit on the same finish rule, but no guarantee credit is promised \u2014 the guarantee comparison cannot run. The limit must be stated before purchase, next to the \u00a72 eligibility limit, with a pre-purchase self-screen; the system records only \"ceiling baseline,\" never a condition.",
+        "values": {
+          "ceiling_threshold_inches_above_head": 12,
+          "unit": "inches above the top-of-head mark (signed fingertip reach relative to the top of the member's own head)",
+          "applies_to": "both arms at baseline"
+        },
+        "status": "RECOMMENDATION, Gavin/legal confirm \u2014 a draft config value for Gavin to set, not a norm; LEGAL REVIEW OWED; exact pre-purchase self-screen copy OWED (\u00a78 item 3 also lists the threshold/mechanism as Gavin/legal)",
+        "source": "\u00a75.1 (config listed in \u00a75 preamble)"
+      }
     },
     {
       "applicability": "own-plan-decided-2026-12-18",
@@ -1116,7 +1982,96 @@
         ],
         "void_attempt": "external interruption or setup failure only (surface shifting, a person or pet bumping the member); one redo of that part after resetting and resting, reason logged; dropping the object, a pattern break, stopping for discomfort, or declining a lower surface is the result, never a void"
       },
-      "working_name": "Pick up off the floor side plan"
+      "working_name": "Pick up off the floor side plan",
+      "moves": [
+        {
+          "move_id": "supported-hip-hinge-reach-to-a-raised-surface",
+          "name": "Supported hip-hinge reach to a raised surface",
+          "role": "Pattern drill \u2014 the hinge, unloaded",
+          "ladder": {
+            "easier": "higher surface, smaller reach, both hands on support between reps",
+            "harder": "one step lower surface (under Section 3.4 rules), slower tempo down and up"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": null,
+            "note": "Not named as a toggle candidate in \u00a73.5; only Move 2 (recommended) and Move 3 (second candidate) are named.",
+            "status": "not-addressed-in-draft"
+          },
+          "source": "\u00a73.1"
+        },
+        {
+          "move_id": "light-pick-up-from-a-raised-surface",
+          "name": "Light pick-up from a raised surface (the main move)",
+          "role": "The main task move \u2014 pick-up from a raised surface",
+          "ladder": {
+            "easier": "higher surface, lighter object within the cap, free hand resting on support through the whole rep",
+            "harder": "one surface step lower, or one load step up within the cap (never both in the same week), free hand hovering near support instead of resting on it"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended",
+            "note": "The recommended toggle candidate \u2014 it is the training version of the test and the plan's main move",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1, \u00a73.5"
+        },
+        {
+          "move_id": "staggered-stance-light-pick-up",
+          "name": "Staggered-stance light pick-up",
+          "role": "The real-life stance version of the pick-up",
+          "ladder": {
+            "easier": "shorter stagger, higher surface, hand on support throughout",
+            "harder": "longer (still comfortable) stagger, one surface step lower under Section 3.4 rules"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended-second",
+            "note": "Move 3 (staggered-stance pick-up) is the second candidate",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1, \u00a73.5"
+        },
+        {
+          "move_id": "supported-squat-pick-up",
+          "name": "Supported squat pick-up",
+          "role": "The squat-pattern version of the same task",
+          "ladder": {
+            "easier": "higher surface, shallower depth, both hands on support the whole way",
+            "harder": "one hand on support, one surface step lower under Section 3.4 rules"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": null,
+            "note": "Not named as a toggle candidate in \u00a73.5; only Move 2 (recommended) and Move 3 (second candidate) are named.",
+            "status": "not-addressed-in-draft"
+          },
+          "source": "\u00a73.1, \u00a73.5"
+        }
+      ],
+      "alternation_template": {
+        "claimed": false,
+        "reasoning": "The two patterns (hinge and squat) are not an authored session-by-session sequence: both appear in every session, the member's choice inside Move 2 is set by comfort and support not a template, and the test tests one retrieval protocol both times \u2014 it does not test two alternating variants.",
+        "source": "\u00a73.2"
+      },
+      "problem_taxonomy_ids": [
+        "pick_up_floor"
+      ],
+      "eligibility": {
+        "statement": "Any level within the stated limit: assumes the member can stand next to support and can comfortably pick the light test object up from the highest raised surface on their ladder (about counter height, where available). Failing the ladder top means that member is under the eligibility limit and has no baseline.",
+        "entry_requirements": [
+          "PAR-Q+ screening before the first session",
+          "Can stand next to support",
+          "Can comfortably pick the light test object up from the highest raised surface on their ladder (about counter height, where available)"
+        ],
+        "not_right_plan_when": [
+          "Cannot pick the light test object up from the highest raised surface on the ladder \u2014 the plan is simply not the right plan for them yet, and no lower-entry variant is invented",
+          "Back-specific red flags present \u2014 doctor first (pain running down the leg, leg/foot numbness/tingling or new weakness, saddle numbness or new bladder/bowel changes, unchecked post-fall/accident back pain, worsening or night-waking back pain)",
+          "Dizziness when bending, or on standing back up \u2014 doctor first",
+          "Recent back surgery, or a back or hip procedure with restrictions \u2014 the care team's restrictions rule until cleared"
+        ],
+        "source": "\u00a72, \u00a74"
+      }
     },
     {
       "applicability": "own-plan-decided-2026-12-18",
@@ -1230,7 +2185,110 @@
         ],
         "void_attempt": "external interruption only (a person or pet entering the transfer path, the support object moving, a sudden loud startle); one redo on a later day inside the applicable window, reason logged; no same-day redo of a scored task; a pause, a grab, or a low score is the result, never a void"
       },
-      "working_name": "Car and bed transfers side plan"
+      "working_name": "Car and bed transfers side plan",
+      "moves": [
+        {
+          "move_id": "the-bed-sequence",
+          "name": "The bed sequence (the bed task, whole)",
+          "role": "One of the two tasks themselves \u2014 the bed task, whole",
+          "ladder": {
+            "easier": "Stage 1 simulation: the same sequence from a firm chair edge or the bed edge starting seated, extra pillow support behind the back for the lie-down half, more support, fewer round trips",
+            "harder": "less support at the stand, smoother single-flow sequence with no extra repositioning steps; never faster, never without the sit-pause"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended-against",
+            "note": "The whole-task moves (Moves 1\u20132) do not toggle: they need the member's own car or bed, their setting checks, and \u2014 early on \u2014 the companion rule",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1, \u00a73.5"
+        },
+        {
+          "move_id": "the-car-sequence",
+          "name": "The car sequence (the car task, whole)",
+          "role": "One of the two tasks themselves \u2014 the car task, whole",
+          "ladder": {
+            "easier": "Stage 1 simulation: a chair set beside a counter-height support at home, practicing back-up-to-the-seat, controlled sit, and leg swing without the car; at the car, two hands on the door/frame throughout, fewer round trips",
+            "harder": "one hand on support, then fingertips on the door frame; smoother sequence with fewer repositioning steps. Never unsupported, never timed"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended-against",
+            "note": "The whole-task moves (Moves 1\u20132) do not toggle: they need the member's own car or bed, their setting checks, and \u2014 early on \u2014 the companion rule",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1, \u00a73.5"
+        },
+        {
+          "move_id": "seated-leg-swing",
+          "name": "Seated leg swing (shared component)",
+          "role": "Shared component both tasks share, trained in every session",
+          "ladder": {
+            "easier": "smaller swing, hand support on both sides, fewer reps",
+            "harder": "fuller swing to the side, slower return, more reps; trunk stays tall at every level"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended",
+            "note": "Primary toggle candidate \u2014 the components only; described as the most transfer-distinct movement in the plan, the car leg swing trained inside a gym-style session",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1, \u00a73.5"
+        },
+        {
+          "move_id": "supported-stand-and-turn",
+          "name": "Supported stand-and-turn (shared component)",
+          "role": "Shared component both tasks share, trained in every session",
+          "ladder": {
+            "easier": "two hands, smaller turn (an eighth-turn), fewer turns",
+            "harder": "one hand, then fingertips; full quarter-turn both sides, more turns; support always within reach at every level"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended-second",
+            "note": "Second toggle candidate \u2014 the components only (Move 3 primary, Move 4 second)",
+            "status": "parked-pending-gavin"
+          },
+          "source": "\u00a73.1, \u00a73.5"
+        }
+      ],
+      "alternation_template": {
+        "claimed": true,
+        "name": "Transfer Alternation Sequence",
+        "variants": [
+          {
+            "id": "A",
+            "focus": "car focus \u2014 Move 2 (the car sequence) plus the shared components"
+          },
+          {
+            "id": "B",
+            "focus": "bed focus \u2014 Move 1 (the bed sequence) plus the shared components"
+          }
+        ],
+        "advance_rule": "Alternating A, B, A, B\u2026; on a 1-day schedule the alternation runs week to week. The sequence counts sessions wherever they happen and in the order they happen; if life interrupts the pattern, the session still counts with its actual focus logged and the sequence simply resumes with the other task next time.",
+        "test_linkage": "variants_are_test_variables",
+        "source": "\u00a73.2"
+      },
+      "problem_taxonomy_ids": [
+        "car_bed_transfers"
+      ],
+      "eligibility": {
+        "statement": "Any adult, any level, within a stated limit: assumes the member can sit on the front edge of a sturdy chair or firm bed edge, stand up holding support, and turn in place holding support.",
+        "entry_requirements": [
+          "PAR-Q+ screening before the first session",
+          "Can sit on the front edge of a sturdy chair or firm bed edge",
+          "Can stand up holding support",
+          "Can turn in place holding support"
+        ],
+        "not_right_plan_when": [
+          "Cannot sit on a chair/bed edge, stand up holding support, and turn in place holding support \u2014 the plan is simply not the right plan for them yet, and no seated-only or assisted variant is invented",
+          "Recent surgery \u2014 especially a hip replacement \u2014 or any surgery or injury with movement restrictions, still inside a restriction period or not cleared by their care team to practice transfers \u2014 doctor or care team first, restrictions rule",
+          "Dizziness or light-headedness when rolling over, sitting up, or standing \u2014 doctor first if it keeps happening",
+          "New or sudden weakness, especially on one side, or a new change in how an arm or leg works \u2014 doctor first, promptly",
+          "A fall during a transfer, or near-falls that keep happening \u2014 stop; doctor first if the fall caused an injury or cannot be explained"
+        ],
+        "source": "\u00a72"
+      }
     },
     {
       "applicability": "blocked-by-rule",
@@ -1342,7 +2400,106 @@
         ],
         "void_attempt": "external interruption only (a person or pet bumping the member, timer failure); one redo on a later day inside the applicable window (one 7-day extension if the void falls too late in the retest window); no same-day redo \u2014 a second effort test the same day measures the first test, not the member; a slow pace, a rest, a low completion, or stopping early from fatigue is the result, never a void"
       },
-      "working_name": "Energy and mood movement side plan"
+      "working_name": "Energy and mood movement side plan",
+      "moves": [
+        {
+          "move_id": "easy-start",
+          "name": "Easy start",
+          "role": "Session opener / dose-finder \u2014 march or step in place next to support at an easy pace until warmed up; never brisk",
+          "ladder": {
+            "easier": "Slower pace, shorter start (1 minute), hand resting on the counter throughout",
+            "harder": "Full 2 minutes at the top of easy, hand hovering instead of resting (no brisk version)"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended",
+            "note": "Combined toggle candidate with Part 2: the easy marching of Parts 1\u20132, at the easy end of its range, as a gentle closing movement \u2014 the one piece whose nature survives being inside a bigger workout",
+            "status": "parked-pending-gavin"
+          },
+          "source": "Section 3.1 (Part 1); toggle: Section 3.5"
+        },
+        {
+          "move_id": "easy-intervals",
+          "name": "Easy intervals",
+          "role": "Main block, Session A of the alternation sequence \u2014 alternate a slightly brisker march/step with easy marching; teaches effort judgment",
+          "ladder": {
+            "easier": "Shorter brisk intervals, longer easy ones, one hand on the counter",
+            "harder": "Longer brisk intervals at the same effort cap (never above it), fingertips or hovering hand, slightly higher knee lift within comfort"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended",
+            "note": "Combined toggle candidate with Part 1: the easy marching of Parts 1\u20132, at the easy end of its range, as a gentle closing movement",
+            "status": "parked-pending-gavin"
+          },
+          "source": "Section 3.1 (Part 2); toggle: Section 3.5"
+        },
+        {
+          "move_id": "steady-movement",
+          "name": "Steady movement",
+          "role": "Main block, Session B of the alternation sequence \u2014 one steady easy-to-moderate block (marching, step-touches, sit-to-stand as an ingredient, never tested)",
+          "ladder": {
+            "easier": "Fewer sit-to-stands, both hands on the chair or counter for every rep, shorter steady block",
+            "harder": "More sit-to-stands, one hand then fingertips of support, longer block at the same effort cap"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended-against",
+            "note": "Recommended NOT to toggle: Part 3's sit-to-stand ingredient belongs to the Flagship's own leg work there",
+            "status": "parked-pending-gavin"
+          },
+          "source": "Section 3.1 (Part 3); toggle: Section 3.5"
+        },
+        {
+          "move_id": "easy-finish",
+          "name": "Easy finish",
+          "role": "Session closer \u2014 march easy until breathing is back to normal, then log; part of the session, not optional",
+          "ladder": {
+            "easier": "Shorter finish, seated rest to finish if standing feels like too much that day (logged as such)",
+            "harder": "None \u2014 the finish is never progressed"
+          },
+          "toggle": {
+            "flagship_addable": false,
+            "recommendation": "recommended-against",
+            "note": "Recommended NOT to toggle: Part 4's finish is this plan's habit-protector, meaningless outside its own session",
+            "status": "parked-pending-gavin"
+          },
+          "source": "Section 3.1 (Part 4); toggle: Section 3.5"
+        }
+      ],
+      "alternation_template": {
+        "claimed": true,
+        "name": "Intervals\u2013Steady Alternation Sequence",
+        "variants": [
+          {
+            "id": "A",
+            "focus": "Main block = Part 2, easy intervals"
+          },
+          {
+            "id": "B",
+            "focus": "Main block = Part 3, steady movement"
+          }
+        ],
+        "advance_rule": "Sessions alternate A, B, A, B\u2026; on a 1-day schedule the alternation runs week to week; the sequence counts sessions wherever they happen, so the alternation never breaks",
+        "test_linkage": "training_only",
+        "source": "Section 3.2 (\u00a713.22)"
+      },
+      "problem_taxonomy_ids": [
+        "energy_mood"
+      ],
+      "eligibility": {
+        "statement": "Any adult, any level, within a stated limit: the plan assumes the member can march or step in place next to support and sit down and stand up from a sturdy chair holding support; a member who cannot do that is not failed \u2014 the plan is simply not the right plan for them yet, and no seated-only variant is invented. Entry is set by the member's own baseline test and comfort, never by their energy/mood rating, which never sets a level or a dose. No test-exempt start is stated in this draft (see notes)",
+        "entry_requirements": [
+          "PAR-Q+ screening before the first session (doctor clearance recommended, not a gate, except chest pain, dizziness/fainting, or 'medically supervised only', where clearance comes first)",
+          "Can march or step in place next to support and sit down and stand up from a sturdy chair holding support"
+        ],
+        "not_right_plan_when": [
+          "Cannot march/step in place next to support and sit down and stand up from a sturdy chair holding support (no seated-only variant in this plan)",
+          "Persistent-fatigue doctor-first flags: new unexplained tiredness, or tiredness getting worse; tiredness alongside other changes (weight loss/gain without trying, breathless doing very little, sleeping badly and still wiped out all day); feeling low most days for weeks, or losing interest in things that used to matter \u2014 doctor first",
+          "Not a treatment for low mood, depression, anxiety, fatigue, or any other condition"
+        ],
+        "source": "Section 2"
+      }
     }
   ],
   "catalog_count": {
@@ -1365,7 +2522,12 @@
       "problem": "the one problem, framed as the task it makes easier; no condition, no medical claim",
       "shape": "decided side-plan shape values (lifelong routine, on-ramp weeks, days/week, session minutes, schedules); toggle_session_counting (optional, inside shape): whether toggled-in work counts toward the plan's own sessions, where the finalized draft states it (shelf spec \u00a75.4.6)",
       "test": "baseline/retest definition: variables, protocol values, timing",
-      "working_name": "internal label used in drafts"
+      "working_name": "internal label used in drafts",
+      "moves": "optional (shelf spec 5.1.1): structured move list extracted from the finalized draft \u2014 per move: move_id, name (draft's words), role, easier/harder ladder endpoints, toggle {flagship_addable (Gavin-set per 13.7; false until he sets it), recommendation + status recorded as data, never as decided where the draft parks it}, source section",
+      "alternation_template": "optional (shelf spec 5.1.1/5.5.2): the 13.22 alternation exception as data \u2014 claimed plans carry name, variants (A/B), advance_rule, test_linkage; unclaimed plans carry claimed:false with the draft's reasoning",
+      "problem_taxonomy_ids": "optional (shelf spec 5.1.1): ids from the closed 13.17 problem taxonomy (onboarding/quiz spec section 5 table) that this plan answers; read by the onboarding match and the public quiz",
+      "eligibility": "optional (shelf spec 5.1.1): the plan's entry limit / not-right-plan conditions as data, extracted from the finalized draft (statement, entry_requirements, not_right_plan_when, source); the not-right-plan behaviour reads this field, not a plan id",
+      "ceiling_threshold": "optional: numeric ceiling rule for the test where the finalized draft states one (rule, values, status as the draft flags it \u2014 draft thresholds stay flagged Gavin/legal confirm), extracted from the finalized draft"
     },
     "enums": {
       "applicability": [
