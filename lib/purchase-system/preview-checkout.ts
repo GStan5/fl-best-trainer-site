@@ -117,6 +117,14 @@ export class PreviewStripeTransport {
         body: { id, url: `https://pay.preview.invalid/session/${this.seq}`, status: "open" },
       };
     }
+    if (req.method === "POST" && req.path === "/refunds") {
+      // S-B2b: the refund rail runs through the same Adapter, so the
+      // double serves refunds the way Stripe does — an id and a
+      // succeeded status — and the request stays in `requests` for
+      // the walks to inspect (amount, payment intent, idempotency).
+      const id = `re_preview_${++this.seq}`;
+      return { status: 200, body: { id, status: "succeeded" } };
+    }
     if (req.method === "GET" && req.path.startsWith("/checkout/sessions/")) {
       const id = decodeURIComponent(req.path.slice("/checkout/sessions/".length));
       const session = this.sessions.get(id);

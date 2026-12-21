@@ -163,3 +163,72 @@ test("B-08 referral settlement, end to end through the wired flagship path: the 
   assert.equal(refAfter.referral.grants.length, 1);
   assert.ok(refAfter.credits.some((c) => c.type === "referral" && c.status === "vested"), "the $10 thank-you vests on the friend's first buy");
 });
+
+// ——— S-B2b: the refund rail + failure surface, wired ———
+
+import {
+  executeWiredRefund, wiredFailureViews, wiredRefundRemedies,
+} from "./wired-checkout";
+
+test("B2b duplicate charge: a second transaction for one session records a remedy; the wired rail refunds it exactly once", async () => {
+  const root = mkdtempSync(join(tmpdir(), "wired-"));
+  const { ctx, transport } = makeCtx(root);
+  const person = ensurePerson(ctx, "dup-wired@example.com", T0);
+  const begun = await beginWiredCheckout(ctx, person.person_id, "flagship_package", T0 + DAY);
+  const first = await pay(ctx, transport, begun.provider_session_id!, T0 + DAY);
+  assert.equal(first.outcome, "settled");
+
+  // The provider reports the SAME session paid again under a second
+  // transaction (a double charge): re-sign a cloned event with the
+  // second transaction id, exactly as the provider would send it.
+  const original = transport.webhookFor(begun.provider_session_id!, "paid", T0 + DAY);
+  const body = JSON.parse(original.rawBody) as {
+    id: string; data: { object: { payment_intent: string } };
+  };
+  body.id = "evt_preview_duplicate_second";
+  body.data.object.payment_intent = "pi_preview_second_charge";
+  const rawBody = JSON.stringify(body);
+  const dup = await receiveWiredWebhook(ctx, rawBody, transport.sign(rawBody, T0 + DAY), T0 + DAY);
+  assert.equal(dup.outcome, "duplicate_charge");
+
+  const remedies = wiredRefundRemedies(ctx, person.person_id);
+  assert.equal(remedies.length, 1);
+  assert.equal(remedies[0].status, "recorded");
+  assert.equal(remedies[0].amount, 763);
+  assert.equal(remedies[0].provider_transaction_id, "pi_preview_second_charge");
+
+  // The failure surface shows the case in customer words.
+  const failures = wiredFailureViews(ctx, person.person_id);
+  assert.ok(failures.length >= 1);
+
+  const executed = await executeWiredRefund(ctx, person.person_id, remedies[0].remedy_id, T0 + DAY);
+  assert.equal(executed.outcome, "executed");
+  assert.equal(executed.remedy.status, "executed");
+  assert.ok(executed.remedy.provider_refund_ref, "the provider's refund reference is recorded");
+
+  const again = await executeWiredRefund(ctx, person.person_id, remedies[0].remedy_id, T0 + DAY);
+  assert.equal(again.outcome, "already_executed");
+});
+
+test("B2b ownership: a remedy cannot be executed through another buyer's door", async () => {
+  const root = mkdtempSync(join(tmpdir(), "wired-"));
+  const { ctx, transport } = makeCtx(root);
+  const person = ensurePerson(ctx, "owner@example.com", T0);
+  const other = ensurePerson(ctx, "other@example.com", T0);
+  const begun = await beginWiredCheckout(ctx, person.person_id, "flagship_package", T0 + DAY);
+  await pay(ctx, transport, begun.provider_session_id!, T0 + DAY);
+  const original = transport.webhookFor(begun.provider_session_id!, "paid", T0 + DAY);
+  const body = JSON.parse(original.rawBody) as {
+    id: string; data: { object: { payment_intent: string } };
+  };
+  body.id = "evt_preview_duplicate_owner";
+  body.data.object.payment_intent = "pi_preview_second_owner";
+  const rawBody = JSON.stringify(body);
+  await receiveWiredWebhook(ctx, rawBody, transport.sign(rawBody, T0 + DAY), T0 + DAY);
+  const remedy = wiredRefundRemedies(ctx, person.person_id)[0];
+  await assert.rejects(
+    () => executeWiredRefund(ctx, other.person_id, remedy.remedy_id, T0 + DAY),
+    /does not belong/,
+  );
+  assert.equal(wiredRefundRemedies(ctx, person.person_id)[0].status, "recorded");
+});

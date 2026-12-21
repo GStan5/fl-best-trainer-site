@@ -360,3 +360,55 @@ export async function receiveWiredWebhook(
     },
   };
 }
+
+// ——— S-B2b (G1 plan Stage 2): the refund rail, wired ———
+// B2a wired settlement; B2b wires the money-out paths onto the same
+// context: the buyer's recorded refund remedies (duplicate charges,
+// mismatches, window-voids — recorded by the engine at settlement)
+// execute through the Adapter under the remedy's idempotency key,
+// and the buyer's failure cases read as the failure-case surface
+// (the dunning view: what failed, in customer words, and what
+// happens next). Remedies live in the CheckoutBook (process state,
+// the stated B2a seam); the rail's execution mutates the remedy in
+// place, and a re-execution is refused by the engine as
+// already_executed — the provider is never charged twice for one
+// remedy.
+
+import { buyerFailureViews, type FailureView } from "./failures";
+import {
+  executeRefundRemedy, type RefundExecutionResult,
+} from "./refunds";
+import type { RefundRemedy } from "./checkout-flow";
+
+export type { FailureView, RefundExecutionResult };
+export type WiredRemedy = RefundRemedy;
+
+/** The buyer's recorded refund remedies, newest first. */
+export function wiredRefundRemedies(ctx: WiredContext, personId: string): RefundRemedy[] {
+  return ctx.book.refund_remedies
+    .filter((x) => x.person_id === personId)
+    .slice()
+    .reverse();
+}
+
+/** Execute ONE of the buyer's remedies through the provider rail.
+ *  A remedy that is not the buyer's is refused here, before the
+ *  engine is touched. */
+export async function executeWiredRefund(
+  ctx: WiredContext, personId: string, remedyId: string, now: number,
+): Promise<RefundExecutionResult> {
+  const remedy = ctx.book.refund_remedies.find((x) => x.remedy_id === remedyId);
+  if (!remedy) throw new Error(`unknown refund remedy ${remedyId}`);
+  if (remedy.person_id !== personId) {
+    throw new Error(`refund remedy ${remedyId} does not belong to this buyer`);
+  }
+  const r = load(ctx);
+  const result = await executeRefundRemedy(ctx.book, r, ctx.adapter, remedyId, now);
+  save(ctx, r);
+  return result;
+}
+
+/** The buyer's failure-case surface (dunning view). */
+export function wiredFailureViews(ctx: WiredContext, personId: string): FailureView[] {
+  return buyerFailureViews(ctx.book, personId);
+}
