@@ -13,6 +13,9 @@ import {
   programRestPreference, renderDay, resolveSetDone, resolveUnlock, sessionSatisfied, summarizeSession,
 } from "../../lib/workout-skeleton/engine";
 import { CONFIG } from "../../lib/workout-skeleton/config";
+import {
+  EQUIPMENT_PROFILES, applyEquipmentProfile, noEquipmentFallbackNote, profileIdForEquipment,
+} from "../../lib/workout-skeleton/equipment-profiles";
 import { CATALOG, FLAGSHIP_TEMPLATE, GRIP_TEMPLATE, BALANCE_TEMPLATE, EXERCISE_BY_ID, TEMPLATES } from "../../lib/workout-skeleton/data";
 import { MEMBERS, TODAY } from "../../lib/workout-skeleton/mock";
 import type {
@@ -95,6 +98,7 @@ interface CardProps {
   disabled: boolean;
   boundaryWording: string;
   cantDo: { ok: true; name: string } | { ok: false } | null;
+  noEquipmentNote: string | null;
   variantInfo: { planName: string; variantName: string; doseLabel: string; position: string; count: number } | null;
   onRestPref: (v: number) => void;
   onUpdate: (i: number, patch: Partial<SessionSetState>) => void;
@@ -138,6 +142,9 @@ function ExerciseCard(p: CardProps) {
     return (
       <div style={{ border: "1px solid #d6d3d1", borderRadius: 12, padding: "10px 16px", marginBottom: 16, background: "#f5f5f4", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <strong style={{ fontSize: 17 }}>✓ {ex.name}</strong>
+        {p.noEquipmentNote && (
+          <span style={{ fontSize: 14, fontWeight: 600, color: "#92400e", background: "#fef3c7", border: "1px solid #fcd34d", borderRadius: 999, padding: "2px 10px" }}>{p.noEquipmentNote}</span>
+        )}
         <span style={{ fontSize: 15, color: "#44403c" }}>
           {doneCount} of {sets.length} sets logged{skippedCount > 0 ? `, ${skippedCount} skipped` : ""}
         </span>
@@ -159,6 +166,9 @@ function ExerciseCard(p: CardProps) {
         <strong style={{ fontSize: 20 }}>{ex.name}</strong>
         <span style={{ fontSize: 18 }}>{doseTextFor(ex, entry.dose)}</span>
       </div>
+      {p.noEquipmentNote && (
+        <div style={{ fontSize: 15, fontWeight: 600, color: "#92400e", background: "#fef3c7", border: "1px solid #fcd34d", borderRadius: 8, padding: "6px 10px", marginTop: 6 }}>{p.noEquipmentNote}</div>
+      )}
       {entry.source === "unlock" && (
         <div style={{ fontSize: 14, color: "#7c2d12" }}>From your {entry.source_plan_name} — swapped in, in place of {EXERCISE_BY_ID[entry.displaced_exercise_id ?? ""]?.name ?? "another exercise"}</div>
       )}
@@ -336,6 +346,8 @@ const bestText = (ex: Exercise, best: [number, number]): string =>
 export default function WorkoutPreviewPage() {
   const [memberId, setMemberId] = useState(MEMBERS[0].id);
   const [member, setMember] = useState<MemberState>(() => JSON.parse(JSON.stringify(MEMBERS[0])));
+  const [equipmentProfileId, setEquipmentProfileId] = useState<string>(
+    () => profileIdForEquipment(MEMBERS[0].profile.equipment) ?? EQUIPMENT_PROFILES[0].id);
   const [day, setDay] = useState<"push" | "pull" | "legs" | "grip" | "balance">("push");
   const [boundaryStop, setBoundaryStop] = useState(false);
   const [report, setReport] = useState<ReportData | null>(null);
@@ -363,9 +375,19 @@ export default function WorkoutPreviewPage() {
     const m = MEMBERS.find((x) => x.id === id)!;
     setMemberId(id);
     setMember(JSON.parse(JSON.stringify(m)));
+    setEquipmentProfileId(profileIdForEquipment(m.profile.equipment) ?? EQUIPMENT_PROFILES[0].id);
     setBoundaryStop(false); setReport(null); setPendingUnlock(null);
     setSetsByKey({}); setSwapsByKey({}); setExtraPain([]);
     setPainSnapshot(m.pain_events);
+  };
+  const pickEquipmentProfile = (profileId: string) => {
+    // Page state only (synthetic member): sets profile.equipment and the
+    // existing engine re-renders the day. Logged sets are keyed per
+    // program/day/entry in setsByKey and are deliberately NOT touched here,
+    // so switching equipment mid-logging cannot corrupt any day's sets.
+    setEquipmentProfileId(profileId);
+    setMember((m) => applyEquipmentProfile(m, profileId));
+    setReport(null); setPendingUnlock(null);
   };
   const pickDay = (d: typeof day) => {
     // Moving to another day is the next render: today's pain events now count.
@@ -614,6 +636,20 @@ export default function WorkoutPreviewPage() {
           {MEMBERS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
         </select>
       </label>
+      <div style={{ marginTop: 14, border: "1px solid #e7e5e4", borderRadius: 12, padding: 14, background: "#fff" }}>
+        <strong id="equipment-profile-label">Equipment profile</strong>
+        <p style={{ fontSize: 14, margin: "4px 0 0", color: "#44403c" }}>
+          The plan updates to what you have. Pick where you are training — every item is optional, and you can change it any time.
+          Preview only: this changes the synthetic member on this page only; nothing is saved.
+        </p>
+        <div role="group" aria-labelledby="equipment-profile-label" style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+          {EQUIPMENT_PROFILES.map((profile) => (
+            <button key={profile.id} onClick={() => pickEquipmentProfile(profile.id)}
+              aria-pressed={equipmentProfileId === profile.id}
+              style={equipmentProfileId === profile.id ? btnPrimary : btn}>{profile.label}</button>
+          ))}
+        </div>
+      </div>
       <div style={{ marginTop: 12, display: "flex", gap: 6, flexWrap: "wrap" }}>
         {(["push", "pull", "legs", "grip", "balance"] as const).map((d) => (
           <button key={d} onClick={() => pickDay(d)}
@@ -786,6 +822,7 @@ export default function WorkoutPreviewPage() {
                   return r.ok ? { ok: true as const, name: r.exercise.name ?? r.exercise.id } : { ok: false as const };
                 })()}
                 variantInfo={variantInfo}
+                noEquipmentNote={noEquipmentFallbackNote(entry.reason)}
                 onRestPref={(v) => setRestPref(template.id, v)}
                 onUpdate={(i, patch) => updateSet(entry, i, patch)}
                 onDone={(i) => doneSet(entry, i)}
