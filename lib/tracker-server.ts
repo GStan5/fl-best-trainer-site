@@ -137,6 +137,22 @@ export async function resolveTierForEmail(
   return { tier, cycleAnchorMonday };
 }
 
+/** Owned products for a member, from `purchase_emails` (status
+ *  'sent') — the same query shape as resolveTierForEmail (B10b:
+ *  the completion choice set derives Flagship ownership from
+ *  these rows — see lib/completion.ts deriveFlagshipBuyer). */
+export async function readOwnedProducts(
+  sql: SqlTag,
+  email: string
+): Promise<Array<{ product: string; created_at: string }>> {
+  const rows = (await sql`
+    SELECT product, created_at FROM purchase_emails
+    WHERE lower(email) = ${normalizeTrackerEmail(email)} AND status = 'sent'
+    ORDER BY created_at ASC
+  `) as unknown as Array<{ product: string; created_at: string }>;
+  return rows;
+}
+
 export interface MemberLogs {
   sessions: SessionLogRow[];
   sets: SetLogRow[];
@@ -309,4 +325,4 @@ export function consistencyClaimGrant(email: string, claimDate: string) {
   return creditGrantForMilestone(email, "consistency", `${claimDate}T12:00:00.000Z`);
 }
 
-export { addMonths };
+export { addMonths, detectTrackingStatuses };
