@@ -64,6 +64,21 @@ const moreStats = [
   },
 ];
 
+const emptyGymStats = [
+  {
+    figure: "46% expect to — 22% do",
+    text: "46% of hotel guests arrive expecting to use the gym; only 22% actually do. The room wins the booking, then sits there.",
+    source:
+      "Cornell Center for Hospitality Research — 782 guests at 33 hotels, surveyed before and after their stays",
+  },
+  {
+    figure: "7% daily — ~45% almost never",
+    text: "In residential communities, only 7% of residents with an on-site gym use it daily, and about 45% use it less than once a month or never.",
+    source:
+      "NMHC / Grace Hill, 2024 Renter Preferences Survey — more than 172,000 renters",
+  },
+];
+
 const whatWeDo = [
   {
     title: "We come to you",
@@ -184,6 +199,116 @@ export default function ForBusinesses() {
             </Link>
             <p className="text-white/50 text-sm mt-4">
               That link opens a sample page for a fictional property.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* What the empty gym costs */}
+      <section className="py-16 md:py-20 bg-white">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-6xl mx-auto">
+            <h2 className="font-heading text-3xl md:text-4xl font-bold text-navy mb-4">
+              What the Empty Gym Costs
+            </h2>
+            <p className="text-gray-dark text-lg leading-relaxed mb-10 max-w-3xl">
+              The gym is already built, and the space is already paid for. The
+              question is what an unorganized room returns for it. Here is the
+              published picture — an industry adviser&apos;s modelled estimate
+              and the usage surveys, each with its source printed beside it.
+            </p>
+
+            {/* The cost, per year and per month */}
+            <div className="bg-navy rounded-2xl p-6 sm:p-8 mb-6">
+              <div className="grid sm:grid-cols-2 gap-6 text-center mb-6">
+                <div className="bg-white/[0.06] border border-white/10 rounded-xl p-6">
+                  <p className="text-white/70 text-sm font-heading font-semibold uppercase tracking-wide mb-2">
+                    Per year
+                  </p>
+                  <p className="font-heading text-4xl md:text-5xl font-bold text-white">
+                    ≈$100,000
+                  </p>
+                </div>
+                <div className="bg-white/[0.06] border border-white/10 rounded-xl p-6">
+                  <p className="text-white/70 text-sm font-heading font-semibold uppercase tracking-wide mb-2">
+                    Per month
+                  </p>
+                  <p className="font-heading text-4xl md:text-5xl font-bold text-white">
+                    ≈$8,300
+                  </p>
+                </div>
+              </div>
+              <p className="text-white/80 leading-relaxed mb-4">
+                That is the opportunity cost Cushman &amp; Wakefield&apos;s
+                head of hospitality research calculates for a typical 200-room
+                hotel&apos;s gym — the guest rooms the same space could be —
+                on the assumption that only about 20% of guests ever use the
+                gym. The monthly figure is that annual estimate divided by
+                twelve. It is a modelled estimate for a typical property, not
+                a measurement of yours.
+              </p>
+              <p className="text-white/50 text-sm">
+                Source: Cushman &amp; Wakefield, modelled estimate reported by
+                Hospitality Net, July 2026
+              </p>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-6 mb-14">
+              {emptyGymStats.map((stat) => (
+                <div
+                  key={stat.figure}
+                  className="bg-gray-lightest rounded-2xl border border-navy-100 p-6 sm:p-8"
+                >
+                  <p className="font-heading text-3xl md:text-4xl font-bold text-royal mb-3">
+                    {stat.figure}
+                  </p>
+                  <p className="text-gray-darkest text-base leading-relaxed mb-4">
+                    {stat.text}
+                  </p>
+                  <p className="text-gray-dark text-sm">
+                    Source: {stat.source}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <h3 className="font-heading text-2xl md:text-3xl font-bold text-navy mb-4">
+              What Changes When the Gym Runs a Program
+            </h3>
+            <p className="text-gray-dark text-lg leading-relaxed mb-8 max-w-3xl">
+              The same industry data, from the other side: properties whose
+              wellness offering is a real operation — programmed and used, not
+              just a room with a key card — against properties with none.
+            </p>
+
+            <div className="bg-gray-lightest rounded-2xl border border-navy-100 p-6 sm:p-8 mb-10">
+              <p className="font-heading text-4xl md:text-5xl font-bold text-royal mb-3">
+                108% more
+              </p>
+              <p className="text-gray-darkest text-base leading-relaxed mb-4">
+                Total revenue per available room at hotels with a major
+                wellness operation, compared with hotels with no wellness
+                offering — across more than 11,000 hotels&apos; actual
+                profit-and-loss data. Two fences, printed with the figure: this
+                is revenue per room, not occupancy; and &ldquo;wellness&rdquo;
+                in this dataset is broadly defined, including spa and leisure
+                revenue. It is not a promise about any one property — it is
+                the size of the gap the largest dataset in the industry
+                measures.
+              </p>
+              <p className="text-gray-dark text-sm">
+                Source: RLA Global × HotStats, Wellness Real Estate Report,
+                2024 data
+              </p>
+            </div>
+
+            <p className="text-gray-darkest text-lg leading-relaxed max-w-3xl">
+              Your gym&apos;s number will be your own — no national figure can
+              stand in for it. The arithmetic is simple: what the room costs
+              you in a year, divided by how many people actually walk into it.
+              The pricing further down this page is worked out the same way,
+              in the open — and when you apply, we run these numbers on your
+              gym&apos;s actual figures, with you.
             </p>
           </div>
         </div>
