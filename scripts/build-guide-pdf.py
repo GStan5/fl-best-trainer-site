@@ -146,6 +146,9 @@ p("**If you answered YES to any question:** talk to your doctor before you start
 p("**If you answered YES to question 2 (chest pain), question 3 (dizziness or losing consciousness), or question 7 (medically supervised only):** do not start this program until you have talked to your doctor and they say you can start.")
 p("This check is good for 12 months, and it stops being valid if your health changes — if it does, answer the questions again before you train.")
 
+h2("The fine print, in plain words")
+p("This guide is general fitness education. It is not medical advice, and it doesn't diagnose or treat any condition. Check with your doctor before you start — especially if you have a medical condition, you've had surgery, or you've had a joint replaced. Do the PAR-Q+ health check above first, and answer it honestly. If anything in this guide causes pain, dizziness, or chest discomfort, stop and get checked out. By using this guide, you take part at your own risk.")
+
 h1("Why this works after 50")
 p("After 50, adults steadily lose muscle if they do nothing about it. Balance reactions slow down. Bones thin out. That's the bad news, and it's just biology.")
 p("The good news: it's reversible. Muscle responds to resistance at any age. Balance is a skill — it improves with practice, like any skill. Bone density responds to loading. None of this requires a gym, heavy weights, or \"no pain, no gain.\" It requires the right movements, done consistently, with good form.")

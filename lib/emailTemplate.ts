@@ -156,6 +156,16 @@ function socialLinksText(): string {
   return `Follow along: ${links.map((l) => `${l.label} ${l.url}`).join(" | ")}`;
 }
 
+// The short-form disclaimer (Gavin's ruling, 2026-12-21): a standard
+// fitness-education disclaimer goes in the free guide, on /start, and
+// in this footer now; lawyer review stays gated on the PAID launch and
+// its waiver only. This wording is standard template language, not
+// lawyer-written, and must never be described as lawyer-reviewed. The
+// full text lives in the guide and on /start — this is the short form
+// with the pointer.
+export const EMAIL_DISCLAIMER_LINE =
+  "Plain-words disclaimer: this is fitness education, not medical advice. Do the PAR-Q+ health check first, and stop if anything causes pain, dizziness, or chest discomfort. Full disclaimer: flbesttrainer.com/start";
+
 // The forward line (research B10) — weekly only, zero-infrastructure
 // referral: one line, no per-subscriber links, no tracking, no
 // rewards. The real referral program waits for Phase 2 tracking.
@@ -199,6 +209,7 @@ export function renderEmailFooterHtml(opts: {
     ${forward}
     <p style="margin: 0 0 10px;">${escapeHtml(whyYouGetThisLine(opts.source))}</p>
     <p style="margin: 0 0 10px;">${opts.footerBusiness}<br />${opts.footerAddress}</p>
+    <p style="margin: 0 0 10px;">${EMAIL_DISCLAIMER_LINE}</p>
     <p style="margin: 0;"><a href="${opts.unsubscribeUrl}" style="color: #1D4ED8; text-decoration: underline;">Unsubscribe</a> any time &mdash; one click, no questions.</p>
   `;
 }
@@ -227,6 +238,7 @@ export function renderEmailFooterText(opts: {
     whyYouGetThisLine(opts.source),
     opts.footerBusiness,
     opts.footerAddress,
+    EMAIL_DISCLAIMER_LINE,
     `Unsubscribe any time: ${opts.unsubscribeUrl}`,
   ].join("\n");
 }

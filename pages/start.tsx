@@ -193,6 +193,15 @@ export default function StartPage() {
               few short tips over the next week, then one short email a
               week. Unsubscribe anytime.
             </p>
+
+            <p className="text-white/50 text-sm text-center mt-4">
+              One plain-words note: this guide is fitness education, not
+              medical advice. It starts with the PAR-Q+ health check — do
+              that first, check with your doctor if you have a medical
+              condition or a joint replacement, and stop if anything causes
+              pain, dizziness, or chest discomfort. The full disclaimer is
+              in the guide.
+            </p>
           </div>
         </div>
       </section>
