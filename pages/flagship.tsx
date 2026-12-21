@@ -14,8 +14,9 @@
 // The bottom panel is the preview driver: it shows the flow state and the
 // price_lock record as data, and its buttons advance a simulated clock so
 // the whole flow can be walked in one sitting. No database, no real email,
-// no checkout — purchase buttons record the mock purchase the engine
-// returns. Zero-contact throughout: every action is a button on this page.
+// no real checkout — purchase buttons record the purchase-system engine's
+// own purchase record (with its bridge grant) in the page's state.
+// Zero-contact throughout: every action is a button on this page.
 
 import { useMemo, useState } from "react";
 import Head from "next/head";
@@ -26,6 +27,7 @@ import {
   programOnlyPriceReason, starterOfferLines, startTrial, takeStarter,
 } from "../lib/hero-flow/flow";
 import { FLOW_CONFIG as C } from "../lib/hero-flow/config";
+import { latestPurchaseRecord } from "../lib/hero-flow/purchase-bridge";
 import { DEMO_ACCOUNT_ID, DEMO_EMAIL, DEMO_NOW, demoInitialState } from "../lib/hero-flow/mock";
 import type { FlowState } from "../lib/hero-flow/types";
 
@@ -448,6 +450,10 @@ export default function FlagshipLanding() {
           </div>
           <p style={{ ...S.note, marginTop: 12 }}>price_lock record (the promise, as data):</p>
           <pre style={S.pre}>{JSON.stringify(state.price_lock, null, 2) ?? "null — no account yet"}</pre>
+          <p style={{ ...S.note, marginTop: 12 }}>
+            purchase-system record (the one engine&apos;s purchase + bridge grant, as data):
+          </p>
+          <pre style={S.pre}>{JSON.stringify(latestPurchaseRecord(state), null, 2) ?? "null — no purchase yet"}</pre>
           <p style={{ ...S.note, marginTop: 12 }}>
             Emails this flow would send (seam — recorded, never sent in preview):{" "}
             {state.emails.length === 0 ? "none yet" : ""}

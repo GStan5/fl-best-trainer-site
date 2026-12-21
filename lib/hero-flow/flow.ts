@@ -4,14 +4,18 @@
 //
 // SUBORDINATION (overlook fix, 2026-12-11): this engine is TIME-TRUSTING
 // (every buy re-derives time-driven transitions from `now` before acting)
-// and owns NO price rules. Prices and reason sentences come from the one
-// purchase-system resolver, reached through the adapter below — the
-// resolver is the single rulebook for window / lock / completer / promo /
-// list composition, so this flow cannot diverge from it again.
+// and owns NO price rules and NO purchase records. Prices and reason
+// sentences come from the one purchase-system resolver, and purchases
+// are recorded by the purchase-system engine with their bridge grants,
+// both reached through the adapter in purchase-bridge.ts — the engine
+// is the single rulebook for window / lock / completer / promo / list
+// composition, so this flow cannot diverge from it again.
 
 import { FLOW_CONFIG as C } from "./config";
 import type { FlowState, MockEmail, PriceLock } from "./types";
-import { resolvePrice } from "../purchase-system/resolver";
+import {
+  createFlowRegistry, personForFlow, recordJourneyPurchase, resolvedForJourney,
+} from "./purchase-bridge";
 import type { Person, ResolvedPrice } from "../purchase-system/types";
 
 const HOUR = 3600_000;
@@ -23,6 +27,8 @@ export const initialState = (): FlowState => ({
   stage: "landing",
   account_id: null,
   account_email: null,
+  registry: createFlowRegistry(),
+  person_id: null,
   window_opens_at: null,
   window_closes_at: null,
   window_door: null,
@@ -52,106 +58,19 @@ function requireStage(state: FlowState, stages: FlowState["stage"][], what: stri
 }
 
 // ——— The adapter: FlowState → the resolver's Person ———
-// The flow's records ARE the spine records, in the page's smaller shapes;
-// this translation is the only bridge, and it is total: window, lock,
-// trial, starter, and any purchase all cross it, so resolvePrice sees
-// exactly what the purchase-system spine would see.
+// The translation lives in purchase-bridge.ts, the one bridge between
+// this flow and the purchase-system engine. It is total: window, lock,
+// trial, starter, and any purchase all cross it, so the engine sees
+// exactly what the purchase-system spine would see. Kept under its
+// original name for existing callers.
 
 export function toResolverPerson(state: FlowState): Person {
-  return {
-    person_id: state.account_id ?? "hero-flow-visitor",
-    business_id: "fl-best-trainer",
-    account_ids: state.account_id ? [state.account_id] : [],
-    emails: state.account_email ? [state.account_email] : [],
-    payment_identity_ids: [],
-    window: state.window_opens_at && state.window_closes_at
-      ? {
-          opened_at: state.window_opens_at,
-          closes_at: state.window_closes_at,
-          door: state.window_door ?? "account_creation",
-          consumed_at: state.purchase ? state.window_closes_at : null,
-        }
-      : null,
-    lock: state.price_lock
-      ? {
-          locked_package_price: state.price_lock.locked_package_price,
-          armed_at: state.price_lock.armed_at,
-          return_opens_at: state.price_lock.return_window_opens_at,
-          return_closes_at: state.price_lock.return_window_closes_at,
-          status: state.price_lock.status,
-        }
-      : null,
-    starter: state.starter_started_at
-      ? {
-          started_at: state.starter_started_at,
-          completed_at: state.starter_completed_at,
-          // The road into Starter crosses the adapter too (S2): the
-          // resolver's completer price branches on it.
-          via: state.starter_via,
-        }
-      : null,
-    trial: state.trial_started_at
-      ? {
-          started_at: state.trial_started_at,
-          completes_at: state.trial_completes_at ?? state.trial_started_at,
-          completed_at: state.trial_completed_at,
-        }
-      : null,
-    membership: null, // the hero flow models no membership; the bridge (S3) reads it as none
-    purchases: state.purchase
-      ? [{
-          purchase_id: "hero-flow-purchase",
-          business_id: "fl-best-trainer",
-          account_id: state.account_id ?? "hero-flow-visitor",
-          person_id: state.account_id ?? "hero-flow-visitor",
-          provider_transaction_id: null,
-          purchased_at: state.window_opens_at ?? iso(0),
-          currency: "USD",
-          amount_paid: state.purchase.price,
-          list_price: state.purchase.price,
-          product_kind: state.purchase.kind === "package" ? "flagship_package" : "flagship_program_only",
-          // The spec door for the flow's finer `via` state (S1 mapping,
-          // lib/purchase-system/types.ts): both lock moments record as
-          // the one trial_lock door.
-          door: state.purchase.via === "lock_return" || state.purchase.via === "trial_early"
-            ? "trial_lock"
-            : state.purchase.via,
-          price_reason: "Hero-flow preview purchase — priced by the one resolver.",
-          window_reference: null,
-          payment_identity_id: "hero-flow-preview",
-          entitlements: [],
-          credit_basis: state.purchase.price,
-          credit_window_opens_at: null,
-          credit_window_closes_at: null,
-          credit_state: "pending_retest",
-          credit_redeemed_amount: 0, // consumption field — the hero flow spends no bridge credit
-          payment_composition: null, // consumption field — the hero flow applies no credit
-          guarantee_state: "in_block",
-          guarantee_claim_id: null,
-          failure_state: null, // S6 field — this adapter record stands in no failure state
-          fulfilment_state: "fulfilled",
-          chargeback: null, // S7 field — no dispute stands against this preview record
-
-          events: [],
-          refunded_at: null,
-          ownership_ended_at: null,
-        }]
-      : [],
-    credits: [],
-    referral: {
-      code: "ref-hero-flow", referred_buyers: 0,
-      pending_thank_you_keys: [], grants: [], owned_plan_ids: [],
-    },
-    referred_by_person_id: null,
-    referred_via_code: null,
-    grand_slam_founder: false,
-    created_at: state.window_opens_at ?? iso(0),
-  };
+  return personForFlow(state);
 }
 
 /** The one resolver's answer for this flow state — price AND reason. */
 export function resolvedFor(state: FlowState, product: "package" | "program_only", now: number): ResolvedPrice {
-  return resolvePrice(toResolverPerson(state), product, now);
+  return resolvedForJourney(state, product, now);
 }
 
 export function packagePriceFor(state: FlowState, now: number): number {
@@ -223,7 +142,11 @@ const BUYABLE: FlowState["stage"][] = [
 export function buyPackage(state: FlowState, now: number): FlowState {
   const s = applyTime(state, now); // the clock is checked HERE, not trusted from the stage
   requireStage(s, BUYABLE, "buyPackage");
-  const resolved = resolvedFor(s, "package", now);
+  // The purchase is the engine's: checkout() resolves, enforces
+  // one-window-per-person at payment, and records the settled
+  // purchase; the bridge grant lands on that record (purchase-bridge).
+  const journey = recordJourneyPurchase(s, "package", now);
+  const resolved = journey.resolved;
   const lock: PriceLock | null =
     s.price_lock && (resolved.state === "window" || resolved.state === "lock_return" || resolved.state === "trial_early")
       ? { ...s.price_lock, status: "spent" }
@@ -231,7 +154,9 @@ export function buyPackage(state: FlowState, now: number): FlowState {
   return {
     ...s,
     stage: "owned",
-    purchase: { kind: "package", price: resolved.price, via: resolved.state },
+    registry: journey.registry,
+    person_id: journey.purchase.person_id,
+    purchase: { kind: "package", price: journey.purchase.amount_paid, via: resolved.state },
     price_lock: lock,
   };
 }
@@ -239,9 +164,10 @@ export function buyPackage(state: FlowState, now: number): FlowState {
 export function buyProgramOnly(state: FlowState, now: number): FlowState {
   const s = applyTime(state, now);
   requireStage(s, BUYABLE, "buyProgramOnly");
-  const resolved = resolvedFor(s, "program_only", now);
+  const journey = recordJourneyPurchase(s, "program_only", now);
+  const resolved = journey.resolved;
   // A window-priced purchase consumes the window claim, whichever product
-  // it buys (mirrors purchase-system checkout).
+  // it buys (the engine's checkout consumes it on the record too).
   const lock: PriceLock | null =
     s.price_lock && resolved.state === "window"
       ? { ...s.price_lock, status: "spent" }
@@ -249,7 +175,9 @@ export function buyProgramOnly(state: FlowState, now: number): FlowState {
   return {
     ...s,
     stage: "owned",
-    purchase: { kind: "program_only", price: resolved.price, via: resolved.state },
+    registry: journey.registry,
+    person_id: journey.purchase.person_id,
+    purchase: { kind: "program_only", price: journey.purchase.amount_paid, via: resolved.state },
     price_lock: lock,
   };
 }
@@ -383,8 +311,8 @@ export function priceBoardLines(): string[] {
   ];
 }
 
-// Outstanding-lock count — the business can always answer "how many $763
-// promises are outstanding right now" (review §2 obligation 3).
+// Outstanding-lock count — the business can always answer "how many
+// locked-price promises are outstanding right now" (review §2 obligation 3).
 export function lockIsOutstanding(lock: PriceLock | null): boolean {
   return !!lock && (lock.status === "claimed_unarmed" || lock.status === "armed" || lock.status === "return_open");
 }

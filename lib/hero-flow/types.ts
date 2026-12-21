@@ -4,13 +4,17 @@
 //
 // PRICING SUBORDINATION (overlook fix, 2026-12-11): this module owns the
 // page's STAGE machine only. Every price and every reason sentence comes
-// from the one purchase-system resolver (lib/purchase-system/resolver.ts)
-// via the adapter in flow.ts — hero-flow carries no price rules of its
-// own, so the two engines cannot diverge.
+// from the one purchase-system resolver (lib/purchase-system/resolver.ts),
+// and every purchase is a real purchase-system record with its bridge
+// grant, reached through the adapter in purchase-bridge.ts — hero-flow
+// carries no price rules and no purchase records of its own, so the two
+// engines cannot diverge.
+
+import type { Registry } from "../purchase-system/types";
 
 export type FlowStage =
   | "landing" // no account yet
-  | "window_open" // account created; 7-day $763 window open
+  | "window_open" // account created; 7-day window open at the window price
   | "window_closed" // window lapsed with no buy and no trial start
   | "trial_active" // 4-week trial running (lock armed only if started in-window)
   | "return_window" // trial complete; 48h locked-price return open
@@ -60,6 +64,13 @@ export interface FlowState {
   stage: FlowStage;
   account_id: string | null;
   account_email: string | null;
+  // The purchase-system engine's registry, carried as plain
+  // serialisable in-page state: the journey's purchases, bridge
+  // grants, membership cycles and credit basis live here as real
+  // engine records (see purchase-bridge.ts). Null only on states
+  // written before the registry rode along; the bridge rebuilds it.
+  registry: Registry | null;
+  person_id: string | null; // the engine Person this journey is, once known
   window_opens_at: string | null;
   window_closes_at: string | null;
   window_door: "guide_download" | "account_creation" | null; // which door opened it (G96: doors only)
