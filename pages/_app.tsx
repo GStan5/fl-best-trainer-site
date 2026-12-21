@@ -34,7 +34,9 @@ export default function App({
   // experience inside the partner place's world: no overlays may appear
   // over it, so the cookie-consent popup is suppressed on that route
   // only. Every other route renders it exactly as before.
-  const isBareRoute = router.pathname === "/partners/example";
+  const isBareRoute =
+    router.pathname === "/partners/example" ||
+    router.pathname === "/partners/example/book";
 
   const { session, ...restPageProps } = pageProps || {};
 

@@ -126,9 +126,9 @@ export default function PartnerExample() {
       {/* Block 1 — Hero: the first screen belongs to the partnered
           business alone. It reads as the place's own premium video ad:
           full-viewport gym film, the place's name as the headline, one
-          calm sentence naming the program (Lift Here — the FL Best
+          calm sentence naming the program (Go Lift Here — the FL Best
           Trainer partner program), a small-caps location line, one
-          quiet tracked booking CTA ("Check Availability"), and a
+          quiet tracked booking CTA ("Go Lift Here"), and a
           "Discover" scroll cue. */}
       <section className="relative min-h-[100svh] flex flex-col overflow-hidden bg-navy-dark">
         {/* Fallback frame — the designed placeholder (gradient + faceless
@@ -180,7 +180,7 @@ export default function PartnerExample() {
             The Azure Palms Resort &amp; Residences
           </h1>
           <p className="text-white/90 text-xl md:text-[22px] leading-relaxed mb-5 max-w-2xl">
-            Lift Here at The Azure Palms — the FL Best Trainer program: a
+            Go Lift Here at The Azure Palms — the FL Best Trainer program: a
             serious gym, trainer-led classes at sunrise, and the Gulf beyond
             the palms.
           </p>
@@ -189,11 +189,11 @@ export default function PartnerExample() {
           </p>
           {/* The page's tracked booking CTA — the hero's one action */}
           <a
-            href="https://example.com/azure-palms-book?ref=flbt"
+            href="/partners/example/book?ref=flbt"
             data-link-type="partner-booking-sample"
             className="inline-flex items-center justify-center bg-white text-navy-dark hover:bg-royal-light hover:text-navy-dark font-heading font-bold text-lg py-4 px-10 rounded-xl transition min-h-[56px]"
           >
-            Check Availability
+            Go Lift Here
           </a>
         </div>
 
@@ -651,7 +651,7 @@ export default function PartnerExample() {
               already matched to the gym waiting for you there.
             </p>
             <a
-              href="https://example.com/azure-palms-book?ref=flbt"
+              href="/partners/example/book?ref=flbt"
               data-link-type="partner-booking-sample"
               className="inline-flex items-center justify-center bg-royal hover:bg-royal-dark text-white font-heading font-bold text-lg py-4 px-10 rounded-xl transition min-h-[56px]"
             >
@@ -659,7 +659,7 @@ export default function PartnerExample() {
             </a>
             <p className="text-white/50 text-sm mt-5">
               This button uses the place&apos;s own tracked booking link
-              (sample — placeholder link).
+              (sample — it leads to a sample booking page).
             </p>
           </div>
         </div>
