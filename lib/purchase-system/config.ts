@@ -32,12 +32,14 @@ export type PurchaseConfig = PurchaseConfigValues;
 // Behaviour keys off the tier id and the `premium` flag — the bridge
 // grants PREMIUM (top-tier) time, and the tenure payout gates on
 // premium. Prices are the decided per-cycle figures (Core $97 /
-// Top $196 / Founding $92). DP-1 (membership-flows spec §11): the
-// decided record does not map the tier customer names to tiers
-// unambiguously, so customer_name is null on every row until Gavin
-// rules DP-1, and customer-facing surfaces print the row's plain
-// `descriptor` instead (see the membership_tiers row's source in
-// profile-config.ts).
+// Top $196 / Founding $92). DP-1 RULED (Gavin, 2026-12-21 — G1 plan
+// Decision 5): Keep Showing Up = core · Keep Building = top ·
+// Never Miss a Block = founding, carried on the rows'
+// customer_name. DISPLAY RULE (Gavin, 2026-12-21): founding is
+// offer-only — public pricing shows core and top only; the
+// founding name/price appear only in the offer context and in a
+// founding member's own account. Surfaces must read names through
+// tierDisplayName with their scope, never off the row directly.
 export interface MembershipTier {
   id: "core" | "top" | "founding";
   customer_name: string | null;
@@ -57,6 +59,23 @@ export const membershipTier = (id: MembershipTier["id"]): MembershipTier => {
   if (!row) throw new Error(`membership tier ${id} is not in the Profile config`);
   return row;
 };
+
+/** The scoped display name for a tier (Decision 5 + the display
+ *  ruling, Gavin 2026-12-21):
+ *  - "public": public pricing — core and top print their customer
+ *    names; founding returns NULL (it must not appear at all).
+ *  - "offer": the founding offer/invite context — every tier
+ *    prints its customer name.
+ *  - "own_account": the member's own account — the member's own
+ *    tier prints its customer name (a founding member sees theirs).
+ *  Falls back to the plain descriptor if a name is ever unset. */
+export function tierDisplayName(
+  id: MembershipTier["id"], scope: "public" | "offer" | "own_account",
+): string | null {
+  const row = membershipTier(id);
+  if (scope === "public" && id === "founding") return null;
+  return row.customer_name ?? row.descriptor;
+}
 
 /** The tier the bridge's premium months deliver (D3: premium time). */
 export const PREMIUM_TIER_ID: MembershipTier["id"] = "top";

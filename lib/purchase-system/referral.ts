@@ -13,7 +13,7 @@
 //   enters the price path (pair P8 stays $0 by construction).
 
 import {
-  catalogueProduct, catalogPlanId, CREDIT_CONSUMPTION, CREDIT_TYPE_CONFIG, membershipTier,
+  catalogueProduct, catalogPlanId, CREDIT_CONSUMPTION, CREDIT_TYPE_CONFIG, membershipTier, tierDisplayName,
   PURCHASE_CONFIG as C, SIDE_PLAN_SHELF,
 } from "./config";
 import { creditRemaining } from "./ledger";
@@ -398,9 +398,10 @@ export function accountStatement(p: Person, now: number = Date.now()): {
         : m.state === "lapsed"
           ? "paused — no cycle is covering you right now"
           : "closed";
-    // DP-1: print the tier's plain descriptor, never its customer
-    // name — the name-to-tier mapping is unruled (see config.ts).
-    membership_lines.push(`Your ${tier.descriptor} membership is ${state_word}.`);
+    // DP-1 RULED (Decision 5, 2026-12-21): the statement is the
+    // member's OWN account, so their tier prints its customer
+    // name — including a founding member's (own_account scope).
+    membership_lines.push(`Your ${tierDisplayName(tier.id, "own_account")} membership is ${state_word}.`);
     const coveredAhead = m.cycles.filter((c) => c.covered_by === "bridge" && ms(c.ends_at) > now).length;
     if (coveredAhead > 0) {
       membership_lines.push(

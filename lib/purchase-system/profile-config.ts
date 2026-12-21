@@ -90,14 +90,14 @@ export interface PurchaseConfigValues {
 
 export interface TierRow {
   id: string;
-  // DP-1 (membership-flows spec §11): the decided record lists the
-  // tier customer names "Keep Showing Up / Keep Building / Never Miss
-  // a Block" without mapping them to tiers unambiguously, so until
-  // Gavin rules DP-1 customer_name stays null and NO customer-facing
-  // surface may print a tier customer name — surfaces print the
-  // row's plain `descriptor` instead ("core tier" / "top tier" /
-  // "founding tier"). Nulling the values here means no future surface
-  // can print an unmapped name by accident.
+  // DP-1 RULED (Gavin, 2026-12-21 — G1 plan Decision 5): Keep
+  // Showing Up = core · Keep Building = top · Never Miss a Block =
+  // founding. The names live in this config row so they swap
+  // without a code change. DISPLAY RULE (same day): founding is
+  // offer-only — public pricing prints core and top names only;
+  // the founding name prints only in the offer context and in a
+  // founding member's own account (config.ts tierDisplayName is
+  // the scoped accessor surfaces must use).
   customer_name: string | null;
   descriptor: string;
   cycle_price: number;
@@ -283,12 +283,12 @@ export const PROFILE_CONFIG_ROWS: ProfileConfigRow[] = [
   {
     key: "membership_tiers",
     value: [
-      { id: "core", customer_name: null, descriptor: "core tier", cycle_price: 97, annual_price: 1072, annual_cycle_value: 82.46, premium: false, founding_cap: null },
-      { id: "top", customer_name: null, descriptor: "top tier", cycle_price: 196, annual_price: 2166, annual_cycle_value: 166.62, premium: true, founding_cap: null },
-      { id: "founding", customer_name: null, descriptor: "founding tier", cycle_price: 92, annual_price: 1017, annual_cycle_value: 78.23, premium: true, founding_cap: 20 },
+      { id: "core", customer_name: "Keep Showing Up", descriptor: "core tier", cycle_price: 97, annual_price: 1072, annual_cycle_value: 82.46, premium: false, founding_cap: null },
+      { id: "top", customer_name: "Keep Building", descriptor: "top tier", cycle_price: 196, annual_price: 2166, annual_cycle_value: 166.62, premium: true, founding_cap: null },
+      { id: "founding", customer_name: "Never Miss a Block", descriptor: "founding tier", cycle_price: 92, annual_price: 1017, annual_cycle_value: 78.23, premium: true, founding_cap: 20 },
     ],
     status: "decided",
-    source: "Decided record — Core $97 / Top $196 / Founding $92 per 4-week cycle; founding capped at 20, top tier only. OPEN (DP-1): the decided record lists the customer names 'Keep Showing Up / Keep Building / Never Miss a Block' without mapping them to tiers unambiguously, so customer_name is null on every row until Gavin rules DP-1 and customer surfaces print the plain descriptor instead — an owner ruling is owed before any customer surface prints tier names",
+    source: "Decided record — Core $97 / Top $196 / Founding $92 per 4-week cycle; founding capped at 20, top tier only. DP-1 RULED (Gavin, 2026-12-21 18:02 EST — G1 plan Decision 5): Keep Showing Up = core · Keep Building = top · Never Miss a Block = founding; the names live here in config so they swap without a code change. DISPLAY RULE (Gavin, 2026-12-21 18:01 EST): founding is offer-only — its name and price never appear on public pricing (public surfaces show core and top only); the founding name appears only in the offer/invite context and in a founding member's own account.",
   },
   {
     key: "promo_calendar",

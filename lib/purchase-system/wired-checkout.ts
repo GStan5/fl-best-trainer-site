@@ -28,7 +28,7 @@ import {
   beginCheckout, createCheckoutBook, openFailureCase, receiveWebhook,
   resolveOpenDeclinedCasesForAttempts, type CheckoutBook,
 } from "./checkout-flow";
-import { PURCHASE_CONFIG as C, catalogueProduct, membershipTier } from "./config";
+import { PURCHASE_CONFIG as C, catalogueProduct, membershipTier, tierDisplayName } from "./config";
 import {
   enrolMember, resolveMembershipPrice, type EnrolmentRequest, type MembershipResolved,
 } from "./membership-flows";
@@ -143,7 +143,10 @@ function membershipRequest(tier: MembershipTierId, form: "cycle" | "annual", pay
   return { road: "direct", tier, billing_form: form, payment_identity_id: paymentIdentityId };
 }
 
-export function wiredDoorOptions(ctx: WiredContext, personId: string, now: number): WiredDoorOption[] {
+export function wiredDoorOptions(
+  ctx: WiredContext, personId: string, now: number,
+  scope: "public" | "offer" = "public",
+): WiredDoorOption[] {
   const r = load(ctx);
   const person = getPerson(r, personId);
   const options: WiredDoorOption[] = [];
@@ -168,13 +171,20 @@ export function wiredDoorOptions(ctx: WiredContext, personId: string, now: numbe
   for (const [doorMap, form] of [[CYCLE_TIER, "cycle"], [ANNUAL_TIER, "annual"]] as const) {
     for (const door of Object.keys(doorMap) as WiredDoorId[]) {
       const tier = doorMap[door]!;
+      // DISPLAY RULE (Gavin, 2026-12-21): founding is offer-only —
+      // the public door listing never carries a founding door, its
+      // name, or its price. The offer scope (an invited person's
+      // context) lists it under its customer name.
+      if (tier === "founding" && scope === "public") continue;
       const resolved = resolveMembershipPrice(r, person, membershipRequest(tier, form, ctx.payment_identity_id), now);
       const row = membershipTier(resolved.tier);
+      const displayName = tierDisplayName(tier, scope === "offer" ? "offer" : "public") ?? row.descriptor;
+      const resolvedName = tierDisplayName(resolved.tier, scope === "offer" ? "offer" : "public") ?? row.descriptor;
       // Bridge standing shows on the annual doors: an open window's
       // credit redeems against the first annual premium at settlement.
       let note = form === "cycle"
-        ? `One 4-week cycle of the ${row.descriptor} tier. It bills every 4 weeks while it runs, and you can cancel any time.`
-        : `One year of the ${row.descriptor} tier, paid once.`;
+        ? `One 4-week cycle of ${resolvedName}. It bills every 4 weeks while it runs, and you can cancel any time.`
+        : `One year of ${resolvedName}, paid once.`;
       if (form === "annual") {
         const open = person.purchases.find((p) => p.credit_state === "open");
         if (open) {
@@ -184,11 +194,11 @@ export function wiredDoorOptions(ctx: WiredContext, personId: string, now: numbe
       }
       if (tier === "founding") {
         note = resolved.founding
-          ? "Founding: the top tier at the founding price, 20 spots — the cap is the engine's, checked again at settlement."
-          : `${note} Founding has not opened (no launch date is set), so this door resolves to the top tier at its own price, with the reason above — the engine resolves it; nothing here invents a founding price.`;
+          ? "Never Miss a Block: the top tier at the founding price, 20 spots — the cap is the engine's, checked again at settlement."
+          : `${note} Never Miss a Block has not opened (no launch date is set), so this door resolves to the top tier at its own price, with the reason above — the engine resolves it; nothing here invents a founding price.`;
       }
       options.push({
-        door, label: form === "cycle" ? `Membership — ${row.descriptor} tier, one 4-week cycle` : `Membership — ${row.descriptor} tier, annual`,
+        door, label: form === "cycle" ? `Membership — ${displayName}, one 4-week cycle` : `Membership — ${displayName}, annual`,
         price: resolved.price, list_price: resolved.list_price, reason: resolved.reason, note,
       });
     }
@@ -199,7 +209,11 @@ export function wiredDoorOptions(ctx: WiredContext, personId: string, now: numbe
 export async function beginWiredCheckout(
   ctx: WiredContext, personId: string, door: WiredDoorId, now: number,
 ): Promise<WiredCheckoutResult> {
-  const options = wiredDoorOptions(ctx, personId, now);
+  // Beginning a checkout is the person's own transaction context:
+  // the offer scope lets an invited founding door resolve (the
+  // public LISTING hides it; the door itself stays reachable to
+  // the person it was offered to).
+  const options = wiredDoorOptions(ctx, personId, now, "offer");
   const option = options.find((o) => o.door === door);
   if (!option) throw new Error(`unknown wired door ${door}`);
   const r = load(ctx);

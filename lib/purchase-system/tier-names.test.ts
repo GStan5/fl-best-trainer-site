@@ -1,18 +1,18 @@
-// DP-1 scan (membership-flows spec §11) — the decided record lists
-// the tier customer names "Keep Showing Up / Keep Building / Never
-// Miss a Block" without mapping them to tiers unambiguously, so
-// until Gavin rules DP-1 NO customer-facing rendered text may print
-// any of them: a name printed against the wrong tier would be the
-// wrong name on a customer's statement. Surfaces print the tier
-// rows' plain descriptors instead, and the rows' customer_name
-// values are null so no future surface can print a name by accident.
-// This test renders the statement, the cycle reasons, and the
-// hero-flow surfaces for every tier and scans the lot.
-// Run: npx tsc lib/purchase-system/*.ts lib/hero-flow/*.ts lib/workout-skeleton/*.ts --module commonjs --target es2020 --esModuleInterop --skipLibCheck --outDir /tmp/ps-test-build && node --test /tmp/ps-test-build/purchase-system/tier-names.test.js
+// DP-1 RULED (membership-flows spec §11; G1 plan Decision 5) —
+// Gavin, 2026-12-21 18:02 EST: Keep Showing Up = core · Keep
+// Building = top · Never Miss a Block = founding. The names live
+// in config (the membership_tiers rows' customer_name), so they
+// swap without a code change. DISPLAY RULE (Gavin, 2026-12-21
+// 18:01 EST): founding is offer-only — public pricing shows core
+// and top only; the founding name and price appear only in the
+// offer/invite context and in a founding member's own account.
+// This test pins the mapping, the config seam, and the display
+// scopes across the statement, the cycle reasons, and the
+// hero-flow price board.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MEMBERSHIP_TIERS } from "./config";
+import { MEMBERSHIP_TIERS, tierDisplayName } from "./config";
 import { createAccount, createRegistry } from "./spine";
 import { materializeCycles, startMembership } from "./membership";
 import { accountStatement } from "./referral";
@@ -22,43 +22,44 @@ import type { Registry } from "./types";
 const T0 = new Date("2026-12-10T15:00:00Z").getTime();
 const DAY = 24 * 3600_000;
 
-const UNMAPPED_NAMES = ["Keep Showing Up", "Keep Building", "Never Miss a Block"];
+const MAPPING = { core: "Keep Showing Up", top: "Keep Building", founding: "Never Miss a Block" } as const;
 
-test("DP-1: tier rows carry no customer name until the mapping is ruled", () => {
+test("Decision 5: the config rows carry the ruled mapping", () => {
   for (const t of MEMBERSHIP_TIERS) {
-    assert.equal(t.customer_name, null, `tier ${t.id} customer_name must stay null until DP-1 lands`);
-    assert.ok(t.descriptor.length > 0, `tier ${t.id} must carry a plain descriptor for surfaces to print`);
-    for (const name of UNMAPPED_NAMES) {
-      assert.ok(!t.descriptor.includes(name), `tier ${t.id} descriptor must not smuggle in an unmapped name`);
-    }
+    assert.equal(t.customer_name, MAPPING[t.id], `tier ${t.id} customer_name is the ruled name`);
   }
 });
 
-test("DP-1: statement, cycle reasons, and flow surfaces print descriptors, never the unmapped names", () => {
-  const rendered: string[] = [];
+test("the display rule at the accessor: public scope never names founding; offer and own-account do", () => {
+  assert.equal(tierDisplayName("core", "public"), "Keep Showing Up");
+  assert.equal(tierDisplayName("top", "public"), "Keep Building");
+  assert.equal(tierDisplayName("founding", "public"), null);
+  assert.equal(tierDisplayName("founding", "offer"), "Never Miss a Block");
+  assert.equal(tierDisplayName("founding", "own_account"), "Never Miss a Block");
+});
+
+test("public surfaces (the price board) print the two public names and never the founding name or price", () => {
+  const text = [...priceBoardLines(), ...starterOfferLines()].join("\n");
+  assert.ok(text.includes("Keep Showing Up"), "the board names core");
+  assert.ok(text.includes("Keep Building"), "the board names top");
+  assert.ok(!text.includes("Never Miss a Block"), "the board never names founding");
+  assert.ok(!text.includes("$92"), "the board never prices founding");
+});
+
+test("a member's own statement and cycle reasons print THEIR tier's name — a founding member sees theirs", () => {
   for (const tier of ["core", "top", "founding"] as const) {
     const r: Registry = createRegistry();
     const p = createAccount(r, `acct-${tier}@example.com`, `${tier}@example.com`, T0);
     const m = startMembership(r, p, tier, T0);
     materializeCycles(m, T0 + 70 * DAY);
-    const reasons = m.cycles.map((c) => c.reason);
-    rendered.push(...reasons);
-    rendered.push(...accountStatement(p, T0 + DAY).membership_lines);
-    // Positive check: the descriptor is what the surfaces actually print.
-    const descriptor = MEMBERSHIP_TIERS.find((t) => t.id === tier)!.descriptor;
+    const name = MAPPING[tier];
     assert.ok(
-      reasons.some((x) => x.includes(`Your ${descriptor} cycle`)),
-      `${tier}: the member-charge cycle reason must print the descriptor`,
+      m.cycles.some((c) => c.reason.includes(`Your ${name} cycle`)),
+      `${tier}: the cycle reason prints the member's own tier name`,
     );
     assert.ok(
-      accountStatement(p, T0 + DAY).membership_lines.some((x) => x.includes(`Your ${descriptor} membership`)),
-      `${tier}: the statement membership line must print the descriptor`,
+      accountStatement(p, T0 + DAY).membership_lines.some((x) => x.includes(`Your ${name} membership`)),
+      `${tier}: the statement prints the member's own tier name`,
     );
-  }
-  rendered.push(...priceBoardLines(), ...starterOfferLines());
-
-  const text = rendered.join("\n");
-  for (const name of UNMAPPED_NAMES) {
-    assert.ok(!text.includes(name), `customer-facing text printed the unmapped tier name "${name}" (DP-1)`);
   }
 });

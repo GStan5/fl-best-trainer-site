@@ -335,11 +335,11 @@ export function priceBoardLines(): string[] {
   return [
     `Flagship package: $${C.package_list_price}`,
     `Flagship program only: $${C.program_only_list_price}`,
-    // DP-1 (membership-flows spec §11): tier customer names are
-    // unmapped to tiers until Gavin rules, so the board prints the
-    // plain tier descriptors, never a customer name.
-    `Membership — the core tier: $${C.membership_core_price} every 4 weeks`,
-    `Membership — the top tier: $${C.membership_top_price} every 4 weeks`,
+    // DP-1 RULED (Decision 5, 2026-12-21) + the display rule:
+    // the public board prints the two public tiers under their
+    // customer names; founding never appears on public pricing.
+    `Membership — ${C.membership_core_name}: $${C.membership_core_price} every 4 weeks`,
+    `Membership — ${C.membership_top_name}: $${C.membership_top_price} every 4 weeks`,
   ];
 }
 

@@ -23,7 +23,7 @@
 // stays what the bridge, the credit window's floor, and criterion
 // 12's tenure rule stand on.
 
-import { membershipTier, PREMIUM_TIER_ID, PURCHASE_CONFIG as C } from "./config";
+import { membershipTier, PREMIUM_TIER_ID, PURCHASE_CONFIG as C, tierDisplayName } from "./config";
 import { iso, ms, nextId } from "./spine";
 import type {
   MembershipCycle, MembershipRecord, MembershipState, MembershipTierId,
@@ -152,9 +152,10 @@ export function materializeCycles(
     return {
       ...base, tier: mem.tier, tier_price: t.cycle_price, charge_amount: t.cycle_price,
       covered_by: "member",
-      // DP-1: print the tier's plain descriptor, never its customer
-      // name — the name-to-tier mapping is unruled (see config.ts).
-      reason: `Your ${t.descriptor} cycle — $${t.cycle_price} every 4 weeks.`,
+      // DP-1 RULED (Decision 5, 2026-12-21): a cycle reason is the
+      // member's own account record, so the tier prints its
+      // customer name (own_account scope).
+      reason: `Your ${tierDisplayName(t.id, "own_account")} cycle — $${t.cycle_price} every 4 weeks.`,
       bridge_purchase_id: null,
     };
   }

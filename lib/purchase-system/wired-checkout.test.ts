@@ -128,7 +128,10 @@ test("founding-annual door (Grand Slam shape): with no launch declared, the engi
   const root = mkdtempSync(join(tmpdir(), "wired-"));
   const { ctx, transport } = makeCtx(root);
   const person = ensurePerson(ctx, "gs@example.com", T0);
-  const door = wiredDoorOptions(ctx, person.person_id, T0).find((d) => d.door === "annual_founding")!;
+  // Founding doors are offer-scope only (display rule, 2026-12-21):
+  // the public listing never carries them.
+  assert.equal(wiredDoorOptions(ctx, person.person_id, T0).find((d) => d.door === "annual_founding"), undefined);
+  const door = wiredDoorOptions(ctx, person.person_id, T0, "offer").find((d) => d.door === "annual_founding")!;
   assert.equal(door.price, 2166); // founding has not opened; top at its own price — never a hard refusal
   assert.match(door.note, /has not opened/);
   const begun = await beginWiredCheckout(ctx, person.person_id, "annual_founding", T0);

@@ -184,17 +184,22 @@ function monthlyGridRow() {
   return row.rung;
 }
 
-/** Our three tiers, prices read from config. */
-export function ourTiers(): OurTier[] {
+/** Our tiers, prices read from config. DISPLAY RULE (Gavin,
+ *  2026-12-21): founding is offer-only — the DEFAULT "public"
+ *  scope returns core and top only, under their ruled customer
+ *  names (Decision 5: Keep Showing Up = core · Keep Building =
+ *  top · Never Miss a Block = founding). The "offer" scope adds
+ *  the founding row for the offer/invite context only. */
+export function ourTiers(scope: "public" | "offer" = "public"): OurTier[] {
   const coreCents = monthlyGridRow().priceCents;
   const topCents = TOP_TIER_CYCLE_CENTS;
   const foundingCents = FOUNDER_RATE_CENTS;
   // Train 12, Get 4 Free: pay 3 cycles, get 4 → effective × 3/4.
   const earner = (cents: number) => Math.round((cents * 3) / 4);
-  return [
+  const tiers: OurTier[] = [
     {
       key: "core",
-      name: "Keep Building (core)",
+      name: "Keep Showing Up (core)",
       pricePerCycleCents: coreCents,
       earnerPricePerCycleCents: null,
       claims: {
@@ -222,7 +227,7 @@ export function ourTiers(): OurTier[] {
     },
     {
       key: "top",
-      name: "Never Miss a Block (top)",
+      name: "Keep Building (top)",
       pricePerCycleCents: topCents,
       earnerPricePerCycleCents: earner(topCents),
       claims: {
@@ -250,7 +255,7 @@ export function ourTiers(): OurTier[] {
     },
     {
       key: "founding",
-      name: "Founding (top tier, locked)",
+      name: "Never Miss a Block (founding)",
       pricePerCycleCents: foundingCents,
       earnerPricePerCycleCents: earner(foundingCents),
       claims: {
@@ -277,6 +282,9 @@ export function ourTiers(): OurTier[] {
       },
     },
   ];
+  // The display rule, enforced at the data seam: public pricing
+  // never carries the founding row at all.
+  return scope === "offer" ? tiers : tiers.filter((t) => t.key !== "founding");
 }
 
 /** Our premium tier — the row the like-with-like rule compares. */

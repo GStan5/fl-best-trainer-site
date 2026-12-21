@@ -95,8 +95,13 @@ test("competitor names are plain text — no logos anywhere in the data", () => 
 });
 
 test("our side matches GRID_CONFIG and the decided tier prices", () => {
+  // Display rule (Gavin, 2026-12-21): public pricing carries core
+  // + top only; the founding row exists in the offer scope only.
   const tiers = ourTiers();
-  assert.equal(tiers.length, 3, "core + top + founding");
+  assert.equal(tiers.length, 2, "public scope: core + top only — founding never appears on public pricing");
+  assert.ok(!tiers.some((t) => t.key === "founding"));
+  const offerTiers = ourTiers("offer");
+  assert.equal(offerTiers.length, 3, "offer scope: core + top + founding");
   const monthlyRow = GRID_CONFIG.find((r) => r.key === "monthly-97");
   assert.ok(monthlyRow?.rung, "GRID_CONFIG has no monthly-97 rung");
   const core = tiers.find((t) => t.key === "core")!;
@@ -111,7 +116,7 @@ test("our side matches GRID_CONFIG and the decided tier prices", () => {
     TOP_TIER_CYCLE_CENTS,
     "top price is not TOP_TIER_CYCLE_CENTS"
   );
-  const founding = tiers.find((t) => t.key === "founding")!;
+  const founding = offerTiers.find((t) => t.key === "founding")!;
   assert.equal(
     founding.pricePerCycleCents,
     FOUNDER_RATE_CENTS,

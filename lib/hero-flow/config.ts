@@ -17,6 +17,12 @@ const tierPrice = (id: string): number => {
   return row.cycle_price;
 };
 
+const tierName = (id: string): string => {
+  const row = MEMBERSHIP_TIERS.find((t) => t.id === id);
+  if (!row) throw new Error(`membership tier ${id} is not in the purchase-system config`);
+  return row.customer_name ?? row.descriptor;
+};
+
 export const FLOW_CONFIG = {
   // Prices — all derived from the purchase system's config rows.
   package_list_price: P.package_list_price, // Flagship package, list
@@ -27,6 +33,12 @@ export const FLOW_CONFIG = {
   completer_program_only_price: P.completer_program_only_price, // finishing Starter, standalone road
   membership_core_price: tierPrice("core"), // per 4-week cycle
   membership_top_price: tierPrice("top"), // per 4-week cycle
+  // Tier customer names (Decision 5, ruled 2026-12-21), read from
+  // the same config rows — never literals here. Founding's name
+  // is deliberately NOT exposed on the journey config: the
+  // display rule keeps it off public pricing entirely.
+  membership_core_name: tierName("core"), // Keep Showing Up
+  membership_top_name: tierName("top"), // Keep Building
   starter_standalone_price: P.starter_price, // Starter on its own
   premium_first_month_price: P.premium_first_month_price, // first month of premium; Starter is FREE with it
   // NOTE: the premium first-month price is NOT Starter's price. Copy
