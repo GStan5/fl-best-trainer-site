@@ -21,6 +21,31 @@ interface AccountView {
   email: string; owns: string[]; credit_basis: number | null; bridge_covered_cycles: number;
   resume_step: string | null; onboarding_complete: boolean; safety_hold: boolean;
   banked_side_plan_choice: boolean; week: DayView[]; retest?: RetestView;
+  self_check?: { completed_weeks: number[]; missed_weeks: number[]; daily_life: { week_index: number; item: string; change: string }[] };
+}
+
+function SelfCheckForm({ onSubmit }: { onSubmit: (body: Record<string, string>) => void }) {
+  const [sessions, setSessions] = useState("most");
+  const [body, setBody] = useState("fine");
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); onSubmit({ week_index: "1", sessions, body }); }}>
+      <label>How many of your sessions did you do this week?{" "}
+        <select value={sessions} onChange={(e) => setSessions(e.target.value)}>
+          <option value="all">All of them</option><option value="most">Most</option>
+          <option value="some">Some</option><option value="none">None</option>
+        </select></label>
+      <br />
+      <label>How did your body feel?{" "}
+        <select value={body} onChange={(e) => setBody(e.target.value)}>
+          <option value="fine">Fine</option>
+          <option value="soreness_settled">Sore, but it settled</option>
+          <option value="sharp_pain">Sharp pain, dizziness, or numbness</option>
+        </select></label>
+      <br />
+      <button type="submit">Save my check</button>
+      {body === "sharp_pain" && <p><strong>Stop and get checked</strong> if you have sharp pain, numbness or tingling, or pain that does not settle. Your summary for your doctor is on your account.</p>}
+    </form>
+  );
 }
 
 function RetestForm({ label, onSubmit, count }: { label: string; onSubmit: (values: number[]) => void; count: number }) {
@@ -119,6 +144,15 @@ export default function MemberAccountPage() {
                     : "Nothing improved this time. Your guarantee is on your account — the claim is one tap when you are ready."}</p>
                 </>
               )}
+            </>
+          )}
+          {view.self_check && (
+            <>
+              <h2>Your weekly check</h2>
+              {view.self_check.completed_weeks.length > 0
+                ? <p>Checked in for week {view.self_check.completed_weeks.join(", ")}.</p>
+                : <p>One short check a week — how the week went, how your body felt, one everyday thing. It takes under a minute.</p>}
+              <SelfCheckForm onSubmit={(body) => void act({ action: "self_check", ...body })} />
             </>
           )}
           <h2>Your week</h2>

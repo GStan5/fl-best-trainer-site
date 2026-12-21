@@ -18,6 +18,7 @@ import {
   FileAccountOverlayStore, buildAccountView, type AccountView,
 } from "./account";
 import { FileRetestStore } from "./retest";
+import { FileSelfCheckStore } from "./selfcheck";
 
 export function accountViewFor(email: string, todayISO: string): AccountView {
   const dataDir = join(process.cwd(), ".preview-data");
@@ -47,6 +48,10 @@ export function overlayStore(): FileAccountOverlayStore {
 
 export function retestStore(): FileRetestStore {
   return new FileRetestStore(join(process.cwd(), ".preview-data", "retest-store.json"));
+}
+
+export function selfCheckStore(): FileSelfCheckStore {
+  return new FileSelfCheckStore(join(process.cwd(), ".preview-data", "selfcheck-store.json"));
 }
 
 export function onboardingStore(): FileOnboardingStore {

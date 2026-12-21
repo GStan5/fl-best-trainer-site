@@ -3,9 +3,10 @@
 // (pain flag / can't-do swap) in the overlay store.
 
 import type { NextApiRequest, NextApiResponse } from "next";
-import { accountViewFor, onboardingStore, overlayStore, retestStore } from "../../lib/member-account/server";
+import { accountViewFor, onboardingStore, overlayStore, retestStore, selfCheckStore } from "../../lib/member-account/server";
 import { flagPain, memberStateForRecord, takeSwap } from "../../lib/member-account/account";
 import { recordBaseline, recordRetest, retestView } from "../../lib/member-account/retest";
+import { completeSelfCheck, selfCheckFeed } from "../../lib/member-account/selfcheck";
 import type { DayKey } from "../../lib/workout-skeleton/types";
 
 export default function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -16,7 +17,11 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
   }
   const today = new Date().toISOString().slice(0, 10);
   if (req.method === "GET") {
-    res.status(200).json({ ...accountViewFor(email, today), retest: retestView(retestStore(), email, today) });
+    res.status(200).json({
+      ...accountViewFor(email, today),
+      retest: retestView(retestStore(), email, today),
+      self_check: selfCheckFeed(selfCheckStore(), email, 1),
+    });
     return;
   }
   if (req.method === "POST") {
@@ -27,6 +32,15 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
           exercise_id: String(req.body.exercise_id),
           date: today,
           kind: req.body.kind === "sore" ? "sore/tired" : "sharp/boundary",
+        });
+      } else if (req.body?.action === "self_check") {
+        completeSelfCheck(selfCheckStore(), store, email, {
+          week_index: Number(req.body.week_index ?? 1),
+          sessions: req.body.sessions,
+          body: req.body.body,
+          daily_life: req.body.daily_life ?? null,
+          pain_exercise_id: req.body.pain_exercise_id,
+          dateISO: today, atISO: new Date().toISOString(),
         });
       } else if (req.body?.action === "baseline") {
         const values = String(req.body.values ?? "").split(",").map(Number);
@@ -47,7 +61,11 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
         res.status(400).json({ error: "unknown_action" });
         return;
       }
-      res.status(200).json({ ...accountViewFor(email, today), retest: retestView(retestStore(), email, today) });
+      res.status(200).json({
+        ...accountViewFor(email, today),
+        retest: retestView(retestStore(), email, today),
+        self_check: selfCheckFeed(selfCheckStore(), email, 1),
+      });
     } catch (e) {
       res.status(400).json({ error: e instanceof Error ? e.message : String(e) });
     }
