@@ -1,5 +1,14 @@
 import Head from "next/head";
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+
+// The 3D gym model is browser-only (Three.js / WebGL), so it is
+// loaded client-side only; the component itself falls back to a
+// static view of the same layout when WebGL is unavailable.
+const GymModel3D = dynamic(
+  () => import("../../components/partners/GymModel3D"),
+  { ssr: false },
+);
 
 // Specimen partner page for a FICTIONAL property. Everything about
 // The Azure Palms Resort & Residences is invented to show partner
@@ -73,7 +82,7 @@ export default function PartnerExample() {
         </title>
         <meta
           name="description"
-          content="A sample partner page for a fictional property, showing what a partner business page looks like: floor map, equipment list, and the classes that run in this gym."
+          content="A sample partner page for a fictional property, showing what a partner business page looks like: an interactive 3D gym, the equipment list, and the classes that run in this gym."
         />
       </Head>
 
@@ -212,7 +221,7 @@ export default function PartnerExample() {
             out for good once the visitor scrolls, and is fully stilled
             for reduced-motion visitors. */}
         <a
-          href="#gym"
+          href="#classes"
           className={`hero-scroll-cue absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center text-white/85 hover:text-white transition-opacity duration-700 ${
             cueGone
               ? "hero-scroll-cue-gone opacity-0 pointer-events-none"
@@ -280,335 +289,10 @@ export default function PartnerExample() {
         </div>
       </div>
 
-      {/* Block 2 — The layout + equipment */}
-      <section id="gym" className="py-20 md:py-28 bg-gray-lightest scroll-mt-20">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-6xl mx-auto">
-            <div className="w-12 h-[2px] bg-amber-500/70 mb-6" aria-hidden="true"></div>
-            <h2 className="font-heading text-3xl md:text-[2.6rem] md:leading-[1.15] font-bold tracking-[-0.01em] text-navy mb-5">
-              The Gym: Layout &amp; Equipment
-            </h2>
-            <p className="text-gray-dark text-lg leading-relaxed mb-12 max-w-3xl">
-              About 3,200 square feet, measured and mapped by our team. This is
-              the floor plan we program from — every zone below is a real part
-              of the room.
-            </p>
-
-            <div className="grid md:grid-cols-2 gap-10 items-start">
-              {/* Inline SVG floor map */}
-              <div className="bg-white rounded-3xl border border-navy-100 shadow-[0_10px_36px_rgba(10,26,63,0.07)] p-5 sm:p-7">
-                {/* Simplified small-screen map — far fewer, larger labels;
-                    the zone lists beside it carry the detail on phones. */}
-                <svg
-                  viewBox="0 0 400 300"
-                  className="w-full h-auto sm:hidden"
-                  role="img"
-                  aria-label="Simplified floor map of The Azure Palms gym showing the cardio row, strength zone, free-movement zone, and balance and mobility corner"
-                >
-                  <rect x="5" y="5" width="390" height="290" rx="10" fill="#F7F9FC" stroke="#0A1A3F" strokeWidth="3" />
-                  <rect x="15" y="15" width="370" height="55" rx="6" fill="#E9EFF7" stroke="#8A9FC1" strokeWidth="2" />
-                  <text x="30" y="50" fontSize="22" fontWeight="700" fill="#0A1A3F">CARDIO ROW</text>
-                  <rect x="15" y="85" width="180" height="130" rx="6" fill="#DCE5F2" stroke="#516790" strokeWidth="2" />
-                  <text x="30" y="125" fontSize="22" fontWeight="700" fill="#0A1A3F">STRENGTH</text>
-                  <text x="30" y="152" fontSize="22" fontWeight="700" fill="#0A1A3F">ZONE</text>
-                  <rect x="205" y="85" width="180" height="70" rx="6" fill="#EDF1F7" stroke="#8A9FC1" strokeWidth="2" />
-                  <text x="220" y="115" fontSize="20" fontWeight="700" fill="#0A1A3F">FREE-MOVEMENT</text>
-                  <text x="220" y="140" fontSize="20" fontWeight="700" fill="#0A1A3F">ZONE</text>
-                  <rect x="205" y="165" width="180" height="50" rx="6" fill="#FAF2DA" stroke="#C9A24B" strokeWidth="2" />
-                  <text x="220" y="197" fontSize="20" fontWeight="700" fill="#0A1A3F">BALANCE CORNER</text>
-                  <rect x="145" y="232" width="110" height="34" rx="4" fill="#0A1A3F" />
-                  <text x="200" y="255" fontSize="18" fontWeight="700" fill="#FFFFFF" textAnchor="middle">ENTRANCE</text>
-                </svg>
-                <svg
-                  viewBox="0 0 800 500"
-                  className="w-full h-auto hidden sm:block"
-                  role="img"
-                  aria-label="Floor map of The Azure Palms gym showing the cardio row, strength zone, free-movement zone, and balance and mobility corner"
-                >
-                  {/* Room outline */}
-                  <rect
-                    x="10"
-                    y="10"
-                    width="780"
-                    height="480"
-                    rx="10"
-                    fill="#F7F9FC"
-                    stroke="#0A1A3F"
-                    strokeWidth="3"
-                  />
-
-                  {/* Cardio row */}
-                  <rect
-                    x="20"
-                    y="20"
-                    width="760"
-                    height="105"
-                    rx="6"
-                    fill="#E9EFF7"
-                    stroke="#8A9FC1"
-                    strokeWidth="2"
-                  />
-                  <text
-                    x="36"
-                    y="48"
-                    fontSize="17"
-                    fontWeight="700"
-                    fill="#0A1A3F"
-                  >
-                    CARDIO ROW
-                  </text>
-                  <text x="36" y="72" fontSize="14" fill="#374561">
-                    Treadmills ×4
-                  </text>
-                  <text x="230" y="72" fontSize="14" fill="#374561">
-                    Ellipticals ×2
-                  </text>
-                  <text x="420" y="72" fontSize="14" fill="#374561">
-                    Recumbent bikes ×2
-                  </text>
-                  <text x="640" y="72" fontSize="14" fill="#374561">
-                    Rower
-                  </text>
-                  <text x="36" y="102" fontSize="13" fill="#516790">
-                    Windows along the north wall
-                  </text>
-
-                  {/* Strength zone */}
-                  <rect
-                    x="20"
-                    y="140"
-                    width="370"
-                    height="300"
-                    rx="6"
-                    fill="#DCE5F2"
-                    stroke="#516790"
-                    strokeWidth="2"
-                  />
-                  <text
-                    x="36"
-                    y="170"
-                    fontSize="17"
-                    fontWeight="700"
-                    fill="#0A1A3F"
-                  >
-                    STRENGTH ZONE
-                  </text>
-                  <rect
-                    x="36"
-                    y="186"
-                    width="160"
-                    height="52"
-                    rx="4"
-                    fill="#FFFFFF"
-                    stroke="#8A9FC1"
-                  />
-                  <text x="48" y="208" fontSize="13" fill="#0A1A3F">
-                    Dumbbell rack
-                  </text>
-                  <text x="48" y="228" fontSize="13" fill="#516790">
-                    5–75 lb
-                  </text>
-                  <rect
-                    x="212"
-                    y="186"
-                    width="160"
-                    height="52"
-                    rx="4"
-                    fill="#FFFFFF"
-                    stroke="#8A9FC1"
-                  />
-                  <text x="224" y="208" fontSize="13" fill="#0A1A3F">
-                    Cable crossover
-                  </text>
-                  <text x="224" y="228" fontSize="13" fill="#516790">
-                    Cable station
-                  </text>
-                  <rect
-                    x="36"
-                    y="252"
-                    width="160"
-                    height="52"
-                    rx="4"
-                    fill="#FFFFFF"
-                    stroke="#8A9FC1"
-                  />
-                  <text x="48" y="274" fontSize="13" fill="#0A1A3F">
-                    Squat rack
-                  </text>
-                  <text x="48" y="294" fontSize="13" fill="#516790">
-                    Smith machine
-                  </text>
-                  <rect
-                    x="212"
-                    y="252"
-                    width="160"
-                    height="52"
-                    rx="4"
-                    fill="#FFFFFF"
-                    stroke="#8A9FC1"
-                  />
-                  <text x="224" y="274" fontSize="13" fill="#0A1A3F">
-                    Leg press
-                  </text>
-                  <text x="224" y="294" fontSize="13" fill="#516790">
-                    Plate-loaded
-                  </text>
-                  <rect
-                    x="36"
-                    y="318"
-                    width="336"
-                    height="52"
-                    rx="4"
-                    fill="#FFFFFF"
-                    stroke="#8A9FC1"
-                  />
-                  <text x="48" y="340" fontSize="13" fill="#0A1A3F">
-                    Adjustable benches ×3
-                  </text>
-                  <text x="48" y="360" fontSize="13" fill="#516790">
-                    Along the west wall
-                  </text>
-
-                  {/* Free-movement zone */}
-                  <rect
-                    x="410"
-                    y="140"
-                    width="370"
-                    height="165"
-                    rx="6"
-                    fill="#EDF1F7"
-                    stroke="#8A9FC1"
-                    strokeWidth="2"
-                  />
-                  <text
-                    x="426"
-                    y="170"
-                    fontSize="17"
-                    fontWeight="700"
-                    fill="#0A1A3F"
-                  >
-                    FREE-MOVEMENT ZONE
-                  </text>
-                  <text x="426" y="198" fontSize="14" fill="#374561">
-                    Kettlebells · Resistance bands
-                  </text>
-                  <text x="426" y="224" fontSize="14" fill="#374561">
-                    Mats · Foam rollers
-                  </text>
-                  <text x="426" y="262" fontSize="14" fill="#516790">
-                    Open floor in the centre of the zone
-                  </text>
-
-                  {/* Balance & mobility corner */}
-                  <rect
-                    x="410"
-                    y="320"
-                    width="370"
-                    height="120"
-                    rx="6"
-                    fill="#FAF2DA"
-                    stroke="#C9A24B"
-                    strokeWidth="2"
-                  />
-                  <text
-                    x="426"
-                    y="350"
-                    fontSize="17"
-                    fontWeight="700"
-                    fill="#0A1A3F"
-                  >
-                    BALANCE &amp; MOBILITY CORNER
-                  </text>
-                  <text x="426" y="378" fontSize="14" fill="#374561">
-                    Balance pads · Stability balls
-                  </text>
-                  <text x="426" y="404" fontSize="14" fill="#374561">
-                    Stretch station
-                  </text>
-
-                  {/* Entrance */}
-                  <rect
-                    x="330"
-                    y="452"
-                    width="140"
-                    height="26"
-                    rx="4"
-                    fill="#0A1A3F"
-                  />
-                  <text
-                    x="400"
-                    y="470"
-                    fontSize="13"
-                    fontWeight="700"
-                    fill="#FFFFFF"
-                    textAnchor="middle"
-                  >
-                    ENTRANCE
-                  </text>
-                </svg>
-                <p className="text-gray-dark text-[15px] leading-relaxed mt-5 text-center">
-                  Sample floor map — a real partner page shows the
-                  property&apos;s laser-measured gym.
-                </p>
-              </div>
-
-              {/* Equipment list beside the map */}
-              <div className="grid sm:grid-cols-2 gap-6">
-                {equipmentZones.map((zone) => (
-                  <div
-                    key={zone.name}
-                    className="bg-white rounded-3xl border border-navy-100 shadow-[0_10px_36px_rgba(10,26,63,0.07)] p-7"
-                  >
-                    <h3 className="font-heading text-xl font-bold text-navy mb-5">
-                      {zone.name}
-                    </h3>
-                    <ul className="space-y-2.5">
-                      {zone.items.map((item) => (
-                        <li
-                          key={item}
-                          className="flex items-start text-gray-darkest text-[1.05rem] leading-relaxed"
-                        >
-                          <svg
-                            viewBox="0 0 24 24"
-                            className="w-5 h-5 text-royal mr-2.5 mt-1 flex-shrink-0"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.5"
-                            aria-hidden="true"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M5 13l4 4L19 7"
-                            />
-                          </svg>
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-10 bg-white rounded-3xl border border-amber-300/60 shadow-[0_10px_36px_rgba(10,26,63,0.07)] p-7 sm:p-8">
-              <p className="font-heading font-bold text-navy text-xl mb-2">
-                A highlight of this gym
-              </p>
-              <p className="text-gray-dark text-lg leading-relaxed">
-                The Smith machine and the plate-loaded leg press — pieces
-                many hotel gyms never carry — sit in the Strength Zone,
-                alongside the dumbbell rack that runs from 5 to 75 lb.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* The class experience — in customer language: who leads the
           classes, how small they are, who they are for, and when they
           run. No programming detail and no health or outcome claims. */}
-      <section className="py-20 md:py-28 bg-white">
+      <section id="classes" className="py-20 md:py-28 bg-gray-lightest scroll-mt-20">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mx-auto">
             <div className="w-12 h-[2px] bg-amber-500/70 mb-6" aria-hidden="true"></div>
@@ -654,6 +338,14 @@ export default function PartnerExample() {
                 beyond the palms.
               </p>
               <p className="text-white/70 text-base mt-3">5 people at most</p>
+            </div>
+            <div className="bg-amber-50 border border-amber-300 rounded-3xl p-7 mt-4">
+              <p className="font-heading text-lg font-bold text-navy mb-2">
+                The Sunrise Hour puts your training in the brightest, most clock-setting light of the day.
+              </p>
+              <p className="text-gray-darkest text-lg leading-relaxed">
+                Morning light is the strongest signal that sets the human body clock — in studies, bright morning light improved sleep, and a week lived by natural light alone moved people&apos;s internal night about two hours earlier, to begin at sunset and end at sunrise.
+              </p>
             </div>
             <p className="font-heading text-xl font-bold text-navy mt-12 mb-4">
               The evening
@@ -711,6 +403,81 @@ export default function PartnerExample() {
             <p className="text-gray-dark text-lg leading-relaxed mt-8">
               For adults 18 and over, and designed for adults over 50.
             </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Block 2 — The layout + equipment */}
+      <section id="gym" className="py-20 md:py-28 bg-white scroll-mt-20">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-6xl mx-auto">
+            <div className="w-12 h-[2px] bg-amber-500/70 mb-6" aria-hidden="true"></div>
+            <h2 className="font-heading text-3xl md:text-[2.6rem] md:leading-[1.15] font-bold tracking-[-0.01em] text-navy mb-5">
+              The Gym: Layout &amp; Equipment
+            </h2>
+            <p className="text-gray-dark text-lg leading-relaxed mb-12 max-w-3xl">
+              About 3,200 square feet, measured and mapped by our team. Take
+              a look around — this is the room we program from, and every
+              zone below is a real part of it.
+            </p>
+
+            <div className="grid md:grid-cols-2 gap-10 items-start">
+              {/* Interactive 3D model of the gym — drag to look
+                  around. Falls back to a static view of the same
+                  layout when WebGL is unavailable. */}
+              <div className="bg-white rounded-3xl border border-navy-100 shadow-[0_10px_36px_rgba(10,26,63,0.07)] p-5 sm:p-7">
+                <GymModel3D />
+              </div>
+
+              {/* Equipment list beside the model */}
+              <div className="grid sm:grid-cols-2 gap-6">
+                {equipmentZones.map((zone) => (
+                  <div
+                    key={zone.name}
+                    className="bg-white rounded-3xl border border-navy-100 shadow-[0_10px_36px_rgba(10,26,63,0.07)] p-7"
+                  >
+                    <h3 className="font-heading text-xl font-bold text-navy mb-5">
+                      {zone.name}
+                    </h3>
+                    <ul className="space-y-2.5">
+                      {zone.items.map((item) => (
+                        <li
+                          key={item}
+                          className="flex items-start text-gray-darkest text-[1.05rem] leading-relaxed"
+                        >
+                          <svg
+                            viewBox="0 0 24 24"
+                            className="w-5 h-5 text-royal mr-2.5 mt-1 flex-shrink-0"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            aria-hidden="true"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M5 13l4 4L19 7"
+                            />
+                          </svg>
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-10 bg-white rounded-3xl border border-amber-300/60 shadow-[0_10px_36px_rgba(10,26,63,0.07)] p-7 sm:p-8">
+              <p className="font-heading font-bold text-navy text-xl mb-2">
+                A highlight of this gym
+              </p>
+              <p className="text-gray-dark text-lg leading-relaxed">
+                The Smith machine and the plate-loaded leg press — pieces
+                many hotel gyms never carry — sit in the Strength Zone,
+                alongside the dumbbell rack that runs from 5 to 75 lb.
+              </p>
+            </div>
           </div>
         </div>
       </section>
@@ -817,13 +584,6 @@ export default function PartnerExample() {
             created to show partner businesses what their page will look like.
           </p>
           <p className="text-white/65 text-sm leading-relaxed text-center max-w-3xl mx-auto mt-4">
-            Morning light is the strongest signal that sets the human
-            body clock — in studies, bright morning light improved
-            sleep, and a week lived by natural light alone moved
-            people&apos;s internal night about two hours earlier, to
-            begin at sunset and end at sunrise.
-          </p>
-          <p className="text-white/65 text-sm leading-relaxed text-center max-w-3xl mx-auto mt-3">
             Sources: van Maanen et al. (2016), Sleep Medicine Reviews;
             Wright et al. (2013), Current Biology; Brown et al. (2022),
             PLoS Biology.
