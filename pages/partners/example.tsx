@@ -655,49 +655,58 @@ export default function PartnerExample() {
               </p>
               <p className="text-white/70 text-base mt-3">5 people at most</p>
             </div>
-            <p className="text-gray-darkest text-lg leading-[1.75] mt-8">
-              Morning light is the strongest signal that sets the human
-              body clock — in studies, bright morning light improved
-              sleep, and a week lived by natural light alone moved
-              people&apos;s internal night about two hours earlier, to
-              begin at sunset and end at sunrise.
-            </p>
-            <p className="text-gray-dark text-sm leading-relaxed mt-3">
-              Sources: van Maanen et al. (2016), Sleep Medicine Reviews;
-              Wright et al. (2013), Current Biology; Brown et al. (2022),
-              PLoS Biology.
-            </p>
             <p className="font-heading text-xl font-bold text-navy mt-12 mb-4">
               The evening
             </p>
             <p className="text-gray-darkest text-lg leading-[1.75] mb-6">
               The evening brings a second run of classes — four of them,
-              timed to the light. The first three train in the building
-              golden light, with the Gulf in view beyond the palms. The
-              evening builds, class by class, toward its last one:
+              timed to the light. The evening class times move through
+              the year with the sunset, so they are posted for the season
+              and confirmed for your stay. The first three train in the
+              building golden light, with the Gulf in view beyond the
+              palms. The evening builds, class by class, toward its
+              last one:
             </p>
             <div className="grid sm:grid-cols-3 gap-4">
               {[
-                { t: "Late light", n: "Evening class" },
-                { t: "Golden light", n: "Evening class" },
-                { t: "Deepening gold", n: "Evening class" },
+                {
+                  t: "Late light",
+                  n: "Evening class",
+                  card: "bg-amber-50 border-amber-200",
+                  title: "text-navy",
+                  sub: "text-gray-dark",
+                },
+                {
+                  t: "Golden light",
+                  n: "Evening class",
+                  card: "bg-amber-200 border-amber-300",
+                  title: "text-navy",
+                  sub: "text-gray-dark",
+                },
+                {
+                  t: "Deepening gold",
+                  n: "Evening class",
+                  card: "bg-[#1F2A44] border-navy-800",
+                  title: "text-white",
+                  sub: "text-white/80",
+                },
               ].map((c) => (
                 <div
                   key={c.t}
-                  className="bg-gray-lightest border border-navy-100 rounded-3xl p-6 text-center"
+                  className={`${c.card} border rounded-3xl p-6 text-center`}
                 >
-                  <p className="font-heading text-2xl font-bold text-navy">{c.t}</p>
-                  <p className="text-gray-dark text-base mt-1">{c.n} · 5 people at most</p>
+                  <p className={`font-heading text-2xl font-bold ${c.title}`}>{c.t}</p>
+                  <p className={`${c.sub} text-base mt-1`}>{c.n} · 5 people at most</p>
                 </div>
               ))}
             </div>
-            <div className="bg-navy rounded-3xl p-7 mt-4">
-              <p className="font-heading text-xl font-bold text-white mb-2">The Sunset Hour</p>
-              <p className="text-white/85 text-base leading-relaxed">
+            <div className="bg-[#020617] rounded-3xl p-10 sm:p-12 mt-4">
+              <p className="font-heading text-3xl md:text-4xl font-bold text-white mb-3">The Sunset Hour</p>
+              <p className="text-white/85 text-lg leading-relaxed">
                 The final class of the day — it finishes in the day&apos;s
                 softest light, as the sun goes down over the Gulf.
               </p>
-              <p className="text-white/70 text-base mt-3">5 people at most</p>
+              <p className="text-white/75 text-base mt-4">5 people at most</p>
             </div>
             <p className="text-gray-dark text-lg leading-relaxed mt-8">
               For adults 18 and over, and designed for adults over 50.
@@ -806,6 +815,18 @@ export default function PartnerExample() {
           <p className="text-white/65 text-sm leading-relaxed text-center max-w-3xl mx-auto">
             The Azure Palms Resort &amp; Residences is a fictional property
             created to show partner businesses what their page will look like.
+          </p>
+          <p className="text-white/65 text-sm leading-relaxed text-center max-w-3xl mx-auto mt-4">
+            Morning light is the strongest signal that sets the human
+            body clock — in studies, bright morning light improved
+            sleep, and a week lived by natural light alone moved
+            people&apos;s internal night about two hours earlier, to
+            begin at sunset and end at sunrise.
+          </p>
+          <p className="text-white/65 text-sm leading-relaxed text-center max-w-3xl mx-auto mt-3">
+            Sources: van Maanen et al. (2016), Sleep Medicine Reviews;
+            Wright et al. (2013), Current Biology; Brown et al. (2022),
+            PLoS Biology.
           </p>
         </div>
       </section>
