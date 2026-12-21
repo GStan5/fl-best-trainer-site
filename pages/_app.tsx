@@ -30,6 +30,12 @@ export default function App({
 }: AppPropsWithGA) {
   const router = useRouter();
 
+  // The specimen partner page (/partners/example) is a self-contained
+  // experience inside the partner place's world: no overlays may appear
+  // over it, so the cookie-consent popup is suppressed on that route
+  // only. Every other route renders it exactly as before.
+  const isBareRoute = router.pathname === "/partners/example";
+
   const { session, ...restPageProps } = pageProps || {};
 
   // GA4 Measurement ID for the FL Best Trainer property. Matches
@@ -65,7 +71,7 @@ export default function App({
         <Component {...restPageProps} />
         <SpeedInsights />
         <Analytics />
-        <CookieConsent />
+        {!isBareRoute && <CookieConsent />}
       </div>
     </SessionProvider>
   );

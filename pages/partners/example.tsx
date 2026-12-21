@@ -1,10 +1,14 @@
 import Head from "next/head";
-import Layout from "../../components/Layout";
 
 // Specimen partner page for a FICTIONAL property. Everything about
 // The Azure Palms Resort & Residences is invented to show partner
 // businesses what their own page will look like. No stock photos of
 // people are used anywhere on this page — gradients and SVG only.
+//
+// This page deliberately does NOT use the shared Layout: it renders
+// with no site header, no site footer, and no popups (the _app-level
+// cookie consent is also suppressed on this route), so the whole
+// experience stays inside the place's world from first screen to last.
 
 const equipmentZones = [
   {
@@ -91,7 +95,7 @@ const workoutRoute = [
 
 export default function PartnerExample() {
   return (
-    <Layout>
+    <div className="relative min-h-screen overflow-x-hidden bg-white">
       <Head>
         <title>
           EXAMPLE — The Azure Palms Resort &amp; Residences | FL Best Trainer
@@ -625,6 +629,6 @@ export default function PartnerExample() {
           </p>
         </div>
       </section>
-    </Layout>
+    </div>
   );
 }
