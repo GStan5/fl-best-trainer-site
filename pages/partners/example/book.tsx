@@ -1101,11 +1101,15 @@ export default function ExampleBookingPage() {
               </p>
               <p className="text-gray-darkest text-base leading-relaxed">
                 The first 3 mapped places in the first 6 months from the
-                first production sale earn priority scheduling. That
-                priority expires at the earlier of the specimen
-                place&apos;s first-shown date or 12 months from its map
-                delivery, and it applies only inside the queue of
-                productions and refreshes of the same kind. Specimen
+                first production sale earn priority scheduling. For the
+                specimen place, that priority expires at the earlier of
+                its own first-shown date or 12 months from its own map
+                delivery; for each of the other founding places, that
+                priority expires 12 months from that place&apos;s own
+                map delivery. It applies only inside the queue of
+                productions and refreshes of the same kind. It never
+                displaces a change-flag or map-error refresh —
+                correctness work is scheduled first by rule. Specimen
                 status attaches only to the one place whose map is
                 actually used as the specimen, and only with that
                 place&apos;s written consent. The prices are the same as
@@ -1233,19 +1237,21 @@ export default function ExampleBookingPage() {
                   Scheduling contact — email <span className="text-gray-dark font-semibold">· Optional</span>
                 </label>
                 <input id="inq-sched-email" type="email" className="w-full rounded-xl border border-navy-100 bg-[#f7f9fc] px-4 py-3.5 min-h-[52px] text-lg text-navy-dark focus:outline-none focus:ring-2 focus:ring-royal/50" />
+                <p className="text-gray-dark text-sm mt-2">Optional — if left blank, all activation traffic routes through your named contact above, and no event scheduling begins until an event-day contact is named.</p>
               </div>
               <div>
                 <label htmlFor="inq-maint" className="block text-navy font-heading font-semibold text-[15px] mb-2">
                   Maintenance contact — name and role <span className="text-gray-dark font-semibold">· Optional</span>
                 </label>
                 <input id="inq-maint" type="text" className="w-full rounded-xl border border-navy-100 bg-[#f7f9fc] px-4 py-3.5 min-h-[52px] text-lg text-navy-dark focus:outline-none focus:ring-2 focus:ring-royal/50" />
-                <p className="text-gray-dark text-sm mt-2">Optional — if left blank, equipment courtesy notes go to the best contact on record until a maintenance contact is named.</p>
+                <p className="text-gray-dark text-sm mt-2">Optional — if left blank, equipment courtesy notes are still recorded and any safety pull still happens, and the notice goes to your approval contact — and, if no approval contact is on record, to your place&apos;s contact email on record — until a maintenance contact is named.</p>
               </div>
               <div>
                 <label htmlFor="inq-maint-email" className="block text-navy font-heading font-semibold text-[15px] mb-2">
                   Maintenance contact — email <span className="text-gray-dark font-semibold">· Optional</span>
                 </label>
                 <input id="inq-maint-email" type="email" className="w-full rounded-xl border border-navy-100 bg-[#f7f9fc] px-4 py-3.5 min-h-[52px] text-lg text-navy-dark focus:outline-none focus:ring-2 focus:ring-royal/50" />
+                <p className="text-gray-dark text-sm mt-2">Optional — if left blank, equipment courtesy notes are still recorded and any safety pull still happens, and the notice goes to your approval contact — and, if no approval contact is on record, to your place&apos;s contact email on record — until a maintenance contact is named.</p>
               </div>
             </div>
 
