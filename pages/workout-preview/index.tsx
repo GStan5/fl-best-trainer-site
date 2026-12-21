@@ -13,6 +13,10 @@ import {
   programRestPreference, renderDay, resolveSetDone, resolveUnlock, sessionSatisfied, summarizeSession,
 } from "../../lib/workout-skeleton/engine";
 import { CONFIG } from "../../lib/workout-skeleton/config";
+import {
+  EQUIPMENT_PROFILES, applyEquipmentProfile, noEquipmentFallbackNote, profileIdForEquipment,
+} from "../../lib/workout-skeleton/equipment-profiles";
+import { buildRetestResult, normaliseTestValues, type TestDefinition } from "../../lib/workout-skeleton/retest-flow";
 import { CATALOG, FLAGSHIP_TEMPLATE, GRIP_TEMPLATE, BALANCE_TEMPLATE, EXERCISE_BY_ID, TEMPLATES } from "../../lib/workout-skeleton/data";
 import { MEMBERS, TODAY } from "../../lib/workout-skeleton/mock";
 import type {
@@ -95,6 +99,7 @@ interface CardProps {
   disabled: boolean;
   boundaryWording: string;
   cantDo: { ok: true; name: string } | { ok: false } | null;
+  noEquipmentNote: string | null;
   variantInfo: { planName: string; variantName: string; doseLabel: string; position: string; count: number } | null;
   onRestPref: (v: number) => void;
   onUpdate: (i: number, patch: Partial<SessionSetState>) => void;
@@ -138,6 +143,9 @@ function ExerciseCard(p: CardProps) {
     return (
       <div style={{ border: "1px solid #d6d3d1", borderRadius: 12, padding: "10px 16px", marginBottom: 16, background: "#f5f5f4", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <strong style={{ fontSize: 17 }}>✓ {ex.name}</strong>
+        {p.noEquipmentNote && (
+          <span style={{ fontSize: 14, fontWeight: 600, color: "#92400e", background: "#fef3c7", border: "1px solid #fcd34d", borderRadius: 999, padding: "2px 10px" }}>{p.noEquipmentNote}</span>
+        )}
         <span style={{ fontSize: 15, color: "#44403c" }}>
           {doneCount} of {sets.length} sets logged{skippedCount > 0 ? `, ${skippedCount} skipped` : ""}
         </span>
@@ -159,6 +167,9 @@ function ExerciseCard(p: CardProps) {
         <strong style={{ fontSize: 20 }}>{ex.name}</strong>
         <span style={{ fontSize: 18 }}>{doseTextFor(ex, entry.dose)}</span>
       </div>
+      {p.noEquipmentNote && (
+        <div style={{ fontSize: 15, fontWeight: 600, color: "#92400e", background: "#fef3c7", border: "1px solid #fcd34d", borderRadius: 8, padding: "6px 10px", marginTop: 6 }}>{p.noEquipmentNote}</div>
+      )}
       {entry.source === "unlock" && (
         <div style={{ fontSize: 14, color: "#7c2d12" }}>From your {entry.source_plan_name} — swapped in, in place of {EXERCISE_BY_ID[entry.displaced_exercise_id ?? ""]?.name ?? "another exercise"}</div>
       )}
@@ -333,9 +344,162 @@ const bestText = (ex: Exercise, best: [number, number]): string =>
   : ex.weight_mode === "distance" ? `${best[0]} steps`
   : `${best[0]} reps`;
 
+// ——— Your test: the Flagship baseline / retest flow (preview seam) ———
+// Everything shown comes from the template's test_definition — names, units,
+// attempts, caps and timings are read from the data, never written into the
+// JSX. Entries live in this section's own state only: nothing is saved,
+// stored, sent, or processed. The verdict comes from the lib's retest flow,
+// which reads the engine's retestVerdict — the rule is not re-stated here.
+
+// Synthetic demo numbers for the "Fill sample numbers" button (page/mock
+// layer only — never in data.ts). One variable improves, two stay the same.
+const SAMPLE_BASELINE = [12, 20, 40];
+const SAMPLE_RETEST = [15, 20, 40];
+
+function RetestSection({ definition }: { definition: TestDefinition }) {
+  const variables = definition.variables;
+  const blank = () => variables.map(() => "");
+  const [baselineInputs, setBaselineInputs] = useState<string[]>(blank);
+  const [retestInputs, setRetestInputs] = useState<string[]>(blank);
+  const [baseline, setBaseline] = useState<number[] | null>(null);
+  const [baselineClamped, setBaselineClamped] = useState(false);
+  const [retest, setRetest] = useState<number[] | null>(null);
+  const [entryError, setEntryError] = useState<string | null>(null);
+  const [claimTapped, setClaimTapped] = useState(false);
+
+  const filled = (inputs: string[]) => inputs.every((v) => v.trim() !== "" && Number.isFinite(Number(v)));
+  const saveEntries = (inputs: string[], which: "baseline" | "retest") => {
+    try {
+      const n = normaliseTestValues(definition, inputs.map((v) => Number(v)));
+      setEntryError(null);
+      setClaimTapped(false);
+      if (which === "baseline") {
+        setBaseline(n.values);
+        setBaselineClamped(n.clamped.some(Boolean));
+        // The saved (rounded, capped) numbers are what the fields now show.
+        setBaselineInputs(n.values.map(String));
+      } else {
+        setRetest(n.values);
+        setRetestInputs(n.values.map(String));
+      }
+    } catch (e) {
+      setEntryError(e instanceof Error ? e.message : "Those numbers don't work — check them and try again.");
+    }
+  };
+
+  const fillSample = () => {
+    if (SAMPLE_BASELINE.length !== variables.length || SAMPLE_RETEST.length !== variables.length) return;
+    setEntryError(null); setClaimTapped(false);
+    setBaselineInputs(SAMPLE_BASELINE.map(String));
+    setRetestInputs(SAMPLE_RETEST.map(String));
+    setBaseline(null); setRetest(null); setBaselineClamped(false);
+  };
+
+  const result = baseline && retest ? buildRetestResult(definition, baseline, retest) : null;
+
+  const entryRows = (
+    inputs: string[], onChange: (i: number, v: string) => void, disabled: boolean,
+  ) => variables.map((v, i) => (
+    <div key={v.name} style={{ marginTop: 10 }}>
+      <label style={{ fontSize: 15, display: "block" }}>
+        <strong>{v.name}</strong> ({v.unit}) — {v.attempts}, {v.rounding}
+        {v.cap !== null ? `, up to ${v.cap} ${v.unit}` : ""}
+        <input inputMode="numeric" value={inputs[i]} disabled={disabled}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => onChange(i, e.target.value)}
+          style={{ display: "block", marginTop: 4, padding: 10, fontSize: 17, border: "1px solid #a8a29e", borderRadius: 8, width: "100%", maxWidth: 220, boxSizing: "border-box" }} />
+      </label>
+    </div>
+  ));
+
+  return (
+    <div style={{ marginTop: 14, border: "1px solid #e7e5e4", borderRadius: 12, padding: 14, background: "#fff" }}>
+      <strong style={{ fontSize: 18 }}>Your test</strong>
+      <p style={{ fontSize: 14, margin: "4px 0 0", color: "#44403c" }}>
+        Preview only: your numbers stay in this page — nothing is saved or sent.
+      </p>
+      <button onClick={fillSample} style={{ ...btn, marginTop: 10 }}>Fill sample numbers (synthetic)</button>
+
+      <div style={{ marginTop: 14 }}>
+        <strong>Step 1 — your starting numbers</strong>
+        <p style={{ fontSize: 15, margin: "4px 0 0" }}>When: {definition.baseline_timing}.</p>
+        {entryRows(baselineInputs, (i, v) => setBaselineInputs((prev) => prev.map((x, j) => (j === i ? v : x))), false)}
+        <button onClick={() => saveEntries(baselineInputs, "baseline")} disabled={!filled(baselineInputs)}
+          style={{ ...(filled(baselineInputs) ? btnPrimary : btn), marginTop: 10 }}>Save my starting numbers</button>
+        {baseline && (
+          <p style={{ fontSize: 15, color: "#166534", margin: "8px 0 0" }}>
+            Starting numbers saved in this preview: {baseline.map((b, i) => `${b} ${variables[i].unit}`).join(" · ")}.
+            {baselineClamped ? " One number was over its limit, so it was set to the limit." : ""}
+          </p>
+        )}
+      </div>
+
+      <div style={{ marginTop: 16 }}>
+        <strong>Step 2 — your retest</strong>
+        <p style={{ fontSize: 15, margin: "4px 0 0" }}>When: {definition.retest_timing}.</p>
+        {!baseline ? (
+          <p style={{ fontSize: 15, color: "#57534e", margin: "8px 0 0" }}>
+            Save your starting numbers first — the retest only means something measured against them.
+          </p>
+        ) : (
+          <>
+            {entryRows(retestInputs, (i, v) => setRetestInputs((prev) => prev.map((x, j) => (j === i ? v : x))), false)}
+            <button onClick={() => saveEntries(retestInputs, "retest")} disabled={!filled(retestInputs)}
+              style={{ ...(filled(retestInputs) ? btnPrimary : btn), marginTop: 10 }}>Save my retest numbers</button>
+          </>
+        )}
+      </div>
+
+      {entryError && <p style={{ fontSize: 15, color: "#b91c1c", marginTop: 10 }}>{entryError}</p>}
+
+      {result && (
+        <div style={{ marginTop: 16, borderTop: "1px solid #e7e5e4", paddingTop: 12 }}>
+          <strong>Your results</strong>
+          <ul style={{ fontSize: 15, paddingLeft: 20, margin: "8px 0" }}>
+            {result.rows.map((row) => (
+              <li key={row.name}>
+                {row.name}: {row.baseline} {row.unit} → {row.retest} {row.unit} — {row.outcome}
+                {row.clamped ? " (set to the limit — that's the highest this one counts)" : ""}
+              </li>
+            ))}
+          </ul>
+          {result.anyImprovement ? (
+            <p style={{ fontSize: 16, margin: "8px 0 0" }}>
+              That&apos;s progress. Any one part of the test improving counts as progress — and at least one of yours did.
+              Keep going with your program.
+            </p>
+          ) : result.guaranteePays ? (
+            <div style={{ marginTop: 8 }}>
+              <p style={{ fontSize: 16, margin: 0 }}>
+                None of the three improved this time. That can happen — it doesn&apos;t erase the work you put in,
+                and your program continues either way.
+              </p>
+              <p style={{ fontSize: 15, margin: "8px 0 0" }}>
+                Because nothing improved, your guarantee applies: one tap applies your credit automatically.
+              </p>
+              {!claimTapped ? (
+                <button onClick={() => setClaimTapped(true)} style={{ ...btnPrimary, marginTop: 10 }}>
+                  Apply my guarantee credit — one tap
+                </button>
+              ) : (
+                <p style={{ fontSize: 15, background: "#fafaf9", border: "1px solid #e7e5e4", borderRadius: 8, padding: 10, marginTop: 10 }}>
+                  Preview only: in the real product, that one tap applies your credit automatically.
+                  Here it processes nothing, stores nothing, and sends nothing.
+                </p>
+              )}
+            </div>
+          ) : null}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function WorkoutPreviewPage() {
   const [memberId, setMemberId] = useState(MEMBERS[0].id);
   const [member, setMember] = useState<MemberState>(() => JSON.parse(JSON.stringify(MEMBERS[0])));
+  const [equipmentProfileId, setEquipmentProfileId] = useState<string>(
+    () => profileIdForEquipment(MEMBERS[0].profile.equipment) ?? EQUIPMENT_PROFILES[0].id);
   const [day, setDay] = useState<"push" | "pull" | "legs" | "grip" | "balance">("push");
   const [boundaryStop, setBoundaryStop] = useState(false);
   const [report, setReport] = useState<ReportData | null>(null);
@@ -363,9 +527,19 @@ export default function WorkoutPreviewPage() {
     const m = MEMBERS.find((x) => x.id === id)!;
     setMemberId(id);
     setMember(JSON.parse(JSON.stringify(m)));
+    setEquipmentProfileId(profileIdForEquipment(m.profile.equipment) ?? EQUIPMENT_PROFILES[0].id);
     setBoundaryStop(false); setReport(null); setPendingUnlock(null);
     setSetsByKey({}); setSwapsByKey({}); setExtraPain([]);
     setPainSnapshot(m.pain_events);
+  };
+  const pickEquipmentProfile = (profileId: string) => {
+    // Page state only (synthetic member): sets profile.equipment and the
+    // existing engine re-renders the day. Logged sets are keyed per
+    // program/day/entry in setsByKey and are deliberately NOT touched here,
+    // so switching equipment mid-logging cannot corrupt any day's sets.
+    setEquipmentProfileId(profileId);
+    setMember((m) => applyEquipmentProfile(m, profileId));
+    setReport(null); setPendingUnlock(null);
   };
   const pickDay = (d: typeof day) => {
     // Moving to another day is the next render: today's pain events now count.
@@ -614,6 +788,20 @@ export default function WorkoutPreviewPage() {
           {MEMBERS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
         </select>
       </label>
+      <div style={{ marginTop: 14, border: "1px solid #e7e5e4", borderRadius: 12, padding: 14, background: "#fff" }}>
+        <strong id="equipment-profile-label">Equipment profile</strong>
+        <p style={{ fontSize: 14, margin: "4px 0 0", color: "#44403c" }}>
+          The plan updates to what you have. Pick where you are training — every item is optional, and you can change it any time.
+          Preview only: this changes the synthetic member on this page only; nothing is saved.
+        </p>
+        <div role="group" aria-labelledby="equipment-profile-label" style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+          {EQUIPMENT_PROFILES.map((profile) => (
+            <button key={profile.id} onClick={() => pickEquipmentProfile(profile.id)}
+              aria-pressed={equipmentProfileId === profile.id}
+              style={equipmentProfileId === profile.id ? btnPrimary : btn}>{profile.label}</button>
+          ))}
+        </div>
+      </div>
       <div style={{ marginTop: 12, display: "flex", gap: 6, flexWrap: "wrap" }}>
         {(["push", "pull", "legs", "grip", "balance"] as const).map((d) => (
           <button key={d} onClick={() => pickDay(d)}
@@ -640,6 +828,10 @@ export default function WorkoutPreviewPage() {
           </span>
         )}
       </div>
+
+      {isFlagshipDay && FLAGSHIP_TEMPLATE.test_definition && (
+        <RetestSection key={memberId} definition={FLAGSHIP_TEMPLATE.test_definition} />
+      )}
 
       {premium && heldPrograms.length > 0 && (
         <div style={{ marginTop: 14, border: "1px solid #e7e5e4", borderRadius: 12, padding: 14, background: "#fff" }}>
@@ -786,6 +978,7 @@ export default function WorkoutPreviewPage() {
                   return r.ok ? { ok: true as const, name: r.exercise.name ?? r.exercise.id } : { ok: false as const };
                 })()}
                 variantInfo={variantInfo}
+                noEquipmentNote={noEquipmentFallbackNote(entry.reason)}
                 onRestPref={(v) => setRestPref(template.id, v)}
                 onUpdate={(i, patch) => updateSet(entry, i, patch)}
                 onDone={(i) => doneSet(entry, i)}
