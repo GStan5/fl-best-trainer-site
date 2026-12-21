@@ -11,6 +11,7 @@ import {
   type RemovalCandidate,
 } from "./scoring";
 import { seatKindOf, trimmedSwapDayLine } from "./variation";
+import { profileIdForEquipment } from "./equipment-profiles";
 import type {
   DoseRange, Exercise, MemberState, RenderedEntry, RenderResult, SessionSetState, SetLog,
   Template, TemplateEntry, UnlockChoice, UnlockExerciseSpec, DayKey,
@@ -107,9 +108,16 @@ export function eligibility(member: MemberState, exercise: Exercise, dayKey: Day
   const missing = exercise.equipment_required.filter((eq) => !member.profile.equipment.includes(eq));
   if (missing.length > 0) {
     // A fallback is not a shortcut: it must pass this entire filter itself.
-    if (exercise.no_equipment_fallback_id && EXERCISE_BY_ID[exercise.no_equipment_fallback_id]) {
-      const fb = eligibility(member, EXERCISE_BY_ID[exercise.no_equipment_fallback_id], dayKey, dateISO);
-      if (fb.ok) return { ok: true, resolved: fb.resolved, reason: "no-equipment version" };
+    // Order (S-A4): the per-profile fallback for the member's own equipment
+    // profile first — the substitute depends on what the member HAS — then
+    // the legacy single no-equipment fallback.
+    const profileId = profileIdForEquipment(member.profile.equipment);
+    const perProfile = profileId ? exercise.fallback_by_profile[profileId] : undefined;
+    for (const fbId of [perProfile, exercise.no_equipment_fallback_id]) {
+      if (fbId && EXERCISE_BY_ID[fbId]) {
+        const fb = eligibility(member, EXERCISE_BY_ID[fbId], dayKey, dateISO);
+        if (fb.ok) return { ok: true, resolved: fb.resolved, reason: "no-equipment version" };
+      }
     }
     return fail(`needs ${missing.join(", ")}`);
   }
@@ -487,12 +495,17 @@ function pushEntry(out: RenderedEntry[], placed: Set<string>, member: MemberStat
   // rendered through the entry exercise's no-equipment fallback scores its
   // settings_fit as a stand-in (§5.1.5).
   const authored = entry.entry_kind === "fixed" && entry.exercise_id ? EXERCISE_BY_ID[entry.exercise_id] : exercise;
+  // Dose rule (S-A4, G1 plan §4.1): a substitution renders the SUBSTITUTE's
+  // own dose_default, never the original's — a fallback with its own dose
+  // (a timed hold, a bodyweight press) rendered at the original's sets/reps
+  // is a wrong prescription. Same-exercise renders keep the entry's dose.
+  const dose = authored.id !== exercise.id ? exercise.dose_default : entry.dose;
   const components = scoreExercise(member, exercise, {
-    todayISO, dose: entry.dose, restSeconds: rest, viaFallback: authored.id !== exercise.id,
+    todayISO, dose, restSeconds: rest, viaFallback: authored.id !== exercise.id,
   });
   out.push({
-    entry_ref: entry.ref, exercise, dose: entry.dose, rest_seconds: rest,
-    entry_seconds: entryTimeSeconds(exercise, entry.dose, rest),
+    entry_ref: entry.ref, exercise, dose, rest_seconds: rest,
+    entry_seconds: entryTimeSeconds(exercise, dose, rest),
     reason, source: "template", source_plan_name: null,
     effective_score: components.total, score_components: components,
     variant_sets: null, displaced_exercise_id: null,

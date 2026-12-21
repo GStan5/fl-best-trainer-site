@@ -70,18 +70,21 @@ test("engine re-render: switching profile re-resolves the day through the existi
   const home = renderDay(applyEquipmentProfile(CORE_MEMBER, "home"), FLAGSHIP_TEMPLATE, "push", TODAY);
   assert.equal(home.blocked, null);
   assert.ok(home.entries.some((e) => e.exercise.id === "dumbbell-floor-press"));
-  // No equipment: the dumbbell main lift has no fallback and no safe variant
-  // in the catalog, so the existing fail-closed spine rule blocks the day —
+  // No equipment: the floor press now resolves to its §4.1 fallback
+  // (chair-push-up), but the shoulder press still has no named substitute
+  // (a recorded GAP), so the fail-closed spine rule still blocks the day —
   // the profile switch invents no substitute of its own.
   const none = renderDay(applyEquipmentProfile(CORE_MEMBER, "none"), FLAGSHIP_TEMPLATE, "push", TODAY);
   assert.ok(none.blocked !== null);
   assert.equal(none.entries.length, 0);
-  // Bands only: the band anchor (face pull) still renders on push day via a
-  // day whose spine does not need dumbbells is not assumed — instead check
-  // eligibility directly: face pull passes, the dumbbell press does not.
+  // Bands only: check eligibility directly — the band anchor (face pull)
+  // passes as itself, and the dumbbell press resolves through its
+  // per-profile fallback to the band chest press (S-A4 wiring).
   const bandsOnly = applyEquipmentProfile(CORE_MEMBER, "bands-only");
   assert.equal(eligibility(bandsOnly, EXERCISE_BY_ID["face-pull"], "push", TODAY).ok, true);
-  assert.equal(eligibility(bandsOnly, EXERCISE_BY_ID["dumbbell-floor-press"], "push", TODAY).ok, false);
+  const press = eligibility(bandsOnly, EXERCISE_BY_ID["dumbbell-floor-press"], "push", TODAY);
+  assert.equal(press.ok, true);
+  assert.equal(press.resolved.id, "band-chest-press");
 });
 
 test("fallback marking is driven by the engine's resolved reason, not an equipment check", () => {

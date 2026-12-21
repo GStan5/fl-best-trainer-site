@@ -41,6 +41,15 @@ export interface Exercise {
   movement_pattern: string;
   equipment_required: string[];
   no_equipment_fallback_id: string | null;
+  /** Per-profile fallbacks (S-A4 schema extension, G1 completion plan §4.1):
+   *  keyed by equipment-profile id (equipment-profiles.ts) because the right
+   *  substitute depends on what the member HAS — a bands-only member and a
+   *  no-equipment member need different exercises. The single
+   *  no_equipment_fallback_id above predates the profiles and remains as the
+   *  legacy fallback when no per-profile row names one. Absent key = no
+   *  fallback authored for that profile (a recorded GAP in fallbacks.test.ts,
+   *  never a silent invention). */
+  fallback_by_profile: Record<string, string>;
   level_min: number;
   level_max: number;
   easier_variant_id: string | null;

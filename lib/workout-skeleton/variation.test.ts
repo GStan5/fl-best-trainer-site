@@ -36,7 +36,7 @@ function fx(e: Partial<Exercise> & Pick<Exercise, "id" | "name" | "weight_mode">
     simple_explanation: "", status: "built", priority: 5, selection_class: "accessory",
     rotation_group: null, day_fit: ["push"], session_position: "accessory",
     primary_muscle_group: "chest", secondary_muscle_groups: [], movement_pattern: "horizontal_push",
-    equipment_required: [], no_equipment_fallback_id: null, level_min: 1, level_max: 3,
+    equipment_required: [], no_equipment_fallback_id: null, fallback_by_profile: {}, level_min: 1, level_max: 3,
     easier_variant_id: null, harder_variant_id: null, unilateral: false, support_required: "none",
     joint_stress: {}, contraindication_tags: [], problems_helped: [],
     goals_helped: null, age_bands_suited: null, effectiveness_rating: null, skill_demand: null,

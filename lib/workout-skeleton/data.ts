@@ -19,6 +19,7 @@ function ex(e: Partial<Exercise> & Pick<Exercise, "id" | "name" | "weight_mode">
     movement_pattern: "core",
     equipment_required: [],
     no_equipment_fallback_id: null,
+    fallback_by_profile: {},
     level_min: 1,
     level_max: 3,
     easier_variant_id: null,
@@ -58,7 +59,12 @@ export const EXERCISES: Exercise[] = [
     primary_muscle_group: "chest", secondary_muscle_groups: ["shoulders", "arms"],
     movement_pattern: "horizontal_push", day_fit: ["push"], equipment_required: ["dumbbell"],
     dose_default: { sets: 3, reps_min: 8, reps_max: 12 }, rest_default_seconds: 90,
-    rest_safe_range_seconds: [45, 180], fatigue_cost: "high", tags: ["press"] }),
+    rest_safe_range_seconds: [45, 180], fatigue_cost: "high", tags: ["press"],
+    // §4.1 DRAFT fallback table (Gavin correction sitting amends these rows):
+    // bands → band-chest-press (in catalog); no equipment → chair-push-up;
+    // safe variant → wall-push-up.
+    fallback_by_profile: { "bands-only": "band-chest-press", "none": "chair-push-up" },
+    safe_variant_id: "wall-push-up" }),
   ex({ id: "seated-db-shoulder-press", name: "Seated Dumbbell Shoulder Press", weight_mode: "weighted",
     simple_explanation: "Sit tall and press two dumbbells overhead.",
     selection_class: "main", session_position: "main", priority: 8,
@@ -115,14 +121,23 @@ export const EXERCISES: Exercise[] = [
     movement_pattern: "carry", day_fit: ["push", "pull", "legs"], equipment_required: ["dumbbell"],
     dose_default: { sets: 3, steps_min: 40, steps_max: 40 }, rest_default_seconds: 60,
     rest_safe_range_seconds: [30, 120], seconds_per_unit_estimate: 0.9, fatigue_cost: "moderate",
-    tags: ["grip"] }),
+    tags: ["grip"],
+    // §4.1 DRAFT: the nearest substitute for bands-only and no-equipment is
+    // the Supported Single-Hand Hold — named as candidate, but it does NOT
+    // resolve on Flagship days today (its day_fit is the grip plan's
+    // "session"); fallbacks.test.ts pins that open cell for Gavin's
+    // correction sitting. Safe variant per the draft: the same hold.
+    fallback_by_profile: { "bands-only": "supported-single-hand-hold", "none": "supported-single-hand-hold" },
+    safe_variant_id: "supported-single-hand-hold" }),
   ex({ id: "one-arm-db-row", name: "One-Arm Dumbbell Row", weight_mode: "weighted",
     simple_explanation: "One knee on a chair, pull the dumbbell to your hip.",
     selection_class: "main", session_position: "main", priority: 9, unilateral: true,
     primary_muscle_group: "back", secondary_muscle_groups: ["arms"],
     movement_pattern: "horizontal_pull", day_fit: ["pull"], equipment_required: ["dumbbell"],
     dose_default: { sets: 3, reps_min: 10, reps_max: 10 }, rest_default_seconds: 90,
-    rest_safe_range_seconds: [45, 180], fatigue_cost: "high", tags: ["pull"] }),
+    rest_safe_range_seconds: [45, 180], fatigue_cost: "high", tags: ["pull"],
+    // §4.1 DRAFT: bands → band-row (in catalog). No-equipment: GAP.
+    fallback_by_profile: { "bands-only": "band-row" } }),
   ex({ id: "band-row", name: "Band Row", weight_mode: "weighted",
     simple_explanation: "Band anchored in front — pull both handles to your ribs.",
     priority: 7, primary_muscle_group: "back", secondary_muscle_groups: ["arms"],
