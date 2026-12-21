@@ -2,16 +2,38 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import Layout from "../components/shared/Layout";
 import SEO from "@/components/shared/SEO";
-import { FaCheckCircle, FaDownload, FaEnvelope } from "react-icons/fa";
+import {
+  FaCheckCircle,
+  FaDownload,
+  FaEnvelope,
+  FaInfoCircle,
+} from "react-icons/fa";
 
-// Independent for Life — free 7-day guide opt-in (Phase 1).
-// Copy: PAGE_COPY.md PAGE 1, verbatim.
+// Independent for Life — free 7-day guide opt-in.
+// Avatar-fit revision, 2026-12-21: the page now leads with the
+// at-home starter's defining thought and answers her recorded
+// questions in the order she thinks them.
 
 const bullets = [
   "7 days of guided sessions using just a chair, a wall, and water bottles",
-  "A Day 1 baseline test so you can measure exactly what changes",
-  "The 6 traps that steal independence after 50 — and how to start beating them",
+  "A Day 1 baseline test, so you can record your starting numbers and compare them on Day 7",
+  "The 6 traps from the guide, explained in plain language — and a first step for each one",
   "A doctor discussion checklist to take to your next appointment",
+];
+
+const startCards = [
+  {
+    title: "Never lifted before?",
+    body: "That is exactly who this guide is for. The sessions start where you are, with simple, step-by-step instructions.",
+  },
+  {
+    title: "No gym? No special equipment?",
+    body: "Use a chair, a wall, and water bottles at home. There is nothing to join and nothing to buy to begin.",
+  },
+  {
+    title: "Worried about doing it wrong?",
+    body: "Each movement is explained step by step. Go slowly, focus on the muscle you are using, and keep complete control. If something hurts, stop — pain is a stop sign.",
+  },
 ];
 
 type FormState = "idle" | "submitting" | "success" | "error";
@@ -79,32 +101,71 @@ export default function StartPage() {
   return (
     <Layout>
       <SEO
-        title="Free 7-Day Guide | Stay Strong, Steady, and Independent After 50 | FL Best Trainer"
-        description="A free 7-day starter program from a NASM-certified personal trainer who works with adults 50+ every day. 10–15 minutes a day. No gym. No getting hurt."
+        title="I’ve Never Lifted. Where Do I Start? | Free 7-Day Guide | FL Best Trainer"
+        description="A free 7-day guide for adults 50+ starting at home. Short, step-by-step sessions use a chair, a wall, and water bottles — no gym or special equipment needed."
         keywords="free fitness guide over 50, senior strength training, balance exercises at home, independent for life, FL Best Trainer"
         url="/start"
       />
 
-      {/* Hero + form */}
       <section className="pt-28 pb-16 md:pt-36 md:pb-20 relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-b from-black via-black to-[#0A0A0A] z-0"></div>
         <div className="absolute inset-0 opacity-20 bg-grid-pattern z-0"></div>
 
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="max-w-3xl mx-auto text-center">
-            <h1 className="font-heading text-4xl md:text-5xl font-bold text-white mb-5 leading-tight">
-              Stay Strong, Steady, and{" "}
-              <span className="text-royal">Independent After 50</span>
+            <p className="text-royal font-heading font-bold tracking-wide text-sm md:text-base mb-5 uppercase">
+              Free 7-day guide · For adults 50+ starting at home
+            </p>
+            <h1 className="font-heading text-4xl md:text-6xl font-bold text-white mb-6 leading-tight">
+              &ldquo;I&rsquo;ve never lifted. Where do I even start?&rdquo;
             </h1>
-            <p className="text-white/80 text-lg md:text-xl mb-10 leading-relaxed">
-              A free 7-day starter program from a NASM-certified personal
-              trainer who works with adults 50+ every day. 10–15 minutes a
-              day. No gym. No getting hurt.
+            <p className="text-white text-xl md:text-2xl font-semibold mb-5 leading-relaxed">
+              Start here — at home, at your own pace. This first week is a
+              way to begin proving to yourself what you can still do.
+            </p>
+            <p className="text-white/80 text-lg md:text-xl mb-8 leading-relaxed">
+              I made this free guide to give you clear first steps: seven
+              short, guided sessions of 10–15 minutes a day, using a chair,
+              a wall, and water bottles. No gym. No special equipment.
+            </p>
+            <a
+              href="#guide-form"
+              className="inline-flex items-center justify-center bg-royal hover:bg-royal-dark text-white font-heading font-bold text-lg py-4 px-8 rounded-xl transition min-h-[56px]"
+            >
+              Show me where to start
+            </a>
+            <p className="text-white/60 text-base mt-5">
+              From Gavin Stanifer, a NASM Certified Personal Trainer who
+              works with adults 50+ every day.
             </p>
           </div>
 
-          <div className="max-w-2xl mx-auto">
-            <ul className="space-y-4 mb-10">
+          <div className="max-w-5xl mx-auto mt-16">
+            <h2 className="font-heading text-3xl font-bold text-white text-center mb-8">
+              A first start that meets you where you are
+            </h2>
+            <div className="grid gap-5 md:grid-cols-3">
+              {startCards.map((card) => (
+                <article
+                  key={card.title}
+                  className="bg-white/[0.04] border border-white/10 rounded-2xl p-6"
+                >
+                  <h3 className="font-heading text-xl font-bold text-white mb-3">
+                    {card.title}
+                  </h3>
+                  <p className="text-white/75 text-base leading-relaxed">
+                    {card.body}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </div>
+
+          <div className="max-w-2xl mx-auto mt-16">
+            <h2 className="font-heading text-3xl font-bold text-white text-center mb-8">
+              What you get in the free guide
+            </h2>
+            <ul className="space-y-4 mb-12">
               {bullets.map((b) => (
                 <li
                   key={b}
@@ -116,14 +177,58 @@ export default function StartPage() {
               ))}
             </ul>
 
-            <p className="text-white/70 text-base md:text-lg mb-12 text-center leading-relaxed">
+            <div className="border border-royal/40 bg-royal/10 rounded-2xl p-6 sm:p-8 mb-12">
+              <div className="flex items-start">
+                <FaInfoCircle className="text-royal mr-3 mt-1 flex-shrink-0 text-2xl" />
+                <div>
+                  <h2 className="font-heading text-2xl font-bold text-white mb-3">
+                    Before Day 1: screen first, then start
+                  </h2>
+                  <p className="text-white/80 text-base md:text-lg leading-relaxed mb-4">
+                    This guide is general education, not medical advice.
+                    Complete the PAR-Q+ self-screen before your first
+                    session, and use the doctor discussion checklist in the
+                    guide if you need to talk through a health question
+                    first.
+                  </p>
+                  <p className="text-white/80 text-base md:text-lg leading-relaxed mb-4">
+                    If you have chest pain, dizziness, or have been told to
+                    exercise only under medical supervision, talk with your
+                    doctor before you start.
+                  </p>
+                  <p className="text-white/80 text-base md:text-lg leading-relaxed">
+                    During any session, stop right away if you feel pain,
+                    dizziness, chest pain, or unusual shortness of breath,
+                    and get medical help for urgent symptoms.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <p className="text-white/70 text-base md:text-lg mb-10 text-center leading-relaxed">
               Gavin Stanifer is a NASM Certified Personal Trainer in Longboat
               Key, Florida, specializing in strength, balance, and bone density
               for adults 50+.
             </p>
 
+            {/* Testimonial strip */}
+            <div className="mb-12 text-center">
+              <p className="text-royal italic text-lg mb-3">
+                What my in-person clients say:
+              </p>
+              <blockquote className="text-white/85 text-xl md:text-2xl leading-relaxed">
+                "improvements in strength, balance, flexibility, and toning."
+              </blockquote>
+              <p className="text-white/60 text-base mt-3">
+                — Jackie Berling, 65, Longboat Key
+              </p>
+            </div>
+
             {/* Form card */}
-            <div className="bg-white/[0.04] border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl shadow-black/40">
+            <div
+              id="guide-form"
+              className="scroll-mt-28 bg-white/[0.04] border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl shadow-black/40"
+            >
               {state === "success" ? (
                 <div className="text-center">
                   <FaEnvelope className="text-royal text-4xl mx-auto mb-4" />
@@ -131,13 +236,14 @@ export default function StartPage() {
                     Your guide is on its way
                   </h2>
                   <p className="text-white/80 text-lg mb-6 leading-relaxed">
-                    Check your email — we've sent the 7-Day Starter Guide to{" "}
+                    Check your email — I&rsquo;ve sent the 7-Day Starter Guide to{" "}
                     <span className="text-white font-semibold">{email}</span>.
                     (If it doesn't show up in a few minutes, look in your spam
                     folder, just in case.)
                   </p>
                   <p className="text-white/70 text-base mb-6">
-                    Don't want to wait? Download it right now:
+                    Before Day 1, complete the PAR-Q+ self-screen above.
+                    Don&rsquo;t want to wait? Download the guide right now:
                   </p>
                   <a
                     href="/downloads/independent-for-life-guide.pdf"
@@ -149,9 +255,13 @@ export default function StartPage() {
                 </div>
               ) : (
                 <>
-                  <h2 className="font-heading text-2xl font-bold text-white mb-6 text-center">
+                  <h2 className="font-heading text-2xl font-bold text-white mb-3 text-center">
                     Send me the free 7-day guide
                   </h2>
+                  <p className="text-white/70 text-base md:text-lg text-center mb-6 leading-relaxed">
+                    Starting costs nothing. I only need your first name and
+                    email to send it.
+                  </p>
                   <form onSubmit={handleSubmit} noValidate>
                     <label
                       htmlFor="firstName"
@@ -202,19 +312,6 @@ export default function StartPage() {
                   </form>
                 </>
               )}
-            </div>
-
-            {/* Testimonial strip */}
-            <div className="mt-12 text-center">
-              <p className="text-royal italic text-lg mb-3">
-                What my in-person clients say:
-              </p>
-              <blockquote className="text-white/85 text-xl md:text-2xl leading-relaxed">
-                "improvements in strength, balance, flexibility, and toning."
-              </blockquote>
-              <p className="text-white/60 text-base mt-3">
-                — Jackie Berling, 65, Longboat Key
-              </p>
             </div>
 
             <p className="text-white/50 text-sm text-center mt-10">
