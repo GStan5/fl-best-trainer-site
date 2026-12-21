@@ -25,7 +25,7 @@ test("profiles: exactly the four decided profiles, with exact labels and equipme
       ["home", "Home — dumbbells and bands", ["dumbbell", "band"]],
       ["bands-only", "Bands only", ["band"]],
       ["dumbbells-only", "Dumbbells only", ["dumbbell"]],
-      ["none", "No equipment — hotel / empty room", []],
+      ["none", "No equipment — hotel / outside / empty room", []],
     ],
   );
   assert.equal(new Set(EQUIPMENT_PROFILES.map((p) => p.id)).size, EQUIPMENT_PROFILES.length);

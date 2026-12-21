@@ -24,7 +24,7 @@ export const EQUIPMENT_PROFILES: EquipmentProfile[] = [
   { id: "home", label: "Home — dumbbells and bands", equipment: ["dumbbell", "band"] },
   { id: "bands-only", label: "Bands only", equipment: ["band"] },
   { id: "dumbbells-only", label: "Dumbbells only", equipment: ["dumbbell"] },
-  { id: "none", label: "No equipment — hotel / empty room", equipment: [] },
+  { id: "none", label: "No equipment — hotel / outside / empty room", equipment: [] },
 ];
 
 export function getEquipmentProfile(id: string): EquipmentProfile | undefined {
