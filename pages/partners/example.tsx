@@ -1,4 +1,5 @@
 import Head from "next/head";
+import { useEffect, useState } from "react";
 
 // Specimen partner page for a FICTIONAL property. Everything about
 // The Azure Palms Resort & Residences is invented to show partner
@@ -94,6 +95,21 @@ const workoutRoute = [
 ];
 
 export default function PartnerExample() {
+  // The scroll cue is an invitation, not an animation: once the visitor
+  // scrolls, it fades out and never comes back.
+  const [cueGone, setCueGone] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      if (window.scrollY > 24) {
+        setCueGone(true);
+        window.removeEventListener("scroll", onScroll);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-white">
       <Head>
@@ -109,9 +125,11 @@ export default function PartnerExample() {
 
       {/* Block 1 — Hero: the first screen belongs to the partnered
           business alone. It reads as the place's own premium video ad:
-          full-viewport gym film, the place's name and location, one
-          tracked booking CTA, and a "Learn more" scroll cue. No FL
-          branding appears in the hero. */}
+          full-viewport gym film, the place's name as the headline, one
+          calm sentence naming the program (Lift Here — the FL Best
+          Trainer partner program), a small-caps location line, one
+          quiet tracked booking CTA ("Check Availability"), and a
+          "Discover" scroll cue. */}
       <section className="relative min-h-[100svh] flex flex-col overflow-hidden bg-navy-dark">
         {/* Fallback frame — the designed placeholder (gradient + faceless
             equipment motif, no people). It shows until real gym footage
@@ -155,12 +173,18 @@ export default function PartnerExample() {
         {/* Dark gradient overlay so the hero text stays legible over the film */}
         <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/30 to-black/70"></div>
 
-        {/* Hero content — the place's name, its location, one CTA */}
+        {/* Hero content — the place's name, one calm sentence naming
+            the program, the location line, and one quiet CTA */}
         <div className="relative z-10 flex-1 flex flex-col items-center justify-center text-center px-4 sm:px-6 pt-24 pb-28">
-          <h1 className="font-heading text-5xl md:text-7xl font-bold text-white leading-tight mb-4 max-w-4xl">
+          <h1 className="font-heading text-5xl md:text-7xl font-bold text-white leading-tight mb-5 max-w-4xl">
             The Azure Palms Resort &amp; Residences
           </h1>
-          <p className="text-white/85 text-xl md:text-2xl font-heading tracking-wide mb-12">
+          <p className="text-white/90 text-xl md:text-[22px] leading-relaxed mb-5 max-w-2xl">
+            Lift Here at The Azure Palms — the FL Best Trainer program: a
+            serious gym, trainer-led classes at sunrise, and the Gulf beyond
+            the palms.
+          </p>
+          <p className="text-white/85 text-[13px] md:text-sm font-heading font-semibold uppercase tracking-[0.18em] mb-12">
             Longboat Key, Florida
           </p>
           {/* The page's tracked booking CTA — the hero's one action */}
@@ -169,18 +193,27 @@ export default function PartnerExample() {
             data-link-type="partner-booking-sample"
             className="inline-flex items-center justify-center bg-white text-navy-dark hover:bg-royal-light hover:text-navy-dark font-heading font-bold text-lg py-4 px-10 rounded-xl transition min-h-[56px]"
           >
-            Lift Here
+            Check Availability
           </a>
         </div>
 
-        {/* Learn more — scroll cue to the first section below the fold */}
+        {/* Discover — scroll cue to the first section below the fold.
+            A slow breathing bob with a word beside the arrow; it fades
+            out for good once the visitor scrolls, and is fully stilled
+            for reduced-motion visitors. */}
         <a
           href="#gym"
-          className="hero-scroll-cue absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center text-white/85 hover:text-white transition-colors"
-          aria-label="Learn more about The Azure Palms gym"
+          className={`hero-scroll-cue absolute bottom-8 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center text-white/85 hover:text-white transition-opacity duration-700 ${
+            cueGone
+              ? "hero-scroll-cue-gone opacity-0 pointer-events-none"
+              : "opacity-100"
+          }`}
+          aria-label="Discover more about The Azure Palms"
+          aria-hidden={cueGone}
+          tabIndex={cueGone ? -1 : undefined}
         >
-          <span className="font-heading font-semibold tracking-wide uppercase text-sm mb-2">
-            Learn more
+          <span className="font-heading font-semibold tracking-[0.18em] uppercase text-[13px] mb-2">
+            Discover
           </span>
           <svg
             viewBox="0 0 24 24"
@@ -209,7 +242,19 @@ export default function PartnerExample() {
             }
           }
           .hero-scroll-cue {
-            animation: hero-bob 2.8s ease-in-out infinite;
+            animation: hero-bob 5s ease-in-out infinite;
+          }
+          .hero-scroll-cue:hover,
+          .hero-scroll-cue:focus-visible {
+            animation-play-state: paused;
+          }
+          .hero-scroll-cue-gone {
+            animation: none;
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .hero-scroll-cue {
+              animation: none;
+            }
           }
         `}</style>
       </section>
