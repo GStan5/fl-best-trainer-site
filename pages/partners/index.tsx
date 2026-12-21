@@ -3,9 +3,10 @@ import Link from "next/link";
 import Layout from "../../components/Layout";
 
 // Landing page for the FL Best Trainer Partner Program itself.
-// It explains what the program is and routes visitors to two doors:
-// the example partner page (what a partner's page looks like) and the
-// for-businesses page (how it works, pricing, answers, apply).
+// This page is a funnel doorway, not a sales page: its one job is to
+// get a business owner into the example partner page via the single
+// primary "Lift Here" button. The for-businesses page (how it works,
+// pricing, answers, apply) is present only as a quiet secondary link.
 // Every statistic here is a published figure with its source printed
 // beside it. No results or booking numbers are invented — this is a
 // new program.
@@ -85,70 +86,19 @@ export default function Partners() {
               floor, and route our members to you — tracked, so every booking
               is provable.
             </p>
-          </div>
-        </div>
-      </section>
-
-      {/* The two doors — the page's main action */}
-      <section className="py-16 md:py-20 bg-gray-lightest">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-6xl mx-auto">
-            <h2 className="font-heading text-3xl md:text-4xl font-bold text-navy mb-4 text-center">
-              Two Ways In
-            </h2>
-            <p className="text-gray-dark text-lg leading-relaxed mb-10 max-w-3xl mx-auto text-center">
-              See what a partner page looks like, or read how the program
-              works, what it costs, and how to apply.
-            </p>
-
-            <div className="grid md:grid-cols-2 gap-6">
-              {/* Door A — See it */}
-              <div className="bg-white rounded-2xl border border-navy-100 shadow-sm p-6 sm:p-8 flex flex-col">
-                <p className="text-royal font-heading font-semibold tracking-wide uppercase text-sm mb-3">
-                  See It
-                </p>
-                <h3 className="font-heading text-2xl md:text-3xl font-bold text-navy mb-3">
-                  What Your Place&apos;s Page Would Look Like
-                </h3>
-                <p className="text-gray-darkest text-base leading-relaxed mb-8 flex-1">
-                  A full sample partner page for a fictional property: the gym
-                  film, the floor map, the equipment list, and a workout built
-                  for that exact room — the same page your property would get.
-                </p>
-                <Link
-                  href="/partners/example"
-                  className="inline-flex items-center justify-center bg-royal hover:bg-royal-dark text-white font-heading font-bold text-lg py-4 px-8 rounded-xl transition min-h-[56px]"
-                >
-                  See the example page
-                </Link>
-                <p className="text-gray-dark text-sm mt-4">
-                  That link opens a sample page for a fictional property.
-                </p>
-              </div>
-
-              {/* Door B — For businesses */}
-              <div className="bg-navy rounded-2xl shadow-sm p-6 sm:p-8 flex flex-col">
-                <p className="text-royal-light font-heading font-semibold tracking-wide uppercase text-sm mb-3">
-                  For Businesses
-                </p>
-                <h3 className="font-heading text-2xl md:text-3xl font-bold text-white mb-3">
-                  How It Works, Pricing, Answers, Apply
-                </h3>
-                <p className="text-white/80 text-base leading-relaxed mb-8 flex-1">
-                  What we do on our one visit, what it costs, the answers to
-                  the questions every owner asks — and the application to
-                  start.
-                </p>
-                <Link
-                  href="/partners/for-businesses"
-                  className="inline-flex items-center justify-center bg-royal hover:bg-royal-dark text-white font-heading font-bold text-lg py-4 px-8 rounded-xl transition min-h-[56px]"
-                >
-                  Read how it works
-                </Link>
-                <p className="text-white/60 text-sm mt-4">
-                  Applying costs nothing and takes a few minutes.
-                </p>
-              </div>
+            <div className="flex flex-col items-center gap-5">
+              <Link
+                href="/partners/example"
+                className="inline-flex items-center justify-center bg-royal hover:bg-royal-dark text-white font-heading font-bold text-xl py-4 px-12 rounded-xl transition min-h-[60px]"
+              >
+                Lift Here
+              </Link>
+              <Link
+                href="/partners/for-businesses"
+                className="text-white/70 hover:text-white font-heading font-medium text-base underline underline-offset-4 transition"
+              >
+                How it works &amp; pricing →
+              </Link>
             </div>
           </div>
         </div>
@@ -231,9 +181,9 @@ export default function Partners() {
             </p>
             <Link
               href="/partners/example"
-              className="inline-flex items-center justify-center bg-royal hover:bg-royal-dark text-white font-heading font-bold text-lg py-4 px-10 rounded-xl transition min-h-[56px]"
+              className="inline-flex items-center text-royal-light hover:text-white font-heading font-semibold text-lg underline underline-offset-4 transition"
             >
-              See what your page would look like
+              See what your page would look like →
             </Link>
           </div>
         </div>
