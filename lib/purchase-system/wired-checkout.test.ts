@@ -232,3 +232,32 @@ test("B2b ownership: a remedy cannot be executed through another buyer's door", 
   );
   assert.equal(wiredRefundRemedies(ctx, person.person_id)[0].status, "recorded");
 });
+
+// ——— S-B5: reconciliation + monthly close as a wired job ———
+
+import { runWiredClosePass } from "./wired-close";
+
+test("B5 close pass: the provider statement ties to the records (zero exceptions); a missing settlement is named, never repaired", async () => {
+  const root = mkdtempSync(join(tmpdir(), "wired-"));
+  const { ctx, transport } = makeCtx(root);
+  const person = ensurePerson(ctx, "close@example.com", T0);
+  const begun = await beginWiredCheckout(ctx, person.person_id, "flagship_package", T0 + DAY);
+  const settled = await pay(ctx, transport, begun.provider_session_id!, T0 + DAY);
+  assert.equal(settled.outcome, "settled");
+  const purchase = getPerson(ctx.store.loadRegistry(), person.person_id).purchases.at(-1)!;
+  const period = {
+    period_start: new Date(T0).toISOString(),
+    period_end: new Date(T0 + 40 * DAY).toISOString(),
+  };
+  const statement = [{
+    provider_transaction_id: purchase.provider_transaction_id!,
+    provider_session_id: begun.provider_session_id,
+    amount: 763, currency: "USD", settled_at: new Date(T0 + DAY).toISOString(),
+  }];
+  const tied = await runWiredClosePass(ctx, { ...period, settlements: statement }, T0 + 2 * DAY);
+  assert.equal(tied.reconciliation.unexplained_gaps, 0);
+  assert.match(tied.rendered, /None — the provider's statement, the purchase records, and the credit accounts all tie\./);
+
+  const gapped = await runWiredClosePass(ctx, { ...period, settlements: [] }, T0 + 2 * DAY);
+  assert.ok(gapped.reconciliation.unexplained_gaps >= 1, "the missing settlement surfaces as an exception");
+});
