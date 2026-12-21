@@ -258,60 +258,8 @@ export default function ExampleBookingPage() {
       <main className="relative flex-1 bg-[#f7f9fc]">
         <div className="max-w-3xl mx-auto px-5 sm:px-6 py-14 sm:py-20">
 
-          {/* ── THE VIDEO SLOT ─────────────────────────────────────── */}
-          <div
-            className="relative aspect-video rounded-[1.75rem] overflow-hidden ring-1 ring-navy-900/20 shadow-[0_30px_70px_rgba(10,26,63,0.35)] bg-[linear-gradient(180deg,#081638_0%,#0a1f47_70%,#061029_100%)]"
-            role="img"
-            aria-label="Video frame: the program, in four minutes — film coming with the first partner gym"
-          >
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_58%_45%_at_50%_88%,rgba(245,166,66,0.20),transparent_72%)]" />
-            <svg
-              viewBox="0 0 1440 810"
-              preserveAspectRatio="xMidYMax slice"
-              className="absolute inset-0 w-full h-full"
-              fill="none"
-              aria-hidden="true"
-            >
-              <defs>
-                <g id="vsl-palm">
-                  <path d="M0 0 C -5 -64 -13 -132 -33 -198" strokeWidth="13" strokeLinecap="round" />
-                  <g strokeWidth="8" strokeLinecap="round">
-                    <path d="M-33 -198 C -68 -220 -104 -224 -138 -214" />
-                    <path d="M-33 -198 C -58 -232 -94 -244 -128 -240" />
-                    <path d="M-33 -198 C -36 -234 -56 -258 -88 -268" />
-                    <path d="M-33 -198 C -12 -232 4 -256 28 -268" />
-                    <path d="M-33 -198 C -4 -222 32 -228 62 -220" />
-                    <path d="M-33 -198 C -12 -208 8 -200 26 -186" />
-                    <path d="M-33 -198 C -52 -206 -74 -200 -90 -186" />
-                  </g>
-                  <circle cx="-26" cy="-192" r="6" fill="currentColor" stroke="none" />
-                  <circle cx="-40" cy="-188" r="5" fill="currentColor" stroke="none" />
-                </g>
-              </defs>
-              <path d="M0 776 C 260 758 520 770 780 762 C 1040 754 1240 766 1440 756 L1440 810 L0 810 Z" fill="#040b20" opacity="0.85" />
-              <g stroke="#03081a" opacity="0.6">
-                <use href="#vsl-palm" transform="translate(96 824) scale(1.25)" />
-                <use href="#vsl-palm" transform="translate(1352 824) scale(-1.08 1.08)" />
-              </g>
-            </svg>
-            <span className="absolute top-5 left-5 inline-block rounded-full border border-white/25 bg-white/10 backdrop-blur px-4 py-1.5 text-white/85 text-[12px] font-heading font-semibold uppercase tracking-[0.18em]">
-              Premiering here
-            </span>
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
-              <span className="flex items-center justify-center w-[76px] h-[76px] rounded-full border border-white/40 bg-white/10 backdrop-blur-md shadow-[0_18px_40px_rgba(0,0,0,0.4)]" aria-hidden="true">
-                <svg viewBox="0 0 24 24" className="w-8 h-8 text-white translate-x-[3px]" fill="currentColor" aria-hidden="true">
-                  <path d="M8 5.5v13l11-6.5-11-6.5z" />
-                </svg>
-              </span>
-              <p className="mt-6 text-white text-lg sm:text-xl font-heading font-semibold leading-relaxed max-w-md">
-                The program, in four minutes — film coming with the first
-                partner gym.
-              </p>
-            </div>
-          </div>
-
           {/* ── 2 · ANSWERS TO YOUR QUESTIONS ──────────────────────── */}
-          <div className="mt-16 sm:mt-20">
+          <div>
             <p className="text-royal text-[13px] font-heading font-semibold uppercase tracking-[0.2em] mb-4">
               For the business reading this
             </p>
@@ -633,10 +581,12 @@ export default function ExampleBookingPage() {
                 What we will measure at your property
               </h3>
               <p className="text-white/85 text-lg leading-[1.7] mb-8">
-                A pilot is only worth running if the numbers are named
-                before it starts. These are the six we will report at your
-                property — the same numbers your dashboard will later show
-                you:
+                Every guest this program attracts is tracked through our
+                system — the click on your page, the class signup, and the
+                stay it belongs to, matched against your own booking
+                records. And the numbers are not ours to keep: we send
+                them to you. These are the six we will report at your
+                property:
               </p>
               <ol className="space-y-5">
                 {[
@@ -679,7 +629,10 @@ export default function ExampleBookingPage() {
                 ))}
               </ol>
               <p className="text-white/70 text-base leading-relaxed mt-8 border-t border-white/10 pt-6">
-                Measuring this needs one thing from you: an export of your
+                You receive them two ways: a weekly report, sent to you,
+                and a dashboard that is yours to open any time — your
+                occupancy and your rate, before the program and after.
+                Measuring needs one thing from you: an export of your
                 booking system&apos;s stay records — records you already
                 keep. Nothing new to collect, and nothing about your guests
                 is ever sold or shared.
