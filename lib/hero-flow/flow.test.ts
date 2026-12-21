@@ -128,11 +128,53 @@ test("takeStarter from the list choice screen; finishing Starter earns the compl
   const s = takeStarter(lapsed, "premium_first_month", doneAt + 48 * HOUR);
   assert.equal(s.stage, "starter_active");
   assert.equal(s.starter_via, "premium_first_month");
-  // CORRECTED 2026-12-18 (S1): completer is $651/$351 on the standalone
-  // Starter path (the $149 counts; totals $800/$500) — $763/$463 is the
-  // window/trial-lock pair. See lib/purchase-system/config.ts.
-  assert.equal(starterCompletionPrice("package"), 651);
-  assert.equal(starterCompletionPrice("program_only"), 351);
+  // CORRECTED (coordinator's ruling): this state is on the PREMIUM road
+  // (starter_via "premium_first_month") — Starter was free with the
+  // first premium month, so the finisher price is $763/$463 and never
+  // expires (totals $800/$500 with the $37 first premium month).
+  // $651/$351 is the STANDALONE road's completer pair, where the $149
+  // paid for Starter counts. $763/$463 is not only the window pair.
+  // See completerPriceFor in lib/purchase-system/resolver.ts.
+  assert.equal(starterCompletionPrice(s, "package"), 763);
+  assert.equal(starterCompletionPrice(s, "program_only"), 463);
+});
+
+test("takeStarter on the standalone road: finishing Starter earns $651/$351, the $149 counted", () => {
+  const doneAt = T0 + DAY + 28 * DAY;
+  const lapsed = applyTime(completeTrial(withTrial(), doneAt), doneAt + 48 * HOUR);
+  const s = takeStarter(lapsed, "standalone", doneAt + 48 * HOUR);
+  assert.equal(s.stage, "starter_active");
+  assert.equal(s.starter_via, "standalone");
+  assert.equal(starterCompletionPrice(s, "package"), 651);
+  assert.equal(starterCompletionPrice(s, "program_only"), 351);
+});
+
+test("starterOfferLines with no road yet names BOTH roads plainly", () => {
+  const joined = starterOfferLines().join("\n");
+  assert.match(joined, /Finish Starter on its own/);
+  assert.match(joined, /\$651/);
+  assert.match(joined, /\$351/);
+  assert.match(joined, /\$149 you paid for Starter counts/);
+  assert.match(joined, /Finish Starter on the premium road/);
+  assert.match(joined, /\$763/);
+  assert.match(joined, /\$463/);
+  assert.match(joined, /never expires/);
+});
+
+test("starterOfferLines for a determined road prints only that road's completer price", () => {
+  const doneAt = T0 + DAY + 28 * DAY;
+  const lapsed = applyTime(completeTrial(withTrial(), doneAt), doneAt + 48 * HOUR);
+  const premium = starterOfferLines(takeStarter(lapsed, "premium_first_month", doneAt + 48 * HOUR)).join("\n");
+  assert.match(premium, /\$763/);
+  assert.match(premium, /\$463/);
+  assert.match(premium, /never expires/);
+  assert.doesNotMatch(premium, /\$651/);
+  assert.doesNotMatch(premium, /\$351/);
+  const standalone = starterOfferLines(takeStarter(lapsed, "standalone", doneAt + 48 * HOUR)).join("\n");
+  assert.match(standalone, /\$651/);
+  assert.match(standalone, /\$351/);
+  assert.doesNotMatch(standalone, /\$763/);
+  assert.doesNotMatch(standalone, /\$463/);
 });
 
 test("price display: $37 is NEVER Starter's price — it is the first month of premium, plan free", () => {
@@ -242,6 +284,45 @@ test("finishing Starter: the buy transitions charge the completer price the page
   assert.deepEqual(pkg.purchase, { kind: "package", price: 651, via: "completer" });
   const po = buyProgramOnly(finished, doneAt + 200 * DAY);
   assert.deepEqual(po.purchase, { kind: "program_only", price: 351, via: "completer" });
+});
+
+test("promise == charge on the premium road: the lines and completion price equal what buyPackage/buyProgramOnly charge", () => {
+  const doneAt = T0 + DAY + 28 * DAY;
+  const lapsed = applyTime(completeTrial(withTrial(), doneAt), doneAt + 48 * HOUR);
+  const started = takeStarter(lapsed, "premium_first_month", doneAt + 49 * HOUR);
+  const finished = completeStarter(started, doneAt + 49 * HOUR + 42 * DAY);
+  assert.equal(finished.stage, "starter_completed");
+  // The promise: the road-aware completion price and the offer lines.
+  assert.equal(starterCompletionPrice(finished, "package"), 763);
+  assert.equal(starterCompletionPrice(finished, "program_only"), 463);
+  const lines = starterOfferLines(finished).join("\n");
+  assert.match(lines, /\$763/);
+  assert.match(lines, /\$463/);
+  // The charge: the actual buy transitions, at the same state.
+  const pkg = buyPackage(finished, doneAt + 200 * DAY); // no clock on the finisher price
+  assert.deepEqual(pkg.purchase, { kind: "package", price: 763, via: "completer" });
+  assert.equal(pkg.purchase!.price, starterCompletionPrice(finished, "package"));
+  const po = buyProgramOnly(finished, doneAt + 200 * DAY);
+  assert.deepEqual(po.purchase, { kind: "program_only", price: 463, via: "completer" });
+  assert.equal(po.purchase!.price, starterCompletionPrice(finished, "program_only"));
+});
+
+test("promise == charge on the standalone road: the lines and completion price equal what buyPackage/buyProgramOnly charge", () => {
+  const doneAt = T0 + DAY + 28 * DAY;
+  const lapsed = applyTime(completeTrial(withTrial(), doneAt), doneAt + 48 * HOUR);
+  const started = takeStarter(lapsed, "standalone", doneAt + 49 * HOUR);
+  const finished = completeStarter(started, doneAt + 49 * HOUR + 42 * DAY);
+  assert.equal(starterCompletionPrice(finished, "package"), 651);
+  assert.equal(starterCompletionPrice(finished, "program_only"), 351);
+  const lines = starterOfferLines(finished).join("\n");
+  assert.match(lines, /\$651/);
+  assert.match(lines, /\$351/);
+  const pkg = buyPackage(finished, doneAt + 200 * DAY);
+  assert.deepEqual(pkg.purchase, { kind: "package", price: 651, via: "completer" });
+  assert.equal(pkg.purchase!.price, starterCompletionPrice(finished, "package"));
+  const po = buyProgramOnly(finished, doneAt + 200 * DAY);
+  assert.deepEqual(po.purchase, { kind: "program_only", price: 351, via: "completer" });
+  assert.equal(po.purchase!.price, starterCompletionPrice(finished, "program_only"));
 });
 
 // ——— Illegal transitions throw (fail closed) ———

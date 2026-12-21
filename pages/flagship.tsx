@@ -24,7 +24,7 @@ import Link from "next/link";
 import {
   applyTime, buyPackage, buyProgramOnly, captureGuide, completeStarter, completeTrial,
   createAccount, packagePriceFor, packagePriceReason, priceBoardLines, programOnlyPriceFor,
-  programOnlyPriceReason, starterOfferLines, startTrial, takeStarter,
+  programOnlyPriceReason, starterCompletionPrice, starterOfferLines, startTrial, takeStarter,
 } from "../lib/hero-flow/flow";
 import { FLOW_CONFIG as C } from "../lib/hero-flow/config";
 import { latestPurchaseRecord } from "../lib/hero-flow/purchase-bridge";
@@ -379,8 +379,8 @@ export default function FlagshipLanding() {
               {state.starter_via === "premium_first_month"
                 ? `— plan free with premium, $${C.premium_first_month_price} for the first month, then $${C.membership_top_price} every 4 weeks.`
                 : `— standalone, $${C.starter_standalone_price}.`}
-              Finish it and the completer price is yours: package ${C.completer_package_price},
-              program only ${C.completer_program_only_price} — no 48-hour box.
+              Finish it and the completer price is yours: package ${starterCompletionPrice(state, "package")},
+              program only ${starterCompletionPrice(state, "program_only")} — no 48-hour box.
             </p>
             <button style={S.btn} onClick={() => setState((s) => completeStarter(s, now))}>
               Finish Starter (preview driver)

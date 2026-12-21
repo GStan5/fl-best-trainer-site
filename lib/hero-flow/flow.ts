@@ -14,7 +14,7 @@
 import { FLOW_CONFIG as C } from "./config";
 import type { FlowState, MockEmail, PriceLock } from "./types";
 import {
-  createFlowRegistry, personForFlow, recordJourneyPurchase, resolvedForJourney,
+  completerPriceForFlow, createFlowRegistry, personForFlow, recordJourneyPurchase, resolvedForJourney,
 } from "./purchase-bridge";
 import type { Person, ResolvedPrice } from "../purchase-system/types";
 
@@ -269,9 +269,15 @@ export function completeStarter(state: FlowState, now: number): FlowState {
   return { ...state, stage: "starter_completed", starter_completed_at: iso(now) };
 }
 
-// What finishing Starter earns (decided): the completer price, no 48h box.
-export function starterCompletionPrice(kind: "package" | "program_only"): number {
-  return kind === "package" ? C.completer_package_price : C.completer_program_only_price;
+// What finishing Starter earns (decided): the completer price for the
+// road THIS state took into Starter, no 48h box. Road-aware by
+// construction: the price delegates to the engine's completerPriceFor
+// (via the bridge, on the synced Person), so the promise here is the
+// price the buy transitions below actually charge. Standalone Starter
+// counts what was paid for it toward the completer price; Starter free
+// with the first premium month earns the finisher price, never expires.
+export function starterCompletionPrice(state: FlowState, kind: "package" | "program_only"): number {
+  return completerPriceForFlow(state, kind);
 }
 
 // ——— Step 8: guide capture (last resort) — a DOOR (G96) ———
@@ -291,11 +297,37 @@ export function captureGuide(state: FlowState, now: number): FlowState {
 
 // Starter's honest price lines. $37 appears ONLY as the first month of
 // premium with the plan free — never as Starter's own price.
-export function starterOfferLines(): string[] {
-  return [
+// Road-aware: with a state whose road is determined, the completer
+// line names THAT road's price (the engine's, via the bridge); with
+// no state — or no road yet — the lines name BOTH roads plainly, so
+// no finisher is ever promised the other road's price.
+export function starterOfferLines(state?: FlowState): string[] {
+  const head = [
     `Starter on its own: $${C.starter_standalone_price}.`,
     `Or get the Starter plan free with premium membership: $${C.premium_first_month_price} for the first month, then $${C.membership_top_price} every 4 weeks.`,
-    `Finish Starter and the completer price is yours — Flagship package $${C.completer_package_price}, program only $${C.completer_program_only_price} — with no 48-hour box on it.`,
+  ];
+  if (state?.starter_via === "standalone") {
+    return [
+      ...head,
+      `Finish Starter and the completer price is yours — Flagship package $${starterCompletionPrice(state, "package")}, program only $${starterCompletionPrice(state, "program_only")} — with no 48-hour box on it. The $${C.starter_standalone_price} you paid for Starter counts toward it.`,
+    ];
+  }
+  if (state?.starter_via === "premium_first_month") {
+    return [
+      ...head,
+      `Finish Starter and the finisher price is yours — Flagship package $${starterCompletionPrice(state, "package")}, program only $${starterCompletionPrice(state, "program_only")} — and it never expires.`,
+    ];
+  }
+  const standalone: FlowState = {
+    ...initialState(), starter_via: "standalone", starter_started_at: iso(0),
+  };
+  const premium: FlowState = {
+    ...initialState(), starter_via: "premium_first_month", starter_started_at: iso(0),
+  };
+  return [
+    ...head,
+    `Finish Starter on its own and the completer price is yours — Flagship package $${starterCompletionPrice(standalone, "package")}, program only $${starterCompletionPrice(standalone, "program_only")} — the $${C.starter_standalone_price} you paid for Starter counts toward it, with no 48-hour box on it.`,
+    `Finish Starter on the premium road, where the plan is free with the first premium month, and the finisher price is yours — Flagship package $${starterCompletionPrice(premium, "package")}, program only $${starterCompletionPrice(premium, "program_only")} — and it never expires.`,
   ];
 }
 

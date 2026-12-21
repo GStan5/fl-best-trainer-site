@@ -18,7 +18,7 @@
 // pure: an old state never gains a purchase it did not make.
 
 import { grantBridgeEntitlements, type BridgeGrantResult } from "../purchase-system/bridge";
-import { checkout, resolvePrice } from "../purchase-system/resolver";
+import { checkout, completerPriceFor, resolvePrice } from "../purchase-system/resolver";
 import { createRegistry } from "../purchase-system/spine";
 import type {
   FlagshipProduct, Person, PurchaseRecord, Registry, ResolvedPrice,
@@ -131,6 +131,17 @@ export function syncPersonFromFlow(registry: Registry, state: FlowState): Person
 export function personForFlow(state: FlowState): Person {
   const registry = cloneRegistry(state.registry ?? createFlowRegistry());
   return syncPersonFromFlow(registry, state);
+}
+
+/** The engine's completer price for the road THIS flow state took
+ *  into Starter — completerPriceFor on the synced Person, so the
+ *  page's promise is the engine's charge by construction. A state
+ *  with no Starter road yet prices as the engine prices a record
+ *  with no via: the standalone road. */
+export function completerPriceForFlow(
+  state: FlowState, product: FlagshipProduct,
+): number {
+  return completerPriceFor(personForFlow(state), product);
 }
 
 /** The one resolver's answer for this flow state — price AND reason. */
