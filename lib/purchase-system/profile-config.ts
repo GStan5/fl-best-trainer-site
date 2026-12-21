@@ -293,13 +293,12 @@ export const PROFILE_CONFIG_ROWS: ProfileConfigRow[] = [
   {
     key: "promo_calendar",
     value: [
-      { id: "promo-2027-01", opens_at: "2027-01-04T00:00:00Z", closes_at: "2027-01-11T00:00:00Z" },
       { id: "promo-2027-05", opens_at: "2027-05-03T00:00:00Z", closes_at: "2027-05-10T00:00:00Z" },
       { id: "promo-2027-09", opens_at: "2027-09-06T00:00:00Z", closes_at: "2027-09-13T00:00:00Z" },
       { id: "promo-2027-11", opens_at: "2027-11-01T00:00:00Z", closes_at: "2027-11-08T00:00:00Z" },
     ],
     status: "working_value",
-    source: "WORKING VALUE — the pattern is ADOPTED 2026-12-10 (quarterly Jan/May/Sep/Nov, 7 days, published a year ahead; a published window's dates never move); the specific 2027 dates are the current publication. The calendar publishes to customers at launch (the day-after price protection depends on it)",
+    source: "WORKING VALUE — the pattern is ADOPTED 2026-12-10 (quarterly, 7 days, published a year ahead; a published window's dates never move); the 2027 publication follows the 2027 master plan of record, which supersedes the old Jan/May/Sep/Nov pattern for 2027: January 2027 does not run; May/Sep/Nov, post-launch only (promo-2027-01 row deleted by S-B9, G1 completion plan 2026-12-21). The calendar publishes to customers at launch (the day-after price protection depends on it)",
   },
   {
     key: "credit_type_config",

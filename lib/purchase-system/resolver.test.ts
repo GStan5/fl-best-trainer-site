@@ -86,19 +86,23 @@ test("in-window trial start arms the lock; early buy during trial is $763 via tr
 });
 
 test("trial completion opens the 48h return at $763; after 48h the lock is gone (best remaining price rules)", () => {
+  // Timeline based in April 2027 so the post-lock moment lands inside the
+  // published May promo window (S-B9: no January 2027 window exists).
+  const B = new Date("2027-04-03T15:00:00Z").getTime();
   const r = createRegistry();
-  const p = viaAccount(r);
-  startTrial(r, p, T0 + DAY);
-  completeTrial(r, p, T0 + 29 * DAY);
+  const p = createAccount(r, "acct-1", "a@example.com", B);
+  startTrial(r, p, B + DAY);
+  completeTrial(r, p, B + 29 * DAY);
   assert.equal(p.lock?.status, "return_open");
-  assert.equal(resolvePrice(p, "package", T0 + 29 * DAY + 47 * HOUR).price, 763);
-  // 49h later is Jan 10, 2027 — inside the published January promo window,
-  // and this never-bought person is promo-eligible, so the best price is
-  // the promo $999, NOT list. Outside any promo window it is list $1,200.
-  const during = resolvePrice(p, "package", T0 + 29 * DAY + 49 * HOUR);
+  assert.equal(resolvePrice(p, "package", B + 29 * DAY + 47 * HOUR).price, 763);
+  // 49h after completion is May 4, 2027 — inside the published May promo
+  // window, and this never-bought person is promo-eligible, so the best
+  // price is the promo $999, NOT list. Outside any promo window it is
+  // list $1,200.
+  const during = resolvePrice(p, "package", B + 29 * DAY + 49 * HOUR);
   assert.equal(during.price, 999);
   assert.equal(during.state, "promo");
-  assert.equal(resolvePrice(p, "package", T0 + 60 * DAY).price, 1200);
+  assert.equal(resolvePrice(p, "package", B + 60 * DAY).price, 1200);
 });
 
 test("a trial started after the window closed holds NO lock and ends at list", () => {

@@ -119,8 +119,8 @@ test("every door grants the same bridge; the basis is always the amount actually
   {
     const r = createRegistry();
     downloadGuide(r, "promo@example.com", T0 + 10 * DAY); // window opens, lapses unused
-    const p = createAccount(r, "acct-promo", "promo@example.com", new Date("2027-01-05T15:00:00Z").getTime());
-    const at = new Date("2027-01-05T15:00:00Z").getTime();
+    const p = createAccount(r, "acct-promo", "promo@example.com", new Date("2027-05-04T15:00:00Z").getTime());
+    const at = new Date("2027-05-04T15:00:00Z").getTime();
     const buy = checkout(r, p.person_id, "package", "card-1", at).purchase;
     assert.equal(buy.door, "promo");
     assert.equal(buy.amount_paid, 999);
