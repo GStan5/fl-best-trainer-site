@@ -2,6 +2,7 @@ import Head from "next/head";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import GymLayoutStill from "../../components/partners/GymLayoutStill";
+import GymModelBoundary from "../../components/partners/GymModelBoundary";
 import { gymData } from "../../components/partners/gymData";
 
 // The 3D gym view is browser-only (Three.js / WebGL), so it is
@@ -20,9 +21,10 @@ const GymModel3D = dynamic(
           <GymLayoutStill />
         </div>
         <p className="text-gray-dark text-[15px] leading-relaxed mt-4 text-center">
-          Drag to look around the gym. Sample layout — a real partner
-          page is built from the property&apos;s laser-measured floor
-          map, and shows a 3D view only where one was captured for it.
+          A still view of the gym layout — the zones and equipment are
+          listed beside it. Sample layout — a real partner page is
+          built from the property&apos;s laser-measured floor map, and
+          shows a 3D view only where one was captured for it.
         </p>
       </div>
     ),
@@ -417,7 +419,9 @@ export default function PartnerExample() {
                   Falls back to the still view of the same zone
                   layout when WebGL is unavailable. */}
               <div className="bg-white rounded-3xl border border-navy-100 shadow-[0_10px_36px_rgba(10,26,63,0.07)] p-5 sm:p-7">
-                <GymModel3D />
+                <GymModelBoundary>
+                  <GymModel3D />
+                </GymModelBoundary>
               </div>
 
               {/* Equipment list beside the model */}

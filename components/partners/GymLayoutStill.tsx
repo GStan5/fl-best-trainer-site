@@ -44,13 +44,14 @@ function labelLines(name: string): string[] {
 
 export default function GymLayoutStill() {
   const entrance = gymData.room.entrance;
+  const zoneList = gymData.zones.map((z) => z.name).join(", ");
   return (
     <svg
       viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
       preserveAspectRatio="xMidYMid meet"
       className="block h-full w-full"
       role="img"
-      aria-label="Still view of The Azure Palms gym zone layout showing the Cardio Row, Strength Zone, Free-Movement Zone, and Balance & Mobility Corner"
+      aria-label={`Still view of The Azure Palms gym zone layout showing the ${zoneList}`}
     >
       <rect x="0" y="0" width={VIEW_W} height={VIEW_H} fill="#F7F9FC" />
       {/* Room shell */}

@@ -53,9 +53,37 @@ const DEFAULT_PRESENTATION = { height: 0.6, colour: ROYAL };
 export default function GymModel3D() {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const labelLayerRef = useRef<HTMLDivElement | null>(null);
+  const pillRef = useRef<HTMLDivElement | null>(null);
+  const failedRef = useRef(false);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [interacted, setInteracted] = useState(false);
+  const [stillVisible, setStillVisible] = useState(true);
+  const [stillFading, setStillFading] = useState(false);
+  const zoneList = gymData.zones.map((z) => z.name).join(", ");
+
+  // Keep failedRef in step with the failed state so the render loop
+  // (S2) can stop its RAF chain when the failed still takes over.
+  useEffect(() => {
+    if (failed) failedRef.current = true;
+  }, [failed]);
+
+  // Crossfade the still overlay out once the model is ready: fade
+  // its opacity to 0 over ~350ms, then unmount it. Under
+  // prefers-reduced-motion the swap is instant (motion-safe).
+  useEffect(() => {
+    if (!ready) return;
+    const reduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (reduced) {
+      setStillVisible(false);
+      return;
+    }
+    setStillFading(true);
+    const timer = setTimeout(() => setStillVisible(false), 380);
+    return () => clearTimeout(timer);
+  }, [ready]);
 
   useEffect(() => {
     let disposed = false;
@@ -174,6 +202,8 @@ export default function GymModel3D() {
             el.textContent = text;
             el.className =
               "absolute left-0 top-0 whitespace-nowrap rounded-full bg-navy px-3 py-1 font-heading text-[15px] font-bold text-white shadow pointer-events-none";
+            el.style.transition =
+              "transform 140ms ease-out, opacity 140ms ease-out";
             labelLayer.appendChild(el);
             anchors.push({ el, pos: new THREE.Vector3(x, y, z) });
           }
@@ -234,7 +264,21 @@ export default function GymModel3D() {
 
         const v = new THREE.Vector3();
         let raf = 0;
+        // Per-label persistent resolver state (Fix D): the stacked
+        // offset and the hidden flag are sticky between an engage
+        // threshold and a larger release threshold, so a label near
+        // the boundary does not snap or blink frame to frame.
+        const ENGAGE_PX = 2;
+        const RELEASE_PX = 9;
+        const labelState: Array<{ dy: number; hidden: boolean }> =
+          anchors.map(() => ({ dy: 0, hidden: false }));
         const tick = () => {
+          // S2: once the failed state fires, stop the RAF chain
+          // instead of leaving it idling until unmount.
+          if (failedRef.current) {
+            cancelAnimationFrame(raf);
+            return;
+          }
           raf = requestAnimationFrame(tick);
           if (!onScreen || !docVisible) return;
           controls.update();
@@ -247,41 +291,122 @@ export default function GymModel3D() {
           // below it, and if it still cannot fit it fades until the
           // anchors separate again.
           const placed: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
-          for (const { el, pos } of anchors) {
+          // Fix C(b): while the drag pill is visible, register its
+          // measured rectangle (bottom-4, centred) as an obstacle so
+          // labels stack/fade around it like any other placed box.
+          const pill = pillRef.current;
+          if (pill) {
+            const pw = pill.offsetWidth;
+            const ph = pill.offsetHeight;
+            if (pw && ph) {
+              placed.push({
+                x1: w / 2 - pw / 2,
+                y1: h - 16 - ph,
+                x2: w / 2 + pw / 2,
+                y2: h - 16,
+              });
+            }
+          }
+          anchors.forEach(({ el, pos }, idx) => {
+            const state = labelState[idx];
             v.copy(pos).project(camera);
             const behind = v.z > 1;
             const halfW = el.offsetWidth / 2;
             const halfH = el.offsetHeight / 2;
             let cx = ((v.x + 1) / 2) * w;
-            let cy = ((-v.y + 1) / 2) * h;
+            const baseCy = Math.min(
+              Math.max(((-v.y + 1) / 2) * h, halfH + 4),
+              Math.max(halfH + 4, h - halfH - 4),
+            );
             cx = Math.min(Math.max(cx, halfW + 4), Math.max(halfW + 4, w - halfW - 4));
-            cy = Math.min(Math.max(cy, halfH + 4), Math.max(halfH + 4, h - halfH - 4));
-            let hidden = behind;
-            if (!behind) {
-              let attempts = 0;
-              const overlaps = () =>
-                placed.some(
-                  (b) =>
-                    cx - halfW < b.x2 &&
-                    cx + halfW > b.x1 &&
-                    cy - halfH < b.y2 &&
-                    cy + halfH > b.y1,
-                );
-              while (overlaps() && attempts < 6) {
-                cy += halfH * 2 + 6;
-                if (cy + halfH > h - 4) {
-                  hidden = true;
-                  break;
+            // Vertical overlap depth of a candidate centre against
+            // the placed boxes (0 when clear), and the smallest
+            // vertical gap to a horizontally-overlapping box
+            // (Infinity when none is horizontally aligned).
+            const overlapDepth = (cy: number) => {
+              let depth = 0;
+              for (const b of placed) {
+                if (cx - halfW < b.x2 && cx + halfW > b.x1) {
+                  const d =
+                    Math.min(cy + halfH, b.y2) - Math.max(cy - halfH, b.y1);
+                  if (d > depth) depth = d;
                 }
-                attempts += 1;
               }
-              if (!hidden) {
-                placed.push({ x1: cx - halfW, y1: cy - halfH, x2: cx + halfW, y2: cy + halfH });
+              return depth;
+            };
+            const minGap = (cy: number) => {
+              let gap = Infinity;
+              for (const b of placed) {
+                if (cx - halfW < b.x2 && cx + halfW > b.x1) {
+                  const g =
+                    cy - halfH >= b.y2
+                      ? cy - halfH - b.y2
+                      : b.y1 - (cy + halfH);
+                  if (g >= 0 && g < gap) gap = g;
+                }
               }
+              return gap;
+            };
+            let cy = baseCy + state.dy;
+            let hidden = behind;
+            if (behind) {
+              state.hidden = true;
+              state.dy = 0;
+            } else if (state.hidden) {
+              // Sticky hidden: fade back only when the base position
+              // is clear beyond the release threshold.
+              if (overlapDepth(baseCy) === 0 && minGap(baseCy) > RELEASE_PX) {
+                state.hidden = false;
+                state.dy = 0;
+                cy = baseCy;
+              } else {
+                hidden = true;
+              }
+            } else if (state.dy > 0) {
+              // Sticky stacked offset: release it only when the base
+              // position is clear beyond the release threshold.
+              if (overlapDepth(baseCy) === 0 && minGap(baseCy) > RELEASE_PX) {
+                state.dy = 0;
+                cy = baseCy;
+              } else if (overlapDepth(cy) > ENGAGE_PX) {
+                // The stacked spot itself now overlaps: stack further.
+                let attempts = 0;
+                while (overlapDepth(cy) > ENGAGE_PX && attempts < 6) {
+                  cy += halfH * 2 + 6;
+                  if (cy + halfH > h - 4) {
+                    hidden = true;
+                    break;
+                  }
+                  attempts += 1;
+                }
+                if (hidden) state.hidden = true;
+                else state.dy = cy - baseCy;
+              }
+              // Between thresholds: keep the previous offset (sticky).
+            } else {
+              // At base: engage stacking only past the engage
+              // threshold; a <=2px touch is left as-is.
+              if (overlapDepth(baseCy) > ENGAGE_PX) {
+                cy = baseCy;
+                let attempts = 0;
+                while (overlapDepth(cy) > ENGAGE_PX && attempts < 6) {
+                  cy += halfH * 2 + 6;
+                  if (cy + halfH > h - 4) {
+                    hidden = true;
+                    break;
+                  }
+                  attempts += 1;
+                }
+                if (hidden) state.hidden = true;
+                else state.dy = cy - baseCy;
+              }
+            }
+            if (!hidden && !behind) {
+              placed.push({ x1: cx - halfW, y1: cy - halfH, x2: cx + halfW, y2: cy + halfH });
             }
             el.style.transform = `translate(-50%, -50%) translate(${cx}px, ${cy}px)`;
             el.style.opacity = hidden ? "0" : "1";
-          }
+          });
         };
         tick();
         setReady(true);
@@ -342,7 +467,7 @@ export default function GymModel3D() {
           ref={mountRef}
           className="absolute inset-0 [&>canvas]:block [&>canvas]:h-full [&>canvas]:w-full"
           role="img"
-          aria-label="Interactive 3D model of The Azure Palms gym: drag to look around the Cardio Row, Strength Zone, Free-Movement Zone, and Balance and Mobility Corner"
+          aria-label={`Interactive 3D model of The Azure Palms gym: drag to look around the ${zoneList}`}
         />
         <div
           ref={labelLayerRef}
@@ -350,14 +475,22 @@ export default function GymModel3D() {
           aria-hidden="true"
         />
         {ready && !interacted && (
-          <div className="pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2">
+          <div
+            ref={pillRef}
+            className="pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2"
+          >
             <span className="whitespace-nowrap rounded-full bg-navy px-4 py-1.5 font-heading text-[15px] font-bold text-white shadow">
               Drag to look around
             </span>
           </div>
         )}
-        {!ready && (
-          <div className="absolute inset-0">
+        {stillVisible && (
+          <div
+            className={`pointer-events-none absolute inset-0 transition-opacity duration-[350ms] ${
+              stillFading ? "opacity-0" : "opacity-100"
+            }`}
+            aria-hidden={stillFading}
+          >
             <GymLayoutStill />
           </div>
         )}
