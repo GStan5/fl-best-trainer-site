@@ -103,14 +103,18 @@ test("buy inside the 48h return: owned at locked $763 via lock_return — sold a
 });
 
 test("48h lapse: lock closes permanently, stage drops to list choice screen, no extension transition exists", () => {
-  const doneAt = T0 + DAY + 28 * DAY;
-  const open = completeTrial(withTrial(), doneAt);
+  // Timeline based in April 2027 so the lapse lands inside the published
+  // May promo week (S-B9: no January 2027 promo window exists).
+  const B = new Date("2027-04-03T15:00:00Z").getTime();
+  const trial = startTrial(createAccount(initialState(), "acct-1", "visitor@example.com", B), B + DAY);
+  const doneAt = B + DAY + 28 * DAY;
+  const open = completeTrial(trial, doneAt);
   const still = applyTime(open, doneAt + 47 * HOUR);
   assert.equal(still.stage, "return_window");
   const lapsed = applyTime(open, doneAt + 48 * HOUR);
   assert.equal(lapsed.stage, "choice_list");
   assert.equal(lapsed.price_lock?.status, "closed");
-  // The lapse lands inside the published January promo week, and this
+  // The lapse lands inside the published May promo week, and this
   // person is promo-eligible (window lapsed unused, never bought): the
   // ONE resolver composes promo into this flow too — $999, not list.
   // (The old hero-flow rulebook had no promo state; subordination fixed
