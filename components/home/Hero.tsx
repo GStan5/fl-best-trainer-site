@@ -219,14 +219,14 @@ export default function Hero({ nameBackgroundOpacity }: HeroProps) {
             >
               <Link
                 href="/classes"
-                className="group bg-gradient-to-r from-royal to-royal-light px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg text-white text-sm sm:text-base font-medium hover:shadow-lg transition-all shadow-lg shadow-royal/20 flex items-center justify-center sm:justify-start"
+                className="group bg-gradient-to-r from-royal to-royal-light px-4 sm:px-5 py-2.5 sm:py-3 min-h-[44px] rounded-lg text-white text-sm sm:text-base font-medium hover:shadow-lg transition-all shadow-lg shadow-royal/20 flex items-center justify-center sm:justify-start"
               >
                 Book Classes Now
                 <FaArrowRight className="ml-2 group-hover:translate-x-1 transition-transform" />
               </Link>
               <Link
                 href="/flagship"
-                className="group bg-white hover:bg-white/90 px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg text-stone-900 text-sm sm:text-base font-semibold transition-all shadow-lg flex items-center justify-center sm:justify-start"
+                className="group bg-white hover:bg-white/90 px-4 sm:px-5 py-2.5 sm:py-3 min-h-[44px] rounded-lg text-stone-900 text-sm sm:text-base font-semibold transition-all shadow-lg flex items-center justify-center sm:justify-start"
               >
                 Start Training Online
                 <FaArrowRight className="ml-2 group-hover:translate-x-1 transition-transform" />

@@ -241,7 +241,7 @@ export default function Header() {
               {/* Mobile Menu Button */}
               <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="lg:hidden text-white p-2 rounded-lg focus:outline-none hover:bg-white/10 transition-colors"
+                className="lg:hidden text-white p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg focus:outline-none hover:bg-white/10 transition-colors"
                 aria-label="Toggle menu"
                 aria-expanded={isOpen}
               >

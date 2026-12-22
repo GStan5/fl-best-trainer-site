@@ -202,14 +202,14 @@ export default function TestimonialCarousel() {
             <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 flex justify-between pointer-events-none z-30 px-1 xs:px-2 sm:px-8">
               <button
                 onClick={goToPrev}
-                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-black/60 backdrop-blur flex items-center justify-center border border-white/10 shadow-lg hover:bg-royal/20 text-white hover:text-royal-light transition-all transform hover:scale-105 active:scale-95 pointer-events-auto"
+                className="w-11 h-11 sm:w-11 sm:h-11 rounded-full bg-black/60 backdrop-blur flex items-center justify-center border border-white/10 shadow-lg hover:bg-royal/20 text-white hover:text-royal-light transition-all transform hover:scale-105 active:scale-95 pointer-events-auto"
                 aria-label="Previous testimonial"
               >
                 <FaChevronLeft className="text-xs sm:text-base" />
               </button>
               <button
                 onClick={goToNext}
-                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-black/60 backdrop-blur flex items-center justify-center border border-white/10 shadow-lg hover:bg-royal/20 text-white hover:text-royal-light transition-all transform hover:scale-105 active:scale-95 pointer-events-auto"
+                className="w-11 h-11 sm:w-11 sm:h-11 rounded-full bg-black/60 backdrop-blur flex items-center justify-center border border-white/10 shadow-lg hover:bg-royal/20 text-white hover:text-royal-light transition-all transform hover:scale-105 active:scale-95 pointer-events-auto"
                 aria-label="Next testimonial"
               >
                 <FaChevronRight className="text-xs sm:text-base" />

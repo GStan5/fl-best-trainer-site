@@ -77,10 +77,10 @@ function inactiveReasonWords(reason: string | null, dayName: string): string {
 }
 
 const btn: CSSProperties = {
-  minHeight: 44, padding: "10px 14px", borderRadius: 8, border: "1px solid #a8a29e",
-  background: "#fff", color: "#1c1917", fontSize: 15, cursor: "pointer",
+  minHeight: 48, padding: "10px 14px", borderRadius: 8, border: "1px solid #a8a29e",
+  background: "#fff", color: "#1c1917", fontSize: 16, cursor: "pointer",
 };
-const btnPrimary: CSSProperties = { ...btn, background: "#1c1917", color: "#fff", border: "1px solid #1c1917" };
+const btnPrimary: CSSProperties = { ...btn, minHeight: 56, background: "#1c1917", color: "#fff", border: "1px solid #1c1917" };
 
 const blankSet = (): SessionSetState => ({
   weight: "", amount: "", accepted: false, done: false, doneWeight: null, doneAmount: null, skipped: false,
@@ -96,13 +96,11 @@ interface CardProps {
   gray: { sets: SetLog[]; daysAgo: number } | null;
   grayHint: boolean;
   premium: boolean;
-  restPref: number;
   disabled: boolean;
   boundaryWording: string;
   cantDo: { ok: true; name: string } | { ok: false } | null;
   noEquipmentNote: string | null;
   variantInfo: { planName: string; variantName: string; doseLabel: string; position: string; count: number } | null;
-  onRestPref: (v: number) => void;
   onUpdate: (i: number, patch: Partial<SessionSetState>) => void;
   onDone: (i: number) => boolean;
   onUndo: (i: number) => void;
@@ -145,9 +143,9 @@ function ExerciseCard(p: CardProps) {
       <div style={{ border: "1px solid #d6d3d1", borderRadius: 12, padding: "10px 16px", marginBottom: 16, background: "#f5f5f4", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <strong style={{ fontSize: 17 }}>✓ {ex.name}</strong>
         {p.noEquipmentNote && (
-          <span style={{ fontSize: 14, fontWeight: 600, color: "#92400e", background: "#fef3c7", border: "1px solid #fcd34d", borderRadius: 999, padding: "2px 10px" }}>{p.noEquipmentNote}</span>
+          <span style={{ fontSize: 16, fontWeight: 600, color: "#92400e", background: "#fef3c7", border: "1px solid #fcd34d", borderRadius: 999, padding: "2px 10px" }}>{p.noEquipmentNote}</span>
         )}
-        <span style={{ fontSize: 15, color: "#44403c" }}>
+        <span style={{ fontSize: 16, color: "#44403c" }}>
           {doneCount} of {sets.length} sets logged{skippedCount > 0 ? `, ${skippedCount} skipped` : ""}
         </span>
         <button onClick={() => setExpanded(true)} style={{ ...btn, marginLeft: "auto" }}>Edit</button>
@@ -169,28 +167,28 @@ function ExerciseCard(p: CardProps) {
         <span style={{ fontSize: 18 }}>{doseTextFor(ex, entry.dose)}</span>
       </div>
       {p.noEquipmentNote && (
-        <div style={{ fontSize: 15, fontWeight: 600, color: "#92400e", background: "#fef3c7", border: "1px solid #fcd34d", borderRadius: 8, padding: "6px 10px", marginTop: 6 }}>{p.noEquipmentNote}</div>
+        <div style={{ fontSize: 16, fontWeight: 600, color: "#92400e", background: "#fef3c7", border: "1px solid #fcd34d", borderRadius: 8, padding: "6px 10px", marginTop: 6 }}>{p.noEquipmentNote}</div>
       )}
       {entry.source === "unlock" && (
-        <div style={{ fontSize: 14, color: "#7c2d12" }}>From your {entry.source_plan_name} — swapped in, in place of {EXERCISE_BY_ID[entry.displaced_exercise_id ?? ""]?.name ?? "another exercise"}</div>
+        <div style={{ fontSize: 16, color: "#7c2d12" }}>From your {entry.source_plan_name} — swapped in, in place of {EXERCISE_BY_ID[entry.displaced_exercise_id ?? ""]?.name ?? "another exercise"}</div>
       )}
       {p.variantInfo && (
-        <div style={{ fontSize: 14, color: "#7c2d12" }}>
+        <div style={{ fontSize: 16, color: "#7c2d12" }}>
           From your {p.variantInfo.planName}: the {p.variantInfo.position} set{p.variantInfo.count > 1 ? "s" : ""} of this exercise become{p.variantInfo.count > 1 ? "" : "s"} {p.variantInfo.variantName} — {p.variantInfo.doseLabel}
         </div>
       )}
       {p.swappedFrom && (
-        <div style={{ fontSize: 14, color: "#7c2d12" }}>Swapped from {p.swappedFrom} for today — its sets count as {p.swappedFrom}&apos;s sets.</div>
+        <div style={{ fontSize: 16, color: "#7c2d12" }}>Swapped from {p.swappedFrom} for today — its sets count as {p.swappedFrom}&apos;s sets.</div>
       )}
       <p style={{ margin: "6px 0", color: "#44403c" }}>{ex.simple_explanation}</p>
-      <p style={{ margin: "2px 0", fontSize: 14, color: "#78716c" }}>{entry.reason}</p>
+      <p style={{ margin: "2px 0", fontSize: 16, color: "#78716c" }}>{entry.reason}</p>
       <hr style={{ borderColor: "#e7e5e4" }} />
-      <div style={{ display: "grid", gridTemplateColumns: cols, gap: 8, fontWeight: 600, fontSize: 14 }}>
+      <div style={{ display: "grid", gridTemplateColumns: cols, gap: 8, fontWeight: 600, fontSize: 16 }}>
         <span></span>{ex.weight_mode === "weighted" && <span>Weight</span>}<span>{amountLabel(ex.weight_mode)}</span><span>Done</span><span>Skip</span>
       </div>
-      {!gray && <div style={{ fontSize: 14, color: "#57534e", marginTop: 6 }}>Aim: {doseTextFor(ex, entry.dose)} — first time on this one, so no last time to copy.</div>}
+      {!gray && <div style={{ fontSize: 16, color: "#57534e", marginTop: 6 }}>Aim: {doseTextFor(ex, entry.dose)} — first time on this one, so no last time to copy.</div>}
       {gray && p.grayHint && (
-        <div style={{ fontSize: 14, color: "#57534e", marginTop: 6 }}>The gray numbers under each set are last time&apos;s — tap one to use it.</div>
+        <div style={{ fontSize: 16, color: "#57534e", marginTop: 6 }}>The gray numbers under each set are last time&apos;s — tap one to use it.</div>
       )}
       {sets.map((s, i) => {
         const g = grayFor(i);
@@ -210,12 +208,12 @@ function ExerciseCard(p: CardProps) {
                 onChange={(e) => p.onUpdate(i, { amount: e.target.value, accepted: false })}
                 style={{ padding: 10, fontSize: 17, border: "1px solid #a8a29e", borderRadius: 8, width: "100%", minWidth: 0, boxSizing: "border-box" }} />
               {s.done ? (
-                <span style={{ minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 8, background: "#16a34a", color: "#fff", fontSize: 17 }}>✓</span>
+                <span style={{ minHeight: 56, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 8, background: "#16a34a", color: "#fff", fontSize: 17 }}>✓</span>
               ) : s.skipped ? (
-                <span style={{ minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 8, background: "#e7e5e4", color: "#44403c", fontSize: 14 }}>Skipped</span>
+                <span style={{ minHeight: 56, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 8, background: "#e7e5e4", color: "#44403c", fontSize: 16 }}>Skipped</span>
               ) : (
                 <button onClick={() => tapDone(i)} disabled={!canDone || p.disabled}
-                  style={{ minHeight: 44, padding: "10px 0", fontSize: 17, borderRadius: 8, border: "none", background: canDone && !p.disabled ? "#1c1917" : "#d6d3d1", color: canDone && !p.disabled ? "#fff" : "#44403c", cursor: canDone && !p.disabled ? "pointer" : "default" }}>
+                  style={{ minHeight: 56, padding: "10px 0", fontSize: 17, borderRadius: 8, border: "none", background: canDone && !p.disabled ? "#1c1917" : "#d6d3d1", color: canDone && !p.disabled ? "#fff" : "#44403c", cursor: canDone && !p.disabled ? "pointer" : "default" }}>
                   Done
                 </button>
               )}
@@ -226,19 +224,19 @@ function ExerciseCard(p: CardProps) {
               )}
             </div>
             {gray && !s.done && !s.skipped && (
-              <div style={{ display: "grid", gridTemplateColumns: cols, gap: 8, fontSize: 15, color: "#57534e", alignItems: "center" }}>
+              <div style={{ display: "grid", gridTemplateColumns: cols, gap: 8, fontSize: 16, color: "#57534e", alignItems: "center" }}>
                 <span></span>
                 {ex.weight_mode === "weighted" && (
                   <button onClick={() => p.onUpdate(i, { weight: g.w !== null ? String(g.w) : s.weight })} disabled={p.disabled}
-                    style={{ background: "none", border: "none", textAlign: "left", color: "#57534e", textDecoration: "underline dashed", cursor: "pointer", padding: 0, minHeight: 44, fontSize: 15 }}>
+                    style={{ background: "none", border: "none", textAlign: "left", color: "#57534e", textDecoration: "underline dashed", cursor: "pointer", padding: 0, minHeight: 44, fontSize: 16 }}>
                     {g.w ?? 0}
                   </button>
                 )}
                 <button onClick={() => p.onUpdate(i, { accepted: true, amount: g.a !== null ? String(g.a) : s.amount })} disabled={p.disabled}
-                  style={{ background: "none", border: "none", textAlign: "left", color: "#57534e", textDecoration: "underline dashed", cursor: "pointer", padding: 0, minHeight: 44, fontSize: 15 }}>
+                  style={{ background: "none", border: "none", textAlign: "left", color: "#57534e", textDecoration: "underline dashed", cursor: "pointer", padding: 0, minHeight: 44, fontSize: 16 }}>
                   {g.a ?? "—"}
                 </button>
-                <span style={{ fontSize: 14, gridColumn: "span 2" }}>last time, {gray.daysAgo} days ago</span>
+                <span style={{ fontSize: 16, gridColumn: "span 2" }}>last time, {gray.daysAgo} days ago</span>
               </div>
             )}
           </div>
@@ -258,17 +256,10 @@ function ExerciseCard(p: CardProps) {
           <span>Rest: {entry.rest_seconds} sec{restDone ? " — rest done, start your next set when you're ready" : " (the timer starts when you tap Done)"}</span>
         )}
       </div>
-      {p.premium && (
-        <div style={{ marginTop: 8, fontSize: 15, color: "#44403c" }}>
-          <div>Rests for this whole program:</div>
-          <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
-            {([["Shorter", CONFIG.rest_preference_shorter], ["As written", CONFIG.rest_preference_as_written], ["Longer", CONFIG.rest_preference_longer]] as const).map(([label, v]) => (
-              <button key={label} onClick={() => p.onRestPref(v)} disabled={p.disabled}
-                style={p.restPref === v ? btnPrimary : btn}>{label}</button>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* The program-wide rest preference lives in ONE place only — the
+          Program settings section above the workout (Krug QA §5.5: the
+          per-card copy of this control was removed so the two can never
+          disagree). */}
       <div style={{ marginTop: 10, display: "flex", gap: 8, flexWrap: "wrap" }}>
         {gray && <button onClick={p.onFillAll} disabled={p.disabled} style={btn}>Same as last time — fill all sets</button>}
         <button onClick={() => setShowHurt(!showHurt)} disabled={p.disabled}
@@ -293,27 +284,27 @@ function ExerciseCard(p: CardProps) {
           {p.cantDo.ok ? (
             <>
               <button onClick={p.onCantDo} disabled={p.disabled} style={btn}>Can&apos;t do this one today</button>
-              <div style={{ fontSize: 14, color: "#57534e", marginTop: 4 }}>
+              <div style={{ fontSize: 16, color: "#57534e", marginTop: 4 }}>
                 Swaps to {p.cantDo.name}. This swap still counts toward your week — just log all its sets as usual.
               </div>
             </>
           ) : (
-            <div style={{ fontSize: 15, color: "#57534e" }}>There&apos;s no easier version of this one that&apos;s safe for you today.</div>
+            <div style={{ fontSize: 16, color: "#57534e" }}>There&apos;s no easier version of this one that&apos;s safe for you today.</div>
           )}
         </div>
       ) : null}
       {inClass && (
         <div style={{ marginTop: 12, borderTop: "1px solid #e7e5e4", paddingTop: 10 }}>
-          <div style={{ fontWeight: 700, fontSize: 15 }}>IN CLASS</div>
-          {inClass.cues && <p style={{ fontSize: 15, marginTop: 6 }}><strong>Cues:</strong> {inClass.cues}</p>}
+          <div style={{ fontWeight: 700, fontSize: 16 }}>IN CLASS</div>
+          {inClass.cues && <p style={{ fontSize: 16, marginTop: 6 }}><strong>Cues:</strong> {inClass.cues}</p>}
           {otherFields && (
             <>
               <button onClick={() => setShowMoreInClass(!showMoreInClass)}
-                style={{ background: "none", border: "none", fontWeight: 600, cursor: "pointer", padding: 0, minHeight: 44, fontSize: 15, color: "#1c1917" }}>
+                style={{ background: "none", border: "none", fontWeight: 600, cursor: "pointer", padding: 0, minHeight: 44, fontSize: 16, color: "#1c1917" }}>
                 Explanation · Tips · Focuses {showMoreInClass ? "▾" : "▸"}
               </button>
               {showMoreInClass && (
-                <div style={{ fontSize: 15 }}>
+                <div style={{ fontSize: 16 }}>
                   {inClass.explanation && <p><strong>Explanation:</strong> {inClass.explanation}</p>}
                   {inClass.tips && <p><strong>Tips:</strong> {inClass.tips}</p>}
                   {inClass.focuses && <p><strong>Focuses:</strong> {inClass.focuses}</p>}
@@ -402,7 +393,7 @@ function RetestSection({ definition }: { definition: TestDefinition }) {
     inputs: string[], onChange: (i: number, v: string) => void, disabled: boolean,
   ) => variables.map((v, i) => (
     <div key={v.name} style={{ marginTop: 10 }}>
-      <label style={{ fontSize: 15, display: "block" }}>
+      <label style={{ fontSize: 16, display: "block" }}>
         <strong>{v.name}</strong> ({v.unit}) — {v.attempts}, {v.rounding}
         {v.cap !== null ? `, up to ${v.cap} ${v.unit}` : ""}
         <input inputMode="numeric" value={inputs[i]} disabled={disabled}
@@ -416,19 +407,19 @@ function RetestSection({ definition }: { definition: TestDefinition }) {
   return (
     <div style={{ marginTop: 14, border: "1px solid #e7e5e4", borderRadius: 12, padding: 14, background: "#fff" }}>
       <strong style={{ fontSize: 18 }}>Your test</strong>
-      <p style={{ fontSize: 14, margin: "4px 0 0", color: "#44403c" }}>
+      <p style={{ fontSize: 16, margin: "4px 0 0", color: "#44403c" }}>
         Preview only: your numbers stay in this page — nothing is saved or sent.
       </p>
       <button onClick={fillSample} style={{ ...btn, marginTop: 10 }}>Fill sample numbers (synthetic)</button>
 
       <div style={{ marginTop: 14 }}>
         <strong>Step 1 — your starting numbers</strong>
-        <p style={{ fontSize: 15, margin: "4px 0 0" }}>When: {definition.baseline_timing}.</p>
+        <p style={{ fontSize: 16, margin: "4px 0 0" }}>When: {definition.baseline_timing}.</p>
         {entryRows(baselineInputs, (i, v) => setBaselineInputs((prev) => prev.map((x, j) => (j === i ? v : x))), false)}
         <button onClick={() => saveEntries(baselineInputs, "baseline")} disabled={!filled(baselineInputs)}
           style={{ ...(filled(baselineInputs) ? btnPrimary : btn), marginTop: 10 }}>Save my starting numbers</button>
         {baseline && (
-          <p style={{ fontSize: 15, color: "#166534", margin: "8px 0 0" }}>
+          <p style={{ fontSize: 16, color: "#166534", margin: "8px 0 0" }}>
             Starting numbers saved in this preview: {baseline.map((b, i) => `${b} ${variables[i].unit}`).join(" · ")}.
             {baselineClamped ? " One number was over its limit, so it was set to the limit." : ""}
           </p>
@@ -437,9 +428,9 @@ function RetestSection({ definition }: { definition: TestDefinition }) {
 
       <div style={{ marginTop: 16 }}>
         <strong>Step 2 — your retest</strong>
-        <p style={{ fontSize: 15, margin: "4px 0 0" }}>When: {definition.retest_timing}.</p>
+        <p style={{ fontSize: 16, margin: "4px 0 0" }}>When: {definition.retest_timing}.</p>
         {!baseline ? (
-          <p style={{ fontSize: 15, color: "#57534e", margin: "8px 0 0" }}>
+          <p style={{ fontSize: 16, color: "#57534e", margin: "8px 0 0" }}>
             Save your starting numbers first — the retest only means something measured against them.
           </p>
         ) : (
@@ -451,12 +442,12 @@ function RetestSection({ definition }: { definition: TestDefinition }) {
         )}
       </div>
 
-      {entryError && <p style={{ fontSize: 15, color: "#b91c1c", marginTop: 10 }}>{entryError}</p>}
+      {entryError && <p style={{ fontSize: 16, color: "#b91c1c", marginTop: 10 }}>{entryError}</p>}
 
       {result && (
         <div style={{ marginTop: 16, borderTop: "1px solid #e7e5e4", paddingTop: 12 }}>
           <strong>Your results</strong>
-          <ul style={{ fontSize: 15, paddingLeft: 20, margin: "8px 0" }}>
+          <ul style={{ fontSize: 16, paddingLeft: 20, margin: "8px 0" }}>
             {result.rows.map((row) => (
               <li key={row.name}>
                 {row.name}: {row.baseline} {row.unit} → {row.retest} {row.unit} — {row.outcome}
@@ -475,7 +466,7 @@ function RetestSection({ definition }: { definition: TestDefinition }) {
                 None of the three improved this time. That can happen — it doesn&apos;t erase the work you put in,
                 and your program continues either way.
               </p>
-              <p style={{ fontSize: 15, margin: "8px 0 0" }}>
+              <p style={{ fontSize: 16, margin: "8px 0 0" }}>
                 Because nothing improved, your guarantee applies: one tap applies your credit automatically.
               </p>
               {!claimTapped ? (
@@ -483,7 +474,7 @@ function RetestSection({ definition }: { definition: TestDefinition }) {
                   Apply my guarantee credit — one tap
                 </button>
               ) : (
-                <p style={{ fontSize: 15, background: "#fafaf9", border: "1px solid #e7e5e4", borderRadius: 8, padding: 10, marginTop: 10 }}>
+                <p style={{ fontSize: 16, background: "#fafaf9", border: "1px solid #e7e5e4", borderRadius: 8, padding: 10, marginTop: 10 }}>
                   Preview only: in the real product, that one tap applies your credit automatically.
                   Here it processes nothing, stores nothing, and sends nothing.
                 </p>
@@ -554,7 +545,6 @@ export default function WorkoutPreviewPage() {
   const dayKey = day === "grip" || day === "balance" ? ("session" as const) : day;
   const render = useMemo(() => renderDay(renderMember, template, dayKey, TODAY), [renderMember, template, dayKey]);
   const premium = premiumLayersVisible(effectiveMember);
-  const restPref = programRestPreference(renderMember, template.id);
   const gripSpecs = CATALOG["grip"].flagship_unlock?.exercises ?? [];
   const holdsGrip = effectiveMember.entitlements.some((e) => e.plan_ref === "grip-v1" && e.status === "active");
   const isFlagshipDay = day === "push" || day === "pull" || day === "legs";
@@ -668,7 +658,7 @@ export default function WorkoutPreviewPage() {
     const dayName = spec.target_days[0];
     const { choice, before, after, trimmedOnShortDay } = previewFigures(spec);
     return (
-      <div style={{ fontSize: 15, marginTop: 6, background: "#fafaf9", border: "1px solid #e7e5e4", borderRadius: 8, padding: 10 }}>
+      <div style={{ fontSize: 16, marginTop: 6, background: "#fafaf9", border: "1px solid #e7e5e4", borderRadius: 8, padding: 10 }}>
         {choice.resolution_status === "resolved_replace" && (
           <span>
             {ex.name} ({doseTextFor(ex, spec.dose_ref)}) replaces {EXERCISE_BY_ID[choice.displaced_exercise_id ?? ""]?.name ?? "another exercise"} on {dayName} day.
@@ -701,7 +691,7 @@ export default function WorkoutPreviewPage() {
     const choice = effectiveMember.unlock_choices.find((c) => c.exercise_id === spec.exercise_id && c.target_day === spec.target_days[0]);
     if (choice?.enabled) {
       return (
-        <div key={spec.exercise_id} style={{ fontSize: 15, marginTop: 8 }}>
+        <div key={spec.exercise_id} style={{ fontSize: 16, marginTop: 8 }}>
           ✓ {spec.mode === "replace"
             ? <>{ex.name} ({doseTextFor(ex, spec.dose_ref)}) replaces {EXERCISE_BY_ID[choice.displaced_exercise_id ?? ""]?.name ?? "another exercise"} on {spec.target_days[0]} day.</>
             : <>The {spec.split_position} set of {targetEntryName(choice)} becomes {ex.name} — {variantDoseLabel(ex, spec.variant_dose_per_set ?? {})}.</>}
@@ -713,7 +703,7 @@ export default function WorkoutPreviewPage() {
       return <div key={spec.exercise_id}>{renderUnlockPreview(spec)}</div>;
     }
     return (
-      <div key={spec.exercise_id} style={{ fontSize: 15, marginTop: 8 }}>
+      <div key={spec.exercise_id} style={{ fontSize: 16, marginTop: 8 }}>
         {ex.name} can swap into your {spec.target_days[0]} day.{" "}
         <button onClick={() => setPendingUnlock(spec.exercise_id)} style={btn}>Preview the swap</button>
         {inPlanView ? null : null}
@@ -782,17 +772,23 @@ export default function WorkoutPreviewPage() {
   return (
     <main style={{ maxWidth: 860, margin: "0 auto", padding: 16, fontFamily: "system-ui, sans-serif", background: "#fafaf9", minHeight: "100vh" }}>
       <Head><title>Today&apos;s workout — preview</title><meta name="robots" content="noindex" /></Head>
-      <p style={{ fontSize: 13, color: "#b45309", fontWeight: 700 }}>PREVIEW — workout skeleton. Synthetic members only; nothing here is live. What you log stays in this page — in the real product, every Done saves as you go.</p>
+      <p style={{ fontSize: 16, color: "#b45309", fontWeight: 700 }}>PREVIEW — workout skeleton. Synthetic members only; nothing here is live. What you log stays in this page — in the real product, every Done saves as you go.</p>
       <h1 style={{ fontSize: 26 }}>Today&apos;s workout</h1>
-      <label style={{ fontSize: 15, display: "block", maxWidth: "100%" }}>
+      <label style={{ fontSize: 16, display: "block", maxWidth: "100%" }}>
         Member:{" "}
-        <select value={memberId} onChange={(e) => pickMember(e.target.value)} style={{ padding: 8, fontSize: 15, maxWidth: "100%", width: "100%", boxSizing: "border-box" }}>
-          {MEMBERS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+        <select value={memberId} onChange={(e) => pickMember(e.target.value)} style={{ padding: 10, fontSize: 16, maxWidth: "100%", width: "100%", boxSizing: "border-box" }}>
+          {/* Short name in the control itself — the full synthetic labels
+              are long enough to clip inside a phone-width select (Krug QA
+              §5.5); the full label prints in full, wrapped, right below. */}
+          {MEMBERS.map((m) => <option key={m.id} value={m.id}>{m.label.split(" — ")[0]}</option>)}
         </select>
+        <span style={{ display: "block", marginTop: 6, fontSize: 16, color: "#44403c" }}>
+          {MEMBERS.find((m) => m.id === memberId)?.label}
+        </span>
       </label>
       <div style={{ marginTop: 14, border: "1px solid #e7e5e4", borderRadius: 12, padding: 14, background: "#fff" }}>
         <strong id="equipment-profile-label">Equipment profile</strong>
-        <p style={{ fontSize: 14, margin: "4px 0 0", color: "#44403c" }}>
+        <p style={{ fontSize: 16, margin: "4px 0 0", color: "#44403c" }}>
           The plan updates to what you have. Pick where you are training — every item is optional, and you can change it any time.
           Preview only: this changes the synthetic member on this page only; nothing is saved.
         </p>
@@ -812,7 +808,7 @@ export default function WorkoutPreviewPage() {
           </button>
         ))}
         {isFlagshipDay && (
-          <span style={{ fontSize: 15 }}>
+          <span style={{ fontSize: 16 }}>
             Retest week:{" "}
             <button onClick={() => setMember((m) => ({ ...m, retest_week: !m.retest_week }))}
               style={{ padding: "8px 14px", minHeight: 44, borderRadius: 999, border: "1px solid #a8a29e", background: member.retest_week ? "#1c1917" : "#fff", color: member.retest_week ? "#fff" : "#1c1917", cursor: "pointer" }}>
@@ -821,7 +817,7 @@ export default function WorkoutPreviewPage() {
           </span>
         )}
         {isFlagshipDay && (
-          <span style={{ marginLeft: "auto", fontSize: 15 }}>
+          <span style={{ marginLeft: "auto", fontSize: 16 }}>
             Length:{" "}
             <button onClick={() => setMember((m) => ({ ...m, flagship_duration_setting: m.flagship_duration_setting === 60 ? 30 : 60 }))}
               style={{ padding: "8px 14px", minHeight: 44, borderRadius: 999, border: "1px solid #a8a29e", background: "#fff", cursor: "pointer" }}>
@@ -843,7 +839,7 @@ export default function WorkoutPreviewPage() {
             const progName = prog.kind === "flagship" ? "Flagship" : (CATALOG[prog.catalog_ref ?? ""]?.name ?? prog.id);
             return (
               <div key={prog.id} style={{ marginTop: 10 }}>
-                <div style={{ fontSize: 15 }}>{progName} — rests for this whole program:</div>
+                <div style={{ fontSize: 16 }}>{progName} — rests for this whole program:</div>
                 <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
                   {([["Shorter", CONFIG.rest_preference_shorter], ["As written", CONFIG.rest_preference_as_written], ["Longer", CONFIG.rest_preference_longer]] as const).map(([label, v]) => (
                     <button key={label} onClick={() => setRestPref(prog.id, v)} style={pref === v ? btnPrimary : btn}>{label}</button>
@@ -876,19 +872,19 @@ export default function WorkoutPreviewPage() {
           </p>
           {report.boundaryStop && <p style={{ fontSize: 16 }}>You stopped for symptoms. A safety stop is never a shortfall, and it never counts against you.</p>}
           <strong>What you did</strong>
-          <ul style={{ fontSize: 15, paddingLeft: 20 }}>
+          <ul style={{ fontSize: 16, paddingLeft: 20 }}>
             {report.lines.map((l) => <li key={l.name}>{l.name} — {l.did}</li>)}
           </ul>
           {report.comparisons.length > 0 && (
             <>
               <strong>How it compares</strong>
-              <ul style={{ fontSize: 15, paddingLeft: 20 }}>
+              <ul style={{ fontSize: 16, paddingLeft: 20 }}>
                 {report.comparisons.map((c) => <li key={c}>{c}</li>)}
               </ul>
             </>
           )}
           <strong>What&apos;s next</strong>
-          <p style={{ fontSize: 15 }}>{report.next}</p>
+          <p style={{ fontSize: 16 }}>{report.next}</p>
         </div>
       ) : (
         <>
@@ -899,7 +895,7 @@ export default function WorkoutPreviewPage() {
             )}
           </p>
           {render.spine_exceeds_setting && (
-            <p style={{ fontSize: 15, color: "#78716c" }}>About {Math.max(1, Math.round(render.total_seconds / 60))} minutes today — the core of this day doesn&apos;t fit {member.flagship_duration_setting}.</p>
+            <p style={{ fontSize: 16, color: "#78716c" }}>About {Math.max(1, Math.round(render.total_seconds / 60))} minutes today — the core of this day doesn&apos;t fit {member.flagship_duration_setting}.</p>
           )}
           {render.new_this_week.map((n) => (
             <p key={n.exercise_name} style={{ color: "#166534" }}>New this week: {n.exercise_name} — {n.reason}.</p>
@@ -914,7 +910,7 @@ export default function WorkoutPreviewPage() {
           {day === "grip" && holdsGrip && (
             <div style={{ border: "1px solid #e7e5e4", borderRadius: 12, padding: 14, marginBottom: 16, background: "#fff" }}>
               <strong>Swap these exercises into my Flagship workouts</strong>
-              <p style={{ fontSize: 14, margin: "4px 0" }}>Your side plan&apos;s exercises, inside your Flagship workouts — in place of exercises, never on top of them.</p>
+              <p style={{ fontSize: 16, margin: "4px 0" }}>Your side plan&apos;s exercises, inside your Flagship workouts — in place of exercises, never on top of them.</p>
               {gripSpecs.map((spec) => renderSpecRow(spec, true))}
             </div>
           )}
@@ -927,16 +923,16 @@ export default function WorkoutPreviewPage() {
                 ? render.entries.some((e) => e.source === "unlock" && e.exercise.id === spec.exercise_id)
                 : render.entries.some((e) => e.entry_ref === choice.target_entry_ref && e.variant_sets);
               return (
-                <p key={spec.exercise_id} style={{ fontSize: 14, color: "#78716c" }}>
+                <p key={spec.exercise_id} style={{ fontSize: 16, color: "#78716c" }}>
                   From your Grip Strength plan — {EXERCISE_BY_ID[spec.exercise_id].name} swapped in ✓{appliedToday ? "" : " — but it isn't in today's workout (see the note above)"}.{" "}
-                  <button onClick={() => disableUnlock(spec.exercise_id, day)} style={{ background: "none", border: "none", color: "#1c1917", textDecoration: "underline", cursor: "pointer", minHeight: 44, fontSize: 14 }}>Turn off</button>
+                  <button onClick={() => disableUnlock(spec.exercise_id, day)} style={{ background: "none", border: "none", color: "#1c1917", textDecoration: "underline", cursor: "pointer", minHeight: 44, fontSize: 16 }}>Turn off</button>
                 </p>
               );
             }
             return (
-              <p key={spec.exercise_id} style={{ fontSize: 14, color: "#78716c" }}>
+              <p key={spec.exercise_id} style={{ fontSize: 16, color: "#78716c" }}>
                 From your Grip Strength plan —{" "}
-                <button onClick={() => setPendingUnlock(spec.exercise_id)} style={{ background: "none", border: "none", color: "#1c1917", textDecoration: "underline", cursor: "pointer", minHeight: 44, fontSize: 14 }}>
+                <button onClick={() => setPendingUnlock(spec.exercise_id)} style={{ background: "none", border: "none", color: "#1c1917", textDecoration: "underline", cursor: "pointer", minHeight: 44, fontSize: 16 }}>
                   swap in {EXERCISE_BY_ID[spec.exercise_id].name}
                 </button>
               </p>
@@ -972,7 +968,6 @@ export default function WorkoutPreviewPage() {
                 gray={grayForEntry(entry)}
                 grayHint={firstGrayKey === entry.entry_ref}
                 premium={premium}
-                restPref={restPref}
                 disabled={boundaryStop}
                 boundaryWording={template.boundary_wording ?? ""}
                 cantDo={swappedId ? null : (() => {
@@ -981,7 +976,6 @@ export default function WorkoutPreviewPage() {
                 })()}
                 variantInfo={variantInfo}
                 noEquipmentNote={noEquipmentFallbackNote(entry.reason)}
-                onRestPref={(v) => setRestPref(template.id, v)}
                 onUpdate={(i, patch) => updateSet(entry, i, patch)}
                 onDone={(i) => doneSet(entry, i)}
                 onUndo={(i) => undoSet(entry, i)}
@@ -997,7 +991,7 @@ export default function WorkoutPreviewPage() {
           })}
           {!boundaryStop && (
             <button onClick={finish}
-              style={{ padding: "14px 22px", minHeight: 52, fontSize: 18, borderRadius: 10, background: "#1c1917", color: "#fff", border: "none", cursor: "pointer", width: "100%" }}>
+              style={{ padding: "14px 22px", minHeight: 56, fontSize: 18, borderRadius: 10, background: "#1c1917", color: "#fff", border: "none", cursor: "pointer", width: "100%" }}>
               Finish workout
             </button>
           )}

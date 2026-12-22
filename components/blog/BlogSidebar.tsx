@@ -356,7 +356,7 @@ export default function BlogSidebar({
                 <button
                   key={category}
                   onClick={() => setActiveCategory(category)}
-                  className={`w-full flex items-center py-2 ${
+                  className={`w-full flex items-center py-2 min-h-[44px] ${
                     isCollapsed ? "px-0 justify-center" : "px-3"
                   } rounded-lg ${
                     isCollapsed ? "rounded-full" : ""

@@ -305,10 +305,10 @@ export default function Footer() {
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6">
             <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
               <div className="flex flex-col items-center md:items-start space-y-2">
-                <p className="text-sm text-white/60">
+                <p className="text-base text-white/60">
                   &copy; {currentYear} FL Best Trainer. All rights reserved.
                 </p>
-                <p className="text-xs text-white/40">
+                <p className="text-sm text-white/40">
                   Website Professionally Developed by{" "}
                   <a
                     href="https://www.gse.codes/"
@@ -325,7 +325,7 @@ export default function Footer() {
                   <Link
                     key={link.name}
                     href={link.href}
-                    className="text-sm text-white/60 hover:text-royal-light transition-colors"
+                    className="text-base text-white/60 hover:text-royal-light transition-colors"
                   >
                     {link.name}
                   </Link>
@@ -339,7 +339,7 @@ export default function Footer() {
         {isMounted && !cookieConsent && (
           <div className="fixed bottom-0 left-0 right-0 bg-black/90 backdrop-blur-md z-50 border-t border-white/10 shadow-lg">
             <div className="container mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <p className="text-sm text-white/80">
+              <p className="text-base text-white/80">
                 We use cookies to enhance your experience. By continuing to
                 visit this site you agree to our use of cookies.
               </p>
