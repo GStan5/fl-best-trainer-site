@@ -28,6 +28,7 @@ import {
   beginCheckout, createCheckoutBook, openFailureCase, receiveWebhook,
   resolveOpenDeclinedCasesForAttempts, type CheckoutBook,
 } from "./checkout-flow";
+import type { OnlineConfirmationFacts } from "./confirmation-email";
 import { PURCHASE_CONFIG as C, catalogueProduct, membershipTier, tierDisplayName } from "./config";
 import {
   enrolMember, resolveMembershipPrice, type EnrolmentRequest, type MembershipResolved,
@@ -37,7 +38,7 @@ import { accountStatement } from "./referral";
 import { directBuySurface, recordStarterPurchase } from "./resolver";
 import { createAccount, getPerson, personByEmail, startStarter } from "./spine";
 import type { PurchaseStore } from "./store";
-import type { FlagshipProduct, MembershipTierId, Person, ProductKind, Registry } from "./types";
+import type { FlagshipProduct, MembershipTierId, Person, ProductKind, PurchaseRecord, Registry } from "./types";
 
 export type WiredDoorId =
   | "flagship_package" | "flagship_program_only" | "starter"
@@ -82,6 +83,7 @@ interface DirectSession {
   person_id: string;
   price: number;
   reason: string;
+  label: string;
   membership?: { req: EnrolmentRequest; resolved: MembershipResolved };
 }
 
@@ -93,10 +95,20 @@ export interface WiredContext {
   book: CheckoutBook;
   direct_sessions: Map<string, DirectSession>;
   seq: number;
+  /** S-E4: the confirmation-email sender, injected by the server
+   *  context (wired-server.ts) from the shared mailer; tests inject a
+   *  recording sender. Absent = no email fires (the preview walk's
+   *  no-mailer mode). */
+  send_confirmation?: (facts: OnlineConfirmationFacts) => Promise<void>;
+  /** Provider transaction ids a confirmation has already been sent
+   *  for — the once-only guard. Process state, the same stated seam
+   *  as the book and the direct-session map above. */
+  confirmation_sent: Set<string>;
 }
 
 export function createWiredContext(input: {
   store: PurchaseStore; adapter: PaymentsAdapter; base_url: string; payment_identity_id?: string;
+  send_confirmation?: (facts: OnlineConfirmationFacts) => Promise<void>;
 }): WiredContext {
   return {
     store: input.store,
@@ -106,6 +118,8 @@ export function createWiredContext(input: {
     book: createCheckoutBook(),
     direct_sessions: new Map(),
     seq: 0,
+    send_confirmation: input.send_confirmation,
+    confirmation_sent: new Set(),
   };
 }
 
@@ -259,7 +273,8 @@ export async function beginWiredCheckout(
   });
   ctx.direct_sessions.set(session.provider_session_id, {
     provider_session_id: session.provider_session_id, attempt_key: attemptKey,
-    door, person_id: personId, price: option.price, reason: option.reason, membership,
+    door, person_id: personId, price: option.price, reason: option.reason,
+    label: option.label, membership,
   });
   return {
     door, label: option.label, price: option.price, price_reason: option.reason,
@@ -288,6 +303,62 @@ export function wiredStatement(ctx: WiredContext, personId: string, now: number)
   };
 }
 
+/** S-E4: fire the confirmation email for a FRESH settlement, exactly
+ *  once. Facts come from the settlement record and the post-settlement
+ *  statement — never from the checkout page's hopes. The once-only
+ *  guard keys on the provider transaction id: a replayed delivery
+ *  carries the same id and produces no second email, whichever path
+ *  settled it. A failed send is logged and swallowed — a purchase
+ *  never fails because its confirmation email did. */
+async function fireConfirmation(
+  ctx: WiredContext, purchase: PurchaseRecord, itemLabel: string,
+  bridgeRedeemed: number | null, now: number,
+): Promise<void> {
+  if (!ctx.send_confirmation) return;
+  const guardKey = purchase.provider_transaction_id ?? purchase.purchase_id;
+  if (ctx.confirmation_sent.has(guardKey)) return;
+  ctx.confirmation_sent.add(guardKey);
+  const r = load(ctx);
+  const person = getPerson(r, purchase.person_id);
+  const to = person.emails[0];
+  if (!to) return;
+  const statement = wiredStatement(ctx, purchase.person_id, now);
+  const bridge_lines: string[] = [];
+  if (bridgeRedeemed && bridgeRedeemed > 0) {
+    bridge_lines.push(`Your $${bridgeRedeemed} bridge credit was applied to this purchase.`);
+  }
+  if (purchase.credit_basis) {
+    bridge_lines.push(
+      `The $${purchase.credit_basis} you paid is your bridge credit — it stands as credit toward your first annual premium.`,
+    );
+    if (statement.bridge_covered_cycles > 0) {
+      bridge_lines.push(
+        `${statement.bridge_covered_cycles} of your premium cycles are covered by the bridge — there is no charge for those.`,
+      );
+    }
+  }
+  if (statement.next_cycle_charge) {
+    const starts = new Date(statement.next_cycle_charge.starts_at).toLocaleDateString("en-US", {
+      timeZone: "America/New_York", year: "numeric", month: "long", day: "numeric",
+    });
+    bridge_lines.push(`Your next paid cycle is $${statement.next_cycle_charge.amount}, starting ${starts}.`);
+  }
+  try {
+    await ctx.send_confirmation({
+      to,
+      item_label: itemLabel,
+      amount_paid: purchase.amount_paid,
+      price_reason: purchase.price_reason,
+      bridge_lines,
+      purchase_id: purchase.purchase_id,
+      purchased_at: purchase.purchased_at,
+      next_step_url: `${ctx.base_url}/get-started`,
+    });
+  } catch (err) {
+    console.error(`confirmation email failed for purchase ${purchase.purchase_id}:`, err);
+  }
+}
+
 /** The webhook entry the API route calls: flagship attempts settle
  *  through the engine's receiveWebhook; direct sessions verify, parse,
  *  and settle through the engine's product entries. The registry is
@@ -308,6 +379,11 @@ export async function receiveWiredWebhook(
   if (!direct) {
     const res = await receiveWebhook(ctx.book, r, ctx.adapter, rawBody, signatureHeader, now);
     if (res.outcome === "settled" || res.outcome === "payment_failed") save(ctx, r);
+    // S-E4: "settled" is the engine's fresh-settlement outcome only —
+    // a replay answers duplicate_delivery and never reaches this line.
+    if (res.outcome === "settled" && res.purchase) {
+      await fireConfirmation(ctx, res.purchase, catalogueProduct(res.purchase.product_kind).label, null, now);
+    }
     return { outcome: res.outcome, detail: res.detail, result: null };
   }
 
@@ -335,6 +411,22 @@ export async function receiveWiredWebhook(
     return { outcome: "unmatched", detail: "that payment report did not settle this checkout — nothing was added to your account", result: base };
   }
   const person = getPerson(r, direct.person_id);
+  // Replay guard (the flagship path gets this from the engine's
+  // processed-events book; direct sessions settle through the
+  // engine's product entries, which do not dedupe): a delivery whose
+  // transaction already settled this person is a duplicate — answer
+  // it as one, settle nothing again, send nothing again (S-E4's
+  // replay rule rides on this too).
+  if (
+    event.provider_transaction_id &&
+    person.purchases.some((p) => p.provider_transaction_id === event.provider_transaction_id)
+  ) {
+    return {
+      outcome: "duplicate_delivery",
+      detail: "that payment was already settled — nothing was added twice",
+      result: { ...base, status: "settled", statement: wiredStatement(ctx, direct.person_id, now) },
+    };
+  }
   let purchaseId: string | null = null;
   let bridgeRedeemed: number | null = null;
   if (direct.membership) {
@@ -365,6 +457,14 @@ export async function receiveWiredWebhook(
     purchaseId = purchase.purchase_id;
   }
   save(ctx, r);
+  // S-E4: exactly one confirmation email for this settlement; the
+  // driver's transaction-id guard makes a replayed delivery a no-op.
+  const settledPurchase = purchaseId
+    ? person.purchases.find((p) => p.purchase_id === purchaseId) ?? null
+    : null;
+  if (settledPurchase) {
+    await fireConfirmation(ctx, settledPurchase, direct.label, bridgeRedeemed, now);
+  }
   return {
     outcome: "settled",
     detail: "Paid and settled — everything below is on your account now.",

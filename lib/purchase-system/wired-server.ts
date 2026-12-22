@@ -9,6 +9,8 @@
 // under .preview-data for local runs.
 
 import { join } from "node:path";
+import { mailerConfigured, sendMail } from "../mailer";
+import { buildOnlineConfirmationEmail } from "./confirmation-email";
 import { createPaymentsAdapter, StripePaymentsAdapter, type PaymentsAdapter, type PaymentsEnv } from "./payments";
 import {
   PREVIEW_FAKE_SECRET_KEY, PREVIEW_FAKE_WEBHOOK_SECRET, PreviewStripeTransport,
@@ -47,6 +49,20 @@ export function wiredContext(): WiredContext {
   const store: PurchaseStore = process.env.DATABASE_URL
     ? NeonPurchaseStore.openPreview()
     : new FilePurchaseStore(join(process.cwd(), ".preview-data", "purchase-store"));
-  cached = createWiredContext({ store, adapter, base_url: process.env.NEXT_PUBLIC_SITE_URL ?? "" });
+  cached = createWiredContext({
+    store, adapter, base_url: process.env.NEXT_PUBLIC_SITE_URL ?? "",
+    // S-E4: the online doors' confirmation email, sent through the
+    // shared mailer (Resend when its key is set, Gmail otherwise —
+    // lib/mailer.ts picks per send). No configured mailer = no send;
+    // the settlement itself never depends on it.
+    send_confirmation: async (facts) => {
+      if (!mailerConfigured()) {
+        console.error("confirmation email not sent — no mailer configured");
+        return;
+      }
+      const { subject, html, text } = buildOnlineConfirmationEmail(facts);
+      await sendMail({ to: facts.to, subject, html, text });
+    },
+  });
   return cached;
 }
