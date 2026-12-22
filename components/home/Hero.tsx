@@ -66,7 +66,7 @@ export default function Hero({ nameBackgroundOpacity }: HeroProps) {
             >
               <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold text-white mb-3 sm:mb-4 leading-tight">
                 Your <span className="text-royal-light">Fitness Journey</span>,
-                <br className="hidden sm:block" />
+                <br className="hidden sm:block" />{" "}
                 <span className="sm:block">Your Schedule</span>
               </h1>
 

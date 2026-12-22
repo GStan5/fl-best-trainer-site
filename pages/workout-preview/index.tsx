@@ -8,6 +8,7 @@
 // In production the same model is the session_logs/set_logs write (the seam).
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import Head from "next/head";
 import {
   bestSet, cantDoTodaySwap, classifySession, lastPerformance, premiumLayersVisible,
   programRestPreference, renderDay, resolveSetDone, resolveUnlock, sessionSatisfied, summarizeSession,
@@ -780,6 +781,7 @@ export default function WorkoutPreviewPage() {
 
   return (
     <main style={{ maxWidth: 860, margin: "0 auto", padding: 16, fontFamily: "system-ui, sans-serif", background: "#fafaf9", minHeight: "100vh" }}>
+      <Head><title>Today&apos;s workout — preview</title><meta name="robots" content="noindex" /></Head>
       <p style={{ fontSize: 13, color: "#b45309", fontWeight: 700 }}>PREVIEW — workout skeleton. Synthetic members only; nothing here is live. What you log stays in this page — in the real product, every Done saves as you go.</p>
       <h1 style={{ fontSize: 26 }}>Today&apos;s workout</h1>
       <label style={{ fontSize: 15, display: "block", maxWidth: "100%" }}>

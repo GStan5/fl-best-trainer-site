@@ -91,8 +91,8 @@ export default function MemberAccountPage() {
       <p style={{ background: "#fff7cc", padding: 8 }}>PREVIEW — not the live site.</p>
       {!view && (
         <form onSubmit={(e) => { e.preventDefault(); window.localStorage.setItem("flbt-account-email", email); void load(email); }}>
-          <label>Your email <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" required /></label>
-          <button type="submit">Open my account</button>
+          <label>Your email <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" required style={{ minHeight: 48, fontSize: 16, padding: "0 10px", width: "100%", maxWidth: 360, boxSizing: "border-box" }} /></label>
+          <button type="submit" style={{ minHeight: 48, padding: "0 22px", fontSize: 16, marginTop: 12 }}>Open my account</button>
           {error && <p>{error}</p>}
         </form>
       )}

@@ -77,7 +77,7 @@ export default function CheckoutLive() {
         <p style={S.p}>Every price below is the engine&apos;s price for this buyer, with its reason printed before paying — the fairness rule, wired.</p>
         <div style={S.card}>
           <label style={S.p}>Buyer email (the preview buyer&apos;s account door)
-            <input style={S.input} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="buyer@example.com" />
+            <input style={S.input} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="buyer@example.com" />
           </label>
           <p><button style={S.btn} onClick={load} disabled={!email}>See my doors</button></p>
           {error && <p style={{ color: "#b91c1c" }}>{error}</p>}

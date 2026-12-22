@@ -26,7 +26,7 @@ export default function FriendLandingPage() {
   return (
     <main style={{ maxWidth: 640, margin: "0 auto", padding: 24, fontFamily: "system-ui" }}>
       <Head><title>A friend sent you — FL Best Trainer</title><meta name="robots" content="noindex" /></Head>
-      {missing && <p>That link doesn&rsquo;t match anyone on our side. You can still start with the free guide.</p>}
+      {missing && <p>That link doesn&rsquo;t match anyone on our side. You can still <Link href="/guide">start with the free 7-day guide</Link> — no account, no card.</p>}
       {landing && (
         <>
           <h1>{landing.headline}</h1>
