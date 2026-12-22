@@ -25,8 +25,6 @@ import {
   ourPremiumTier,
   dollars,
   claimLabel,
-  foundingListVsGrowYoungCents,
-  foundingEarnerVsGrowYoungCents,
   type DatedClaim,
 } from "@/lib/comparison";
 
@@ -46,8 +44,6 @@ function cellClass(value: DatedClaim["value"]): string {
 export default function ComparePage() {
   const tiers = ourTiers();
   const premium = ourPremiumTier();
-  const foundingGapCents = foundingListVsGrowYoungCents();
-  const foundingEarnerGapCents = foundingEarnerVsGrowYoungCents();
 
   return (
     <Layout>
@@ -258,19 +254,6 @@ export default function ComparePage() {
             Letter with filmed form demos, equipment-adaptive plans, and
             the upgrade path to the top tier. That is stated here because
             hiding it would be worse.
-          </li>
-          <li>
-            <strong className="text-zinc-100">
-              The founding price does not beat Grow Young at list.
-            </strong>{" "}
-            Founding is $92 a cycle at list —{" "}
-            {dollars(Math.abs(foundingGapCents))} MORE than Grow Young
-            Personal Training&apos;s $89.54. The founding price that
-            beats it is the earner price: $69 a cycle once you earn
-            Train 12, Get 4 Free —{" "}
-            {dollars(Math.abs(foundingEarnerGapCents))} less than Grow
-            Young. An earlier draft said $92 was “less than” $89.54;
-            that was wrong, and it is corrected here.
           </li>
           <li>
             <strong className="text-zinc-100">

@@ -176,6 +176,9 @@ export default function FlagshipLanding() {
             unredeemed bundled grants end — and your logs and numbers stay
             yours. Membership, if you have it, is untouched.
           </p>
+          <p style={S.p}>
+            <Link href="/compare">How this compares with other online training — the honest page, including where we cost more.</Link>
+          </p>
         </div>
 
         {/* 7 — The claim step + flow states */}
