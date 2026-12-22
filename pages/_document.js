@@ -36,7 +36,8 @@ export default function Document() {
         {/* Cookie consent state: read before any tracker initializes.
             Visitors who declined get no GA config, no Meta Pixel init,
             no Clarity load, no TikTok Pixel load, and no Pinterest Tag
-            load (see components/shared/CookieConsent.tsx). */}
+            load (the tracking_consent cookie is the record; the
+            consent banner lives in components/shared/Footer.tsx). */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -179,7 +180,7 @@ export default function Document() {
             touchstart), (b) browser idle after window load
             (requestIdleCallback, 8s timeout; setTimeout fallback), or
             (c) an explicit call when the visitor clicks Accept in the
-            consent banner (CookieConsent calls
+            consent banner (the Footer banner's Accept calls
             window.__loadDeferredTrackers). Consent is re-read from the
             cookie at fire time: 'denied' means nothing is ever injected.
             Queued stub calls (GA config, fbq init/PageView, ttq page,

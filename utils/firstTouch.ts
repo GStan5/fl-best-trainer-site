@@ -14,8 +14,8 @@
 //
 // Consent posture (the codebase's existing pattern): the tracking
 // stack is opt-out — _document.js loads the trackers unless the
-// tracking_consent cookie says "denied", and CookieConsent applies
-// opt-outs for denied visitors on every visit. Attribution storage
+// tracking_consent cookie says "denied", and the loaders in
+// _document.js honour that cookie on every visit. Attribution storage
 // follows the same rule: it persists unless consent is "denied".
 // A denial stops everything — capture writes nothing, a previously
 // stored touch is removed at the next capture, and reads return

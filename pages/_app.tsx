@@ -8,7 +8,6 @@ import { captureFirstTouch } from "../utils/firstTouch";
 import { SessionProvider } from "next-auth/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
-import CookieConsent from "../components/shared/CookieConsent";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -71,7 +70,6 @@ export default function App({ Component, pageProps }: AppProps) {
         <Component {...restPageProps} />
         <SpeedInsights />
         <Analytics />
-        <CookieConsent />
       </div>
     </SessionProvider>
   );

@@ -347,6 +347,13 @@ export default function Footer() {
                 <button
                   onClick={() => {
                     localStorage.setItem("cookie-consent", "true");
+                    // Record the choice in the consent cookie the
+                    // tracking stack actually reads (pages/_document.js
+                    // gates every tracker on tracking_consent), and load
+                    // the deferred trackers now — the same effect the
+                    // removed bottom-right consent card's Accept had.
+                    document.cookie = `tracking_consent=granted; path=/; max-age=${60 * 60 * 24 * 365}; SameSite=Lax`;
+                    (window as any).__loadDeferredTrackers?.();
                     setCookieConsent(true);
                   }}
                   className="bg-royal hover:bg-royal-light px-4 py-2 rounded text-white text-sm transition-colors"
