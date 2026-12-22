@@ -56,7 +56,7 @@ const S = {
 export default function FlagshipLanding() {
   const [state, setState] = useState<FlowState>(() => demoInitialState());
   const [now, setNow] = useState<number>(DEMO_NOW);
-  const [emailInput, setEmailInput] = useState(DEMO_EMAIL);
+  const [emailInput, setEmailInput] = useState("");
 
   const pkgPrice = useMemo(() => packagePriceFor(state, now), [state, now]);
   const poPrice = useMemo(() => programOnlyPriceFor(state, now), [state, now]);
@@ -195,6 +195,7 @@ export default function FlagshipLanding() {
             <input
               id="acct-email"
               type="email"
+              placeholder="you@example.com"
               value={emailInput}
               onChange={(e) => setEmailInput(e.target.value)}
               style={{ width: "100%", maxWidth: 380, padding: "10px 12px", fontSize: 16, borderRadius: 8, border: "1px solid #a8a29e" }}

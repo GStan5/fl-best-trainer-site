@@ -14,10 +14,18 @@
 // open items; the energy/mood rule) stay unsellable until their data
 // changes — no flag in code overrides the data.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { loadCatalog, type ShelfCatalog } from "./catalog";
 
-const doc: unknown = JSON.parse(readFileSync(join(__dirname, "catalog.json"), "utf8"));
+// The catalog is REQUIRED, not read from disk: a __dirname-relative
+// readFileSync resolves to the route's own server-bundle directory
+// under Next (`.next/server/pages/api/catalog.json`) and throws
+// ENOENT at import — proven live 2026-12-21 when the first API
+// routes to import this module (quiz / find-your-number /
+// get-started) 500'd on every call. A require is bundled by
+// webpack for Next and resolved relative to the compiled file by
+// the plain-tsc test runner (which copies catalog.json beside the
+// output), so both runtimes see the same bytes.
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const doc: unknown = require("./catalog.json");
 
 export const PRODUCTION_CATALOG: ShelfCatalog = loadCatalog(doc);
