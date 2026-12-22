@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "./auth/[...nextauth]";
 import sql from "../../lib/database";
+import { promoteWaitlist } from "../../lib/waitlist";
 import { CANCELLATION_POLICY } from "../../config/cancellation";
 
 export default async function handler(
@@ -241,64 +242,17 @@ export default async function handler(
       `;
     }
 
-    // Check for waitlist and promote first person in line (only for confirmed booking cancellations)
+    // Check for waitlist and promote into the freed seat (only for confirmed booking cancellations)
     let promotedFromWaitlist = null;
     if (!isWaitlistCancellation) {
       try {
-        // Get the first person on the waitlist (ordered by booking_date for FIFO)
-        const waitlistResult = await sql`
-          SELECT 
-            b.id as booking_id,
-            b.user_id,
-            u.email,
-            u.first_name,
-            u.last_name
-          FROM bookings b
-          JOIN users u ON b.user_id = u.id
-          WHERE b.class_id = ${booking.class_id} 
-            AND b.status = 'waitlist'
-          ORDER BY b.booking_date ASC
-          LIMIT 1
-        `;
+        const promoted = await promoteWaitlist(booking.class_id);
 
-        if (waitlistResult.length > 0) {
-          const waitlistBooking = waitlistResult[0];
-
-          // Promote from waitlist to confirmed
-          await sql`
-          UPDATE bookings 
-          SET 
-            status = 'confirmed',
-            updated_at = NOW()
-          WHERE id = ${waitlistBooking.booking_id}
-        `;
-
-          // Increment their booked sessions counter
-          await sql`
-          UPDATE users 
-          SET 
-            weightlifting_classes_booked = COALESCE(weightlifting_classes_booked, 0) + 1,
-            updated_at = NOW()
-          WHERE id = ${waitlistBooking.user_id}
-        `;
-
-          // Update class participant count back up by 1
-          await sql`
-          UPDATE classes 
-          SET 
-            current_participants = current_participants + 1,
-            updated_at = NOW()
-          WHERE id = ${booking.class_id}
-        `;
-
+        if (promoted.length > 0) {
           promotedFromWaitlist = {
-            user_email: waitlistBooking.email,
-            user_name: `${waitlistBooking.first_name || ""} ${
-              waitlistBooking.last_name || ""
-            }`.trim(),
+            user_email: promoted[0].user_email,
+            user_name: promoted[0].user_name,
           };
-
-          console.log("Promoted user from waitlist:", promotedFromWaitlist);
 
           // TODO: Send notification email to promoted user
           // This would be a good place to integrate with an email service

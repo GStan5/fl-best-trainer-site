@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import sql from "../../../../lib/database";
+import { promoteWaitlist } from "../../../../lib/waitlist";
 
 export default async function handler(
   req: NextApiRequest,
@@ -295,23 +296,10 @@ export default async function handler(
           WHERE id = ${classId}
         `;
 
-        // Get the first person on the waitlist
-        const waitlistParticipant = await sql`
-          SELECT id, user_id 
-          FROM bookings 
-          WHERE class_id = ${classId} AND status = 'waitlist'
-          ORDER BY booking_date ASC
-          LIMIT 1
-        `;
-
-        if (waitlistParticipant.length > 0) {
-          // Promote them to confirmed (count stays the same since we're replacing one confirmed with another)
-          await sql`
-            UPDATE bookings 
-            SET status = 'confirmed' 
-            WHERE id = ${waitlistParticipant[0].id}
-          `;
-        }
+        // Promote from the waitlist into the freed seat. The helper restores
+        // the participant count and increments the promoted user's booked
+        // count, matching the promotion in cancel-booking.ts.
+        await promoteWaitlist(classId);
       }
 
       res.status(200).json({

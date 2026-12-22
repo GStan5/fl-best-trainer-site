@@ -123,7 +123,16 @@ export default async function handler(
         WHERE id = ${user_id}
       `;
 
-      // The trigger will automatically update the class current_participants count
+      // Update class participant count. There is no database trigger doing
+      // this — the API code is the only keeper of current_participants,
+      // matching the manual increment in book-class.ts.
+      await sql`
+        UPDATE classes
+        SET
+          current_participants = current_participants + 1,
+          updated_at = NOW()
+        WHERE id = ${class_id}
+      `;
 
       const responseMessage = isMultipleBooking
         ? "Class booked successfully! Note: You are now booked multiple times for this class (for family/friends)."
