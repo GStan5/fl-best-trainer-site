@@ -512,7 +512,7 @@ export default function TestimonialCarousel() {
           viewport={{ once: true }}
           transition={{ duration: 0.8, delay: 0.2 }}
         >
-          <p className="text-white/50 text-sm max-w-lg mx-auto">
+          <p className="text-white/50 text-base max-w-lg mx-auto">
             Clients of all ages and fitness levels have achieved their goals
             with personalized training programs designed for their unique needs.
           </p>

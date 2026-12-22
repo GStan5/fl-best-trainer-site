@@ -9,6 +9,7 @@
 // find-your-number invitation on that branch, at all.
 
 import { useCallback, useEffect, useState } from "react";
+import ProductChrome from "../components/shared/ProductChrome";
 import Head from "next/head";
 import Link from "next/link";
 import { ErrorNote, PreviewBand, Progress, S } from "../components/gate3/ui";
@@ -194,6 +195,7 @@ export default function QuizPage() {
   );
 
   return (
+    <ProductChrome>
     <div style={S.page}>
       <Head>
         <title>See if we have a solution to your problem | FL Best Trainer (Preview)</title>
@@ -351,5 +353,6 @@ export default function QuizPage() {
         )}
       </div>
     </div>
+    </ProductChrome>
   );
 }

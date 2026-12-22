@@ -64,7 +64,7 @@ export default function Hero({ nameBackgroundOpacity }: HeroProps) {
               animate={{ opacity: isMounted ? 1 : 0, y: isMounted ? 0 : 20 }}
               transition={{ duration: 0.6, delay: 0.1 }}
             >
-              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold text-white mb-3 sm:mb-4 leading-tight">
+              <h1 className="font-heading text-[40px] sm:text-5xl lg:text-6xl xl:text-7xl font-bold text-white mb-3 sm:mb-4 leading-tight">
                 Your <span className="text-royal-light">Fitness Journey</span>,
                 <br className="hidden sm:block" />{" "}
                 <span className="sm:block">Your Schedule</span>
@@ -89,7 +89,7 @@ export default function Hero({ nameBackgroundOpacity }: HeroProps) {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: isMounted ? 1 : 0, y: isMounted ? 0 : 20 }}
               transition={{ duration: 0.6, delay: 0.2 }}
-              className="text-base sm:text-lg text-white/80 mb-6 sm:mb-8 leading-relaxed"
+              className="text-lg text-white/80 mb-6 sm:mb-8 leading-relaxed"
             >
               Elite personal training that comes to you. Achieve your fitness
               goals with customized programs, expert guidance, and a trainer
@@ -107,7 +107,7 @@ export default function Hero({ nameBackgroundOpacity }: HeroProps) {
                 <div className="text-royal-light font-bold text-lg sm:text-xl md:text-2xl">
                   500+
                 </div>
-                <div className="text-white/70 text-[10px] sm:text-xs">
+                <div className="text-white/70 text-sm">
                   Happy Clients
                 </div>
               </div>
@@ -115,7 +115,7 @@ export default function Hero({ nameBackgroundOpacity }: HeroProps) {
                 <div className="text-royal-light font-bold text-lg sm:text-xl md:text-2xl">
                   10+
                 </div>
-                <div className="text-white/70 text-[10px] sm:text-xs">
+                <div className="text-white/70 text-sm">
                   Years Experience
                 </div>
               </div>
@@ -123,7 +123,7 @@ export default function Hero({ nameBackgroundOpacity }: HeroProps) {
                 <div className="text-royal-light font-bold text-lg sm:text-xl md:text-2xl">
                   NASM
                 </div>
-                <div className="text-white/70 text-[10px] sm:text-xs">
+                <div className="text-white/70 text-sm">
                   Certification
                 </div>
               </div>
@@ -174,14 +174,14 @@ export default function Hero({ nameBackgroundOpacity }: HeroProps) {
                     </div>
                   </div>
                   <div>
-                    <p className="italic text-white/90 text-xs sm:text-sm">
+                    <p className="italic text-white/90 text-sm sm:text-base">
                       "I have been training with Gavin for over six months and
                       have noticed a significant improvement in my strength,
                       toning, balance, and flexibility. Gavin is laser focused
                       on correct technique to avoid injuries..."
                     </p>
                     <div className="mt-1 sm:mt-2 flex items-center justify-between">
-                      <span className="text-white/70 text-[10px] sm:text-xs font-semibold">
+                      <span className="text-white/70 text-sm font-semibold">
                         — Jackie B., Client for 1+ years
                       </span>
                       <button
@@ -351,7 +351,7 @@ export default function Hero({ nameBackgroundOpacity }: HeroProps) {
                 <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-white">
                   Ready to transform your mind and body?
                 </h2>
-                <p className="text-white/70 text-sm sm:text-base">
+                <p className="text-white/70 text-base sm:text-lg">
                   Professional training designed for your goals and schedule
                 </p>
               </div>

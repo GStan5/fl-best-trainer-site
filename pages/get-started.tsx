@@ -9,6 +9,7 @@
 // baseline is a day picked within 3 days or Day 1, never a block.
 
 import { useCallback, useEffect, useState } from "react";
+import ProductChrome from "../components/shared/ProductChrome";
 import Head from "next/head";
 import Link from "next/link";
 import { ErrorNote, PreviewBand, Progress, S } from "../components/gate3/ui";
@@ -141,6 +142,7 @@ export default function GetStartedPage() {
   const doneCount = view ? Object.keys(view.steps_completed).length : 0;
 
   return (
+    <ProductChrome>
     <div style={S.page}>
       <Head>
         <title>Get started | FL Best Trainer (Preview)</title>
@@ -411,5 +413,6 @@ export default function GetStartedPage() {
         )}
       </div>
     </div>
+    </ProductChrome>
   );
 }

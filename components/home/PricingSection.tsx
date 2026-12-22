@@ -107,7 +107,7 @@ export default function PricingSection() {
             ))}
           </div>
 
-          <p className="text-center text-white/60 text-sm mt-12">
+          <p className="text-center text-white/60 text-base mt-12">
             All packages include personalized training, equipment, and progress tracking.
             <br />Contact us for corporate rates and special arrangements.
           </p>

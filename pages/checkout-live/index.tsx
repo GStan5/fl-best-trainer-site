@@ -7,6 +7,10 @@
 
 import { useEffect, useState } from "react";
 import Head from "next/head";
+import ProductChrome from "../../components/shared/ProductChrome";
+import {
+  T, primaryBtn, cardStyle, bodyText, smallText, h1Style, h2Style, fieldLabel, fieldInput, previewBand,
+} from "../../components/shared/design";
 
 interface Door {
   door: string; label: string; price: number; list_price: number | null;
@@ -17,18 +21,25 @@ interface Statement {
   next_cycle_charge: { amount: number; starts_at: string } | null;
 }
 
+// S-U1 Tier 1 (fix item 2): the checkout conforms to the system —
+// the green/teal palette that existed nowhere else on the site is
+// gone; body at the 18px floor; the pay action is THE Primary
+// button at 56px; the reason panel is the system's price-reason
+// panel (navy-50 fill, navy-200 border — the amber tint retires
+// with the rest of Tier 3's status unification, the panel's shape
+// and placement already match the pattern).
 const S = {
-  page: { fontFamily: "system-ui, sans-serif", color: "#14201d", background: "#f2f7f5", minHeight: "100vh" } as const,
-  band: { background: "#7c2d12", color: "#fff7ed", padding: "10px 16px", fontSize: 14 } as const,
+  band: previewBand,
   wrap: { maxWidth: 760, margin: "0 auto", padding: "0 16px 64px" } as const,
-  h1: { fontSize: 28, margin: "24px 0 8px" } as const,
-  p: { fontSize: 15.5, lineHeight: 1.55, margin: "6px 0" } as const,
-  card: { background: "#fff", border: "1px solid #bfd8cf", borderRadius: 14, padding: 16, margin: "12px 0" } as const,
-  btn: { display: "inline-block", background: "#0f766e", color: "#fff", border: "none", borderRadius: 10, padding: "10px 16px", fontSize: 15, fontWeight: 600, cursor: "pointer" } as const,
-  price: { fontSize: 22, fontWeight: 700 } as const,
-  reason: { background: "#fef9e7", border: "1px solid #d9a441", borderRadius: 10, padding: 12, margin: "10px 0", fontSize: 15, lineHeight: 1.5 } as const,
-  note: { fontSize: 13.5, color: "#47635b" } as const,
-  input: { fontSize: 15, padding: "9px 12px", borderRadius: 8, border: "1px solid #94a8a1", width: "100%", boxSizing: "border-box" } as const,
+  h1: h1Style,
+  p: bodyText,
+  card: cardStyle,
+  btn: primaryBtn,
+  price: { fontFamily: T.fontHeading, fontSize: 22, fontWeight: 700 } as const,
+  reason: { background: T.navy50, border: `1px solid ${T.navy200}`, borderRadius: 10, padding: 14, margin: "10px 0", fontSize: 18, lineHeight: 1.55 } as const,
+  note: smallText,
+  label: fieldLabel,
+  input: fieldInput,
 };
 
 export default function CheckoutLive() {
@@ -69,22 +80,22 @@ export default function CheckoutLive() {
   }
 
   return (
-    <div style={S.page}>
+    <ProductChrome>
       <Head><title>Checkout (wired preview) — FL Best Trainer</title><meta name="robots" content="noindex" /></Head>
       <div style={S.band}>PREVIEW — WIRED CHECKOUT · Stripe TEST mode · no real payment can happen here</div>
       <div style={S.wrap}>
         <h1 style={S.h1}>Checkout</h1>
         <p style={S.p}>Every price below is the engine&apos;s price for this buyer, with its reason printed before paying — the fairness rule, wired.</p>
         <div style={S.card}>
-          <label style={S.p}>Buyer email (the preview buyer&apos;s account door)
+          <label style={S.label}>Buyer email (the preview buyer&apos;s account door)
             <input style={S.input} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="buyer@example.com" />
           </label>
           <p><button style={S.btn} onClick={load} disabled={!email}>See my doors</button></p>
-          {error && <p style={{ color: "#b91c1c" }}>{error}</p>}
+          {error && <p style={{ color: T.errorText }}>{error}</p>}
         </div>
         {statement && statement.owns.length > 0 && (
           <div style={S.card}>
-            <h2 style={{ marginTop: 0 }}>On your account now</h2>
+            <h2 style={{ ...h2Style, marginTop: 0 }}>On your account now</h2>
             {statement.owns.map((l) => <p key={l} style={S.p}>{l}</p>)}
             {statement.bridge_covered_cycles > 0 && (
               <p style={S.p}>Premium months covered by your bridge: {statement.bridge_covered_cycles}
@@ -103,6 +114,6 @@ export default function CheckoutLive() {
           </div>
         ))}
       </div>
-    </div>
+    </ProductChrome>
   );
 }

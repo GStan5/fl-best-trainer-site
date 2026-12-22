@@ -8,6 +8,7 @@
 // In production the same model is the session_logs/set_logs write (the seam).
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import ProductChrome from "../../components/shared/ProductChrome";
 import Head from "next/head";
 import {
   bestSet, cantDoTodaySwap, classifySession, lastPerformance, premiumLayersVisible,
@@ -80,7 +81,10 @@ const btn: CSSProperties = {
   minHeight: 48, padding: "10px 14px", borderRadius: 8, border: "1px solid #a8a29e",
   background: "#fff", color: "#1c1917", fontSize: 16, cursor: "pointer",
 };
-const btnPrimary: CSSProperties = { ...btn, minHeight: 56, background: "#1c1917", color: "#fff", border: "1px solid #1c1917" };
+// S-U1 Tier 1 (fix item 1): the workout page's primary action is THE
+// Primary button — royal, not the black it was. (Sizes were already
+// brought to the 56/48px floors by the Krug fix pass, 341b102.)
+const btnPrimary: CSSProperties = { ...btn, minHeight: 56, background: "#4169E1", color: "#fff", border: "1px solid #4169E1", borderRadius: 12, fontFamily: "var(--font-montserrat), Montserrat, sans-serif", fontSize: 18, fontWeight: 600 };
 
 const blankSet = (): SessionSetState => ({
   weight: "", amount: "", accepted: false, done: false, doneWeight: null, doneAmount: null, skipped: false,
@@ -770,7 +774,8 @@ export default function WorkoutPreviewPage() {
     .map((e) => TEMPLATES[e.plan_ref]);
 
   return (
-    <main style={{ maxWidth: 860, margin: "0 auto", padding: 16, fontFamily: "system-ui, sans-serif", background: "#fafaf9", minHeight: "100vh" }}>
+    <ProductChrome>
+    <div style={{ maxWidth: 880, margin: "0 auto", padding: "0 16px 64px" }}>
       <Head><title>Today&apos;s workout — preview</title><meta name="robots" content="noindex" /></Head>
       <p style={{ fontSize: 16, color: "#b45309", fontWeight: 700 }}>PREVIEW — workout skeleton. Synthetic members only; nothing here is live. What you log stays in this page — in the real product, every Done saves as you go.</p>
       <h1 style={{ fontSize: 26 }}>Today&apos;s workout</h1>
@@ -991,12 +996,13 @@ export default function WorkoutPreviewPage() {
           })}
           {!boundaryStop && (
             <button onClick={finish}
-              style={{ padding: "14px 22px", minHeight: 56, fontSize: 18, borderRadius: 10, background: "#1c1917", color: "#fff", border: "none", cursor: "pointer", width: "100%" }}>
+              style={{ padding: "14px 22px", minHeight: 56, fontSize: 18, borderRadius: 12, background: "#4169E1", color: "#fff", border: "none", cursor: "pointer", width: "100%", fontFamily: "var(--font-montserrat), Montserrat, sans-serif", fontWeight: 600 }}>
               Finish workout
             </button>
           )}
         </>
       )}
-    </main>
+    </div>
+    </ProductChrome>
   );
 }

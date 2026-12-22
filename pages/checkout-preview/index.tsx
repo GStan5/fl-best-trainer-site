@@ -14,6 +14,10 @@
 
 import { useRef, useState } from "react";
 import Head from "next/head";
+import ProductChrome from "../../components/shared/ProductChrome";
+import {
+  T, primaryBtn, secondaryBtn, cardStyle, bodyText, smallText, h1Style, h2Style, previewBand,
+} from "../../components/shared/design";
 import {
   PREVIEW_CHECKOUT_NOW,
   beginPreviewCheckout, completePreviewPayment, createPreviewWalk,
@@ -26,23 +30,26 @@ const NOW = PREVIEW_CHECKOUT_NOW + DAY; // one day after the account door — in
 const fmtDay = (isoStr: string) =>
   new Date(isoStr).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
+// S-U1 Tier 1 (fix items 1–2): same conformance as /checkout-live —
+// the teal family is gone here too; the chosen-door card is the
+// system's Selected option (navy-50 fill, 2px royal border).
 const S = {
-  page: { fontFamily: "system-ui, sans-serif", color: "#14201d", background: "#f2f7f5", minHeight: "100vh" } as const,
-  band: { background: "#0f3d33", color: "#eefaf5", padding: "14px 16px" } as const,
+  page: { fontFamily: T.fontBody, color: T.ink, background: T.navy50, minHeight: "100vh" } as const,
+  band: previewBand,
   wrap: { maxWidth: 760, margin: "0 auto", padding: "0 16px 64px" } as const,
-  h1: { fontSize: 30, lineHeight: 1.15, margin: "24px 0 8px" } as const,
-  h2: { fontSize: 20, margin: "28px 0 6px" } as const,
-  p: { fontSize: 15.5, lineHeight: 1.55, margin: "6px 0" } as const,
-  card: { background: "#fff", border: "1px solid #bfd8cf", borderRadius: 14, padding: 16, margin: "12px 0" } as const,
-  chosen: { background: "#e8f6ef", border: "2px solid #0f766e", borderRadius: 14, padding: 16, margin: "12px 0" } as const,
-  btn: { display: "inline-block", background: "#0f766e", color: "#fff", border: "none", borderRadius: 10, padding: "10px 16px", fontSize: 15, fontWeight: 600, cursor: "pointer", margin: "4px 6px 4px 0" } as const,
-  btnAlt: { display: "inline-block", background: "#fff", color: "#14201d", border: "2px solid #0f3d33", borderRadius: 10, padding: "8px 14px", fontSize: 15, fontWeight: 600, cursor: "pointer", margin: "4px 6px 4px 0" } as const,
-  note: { fontSize: 13.5, color: "#47635b" } as const,
-  price: { fontSize: 22, fontWeight: 700 } as const,
-  reason: { background: "#fef9e7", border: "1px solid #d9a441", borderRadius: 10, padding: 12, margin: "10px 0", fontSize: 15.5, lineHeight: 1.5 } as const,
-  good: { background: "#dcfce7", border: "1px solid #16a34a", borderRadius: 10, padding: 12, margin: "10px 0" } as const,
-  bad: { background: "#fee2e2", border: "1px solid #dc2626", borderRadius: 10, padding: 12, margin: "10px 0" } as const,
-  li: { fontSize: 15.5, lineHeight: 1.55, margin: "4px 0" } as const,
+  h1: h1Style,
+  h2: h2Style,
+  p: bodyText,
+  card: cardStyle,
+  chosen: { background: T.navy50, border: `2px solid ${T.royal}`, borderRadius: 12, padding: 24, margin: "16px 0" } as const,
+  btn: primaryBtn,
+  btnAlt: secondaryBtn,
+  note: smallText,
+  price: { fontFamily: T.fontHeading, fontSize: 22, fontWeight: 700 } as const,
+  reason: { background: T.navy50, border: `1px solid ${T.navy200}`, borderRadius: 10, padding: 14, margin: "10px 0", fontSize: 18, lineHeight: 1.55 } as const,
+  good: { background: "#dcfce7", border: `1px solid ${T.success}`, borderRadius: 10, padding: 12, margin: "10px 0" } as const,
+  bad: { background: "#fee2e2", border: `1px solid ${T.error}`, borderRadius: 10, padding: 12, margin: "10px 0" } as const,
+  li: { fontSize: 18, lineHeight: 1.55, margin: "4px 0" } as const,
 };
 
 export default function CheckoutPreview() {
@@ -80,7 +87,7 @@ export default function CheckoutPreview() {
   const st = checkout?.statement ?? null;
 
   return (
-    <div style={S.page}>
+    <ProductChrome>
       <Head>
         <title>Checkout — Preview Walk | FL Best Trainer</title>
         <meta name="robots" content="noindex" />
@@ -213,6 +220,6 @@ export default function CheckoutPreview() {
           inside this page, and nothing here touches a live account, a real card, or an inbox.
         </p>
       </div>
-    </div>
+    </ProductChrome>
   );
 }

@@ -6,6 +6,8 @@
 import { useEffect, useState } from "react";
 import Head from "next/head";
 import Link from "next/link";
+import ProductChrome from "../../components/shared/ProductChrome";
+import { T } from "../../components/shared/design";
 
 interface Landing { referrer_first_name: string; amount: number; conditions: string[]; headline: string }
 
@@ -24,7 +26,8 @@ export default function FriendLandingPage() {
   }, []);
 
   return (
-    <main style={{ maxWidth: 640, margin: "0 auto", padding: 24, fontFamily: "system-ui" }}>
+    <ProductChrome>
+    <div style={{ maxWidth: 760, margin: "0 auto", padding: "0 16px 64px", fontFamily: T.fontBody, color: T.ink, fontSize: 18, lineHeight: 1.55 }}>
       <Head><title>A friend sent you — FL Best Trainer</title><meta name="robots" content="noindex" /></Head>
       {missing && <p>That link doesn&rsquo;t match anyone on our side. You can still <Link href="/guide">start with the free 7-day guide</Link> — no account, no card.</p>}
       {landing && (
@@ -39,6 +42,7 @@ export default function FriendLandingPage() {
           <p><Link href="/guide">Start with the free 7-day guide</Link> — no account, no card.</p>
         </>
       )}
-    </main>
+    </div>
+    </ProductChrome>
   );
 }

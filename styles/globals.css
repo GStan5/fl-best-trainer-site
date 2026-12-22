@@ -253,9 +253,15 @@ a {
 }
 
 :root {
-  --royal: #2563eb;
-  --royal-light: #3b82f6;
-  --navy: #0f172a;
+  /* Design system v1 tokens (S-U1 fix item 6): ONE brand blue. These
+     variables carry the same values as tailwind.config.js's royal
+     scale and components/shared/design.ts — the token set is the
+     single definition, read by everything. (Was: --royal #2563eb /
+     --royal-light #3b82f6, a second brand colour living only here.) */
+  --royal: #4169e1;
+  --royal-light: #6b8ef2;
+  --royal-dark: #2a4ba8;
+  --navy: #0a1a3f;
 }
 
 /* Improved Image Loading */

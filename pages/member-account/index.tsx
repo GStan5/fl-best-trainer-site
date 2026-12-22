@@ -7,6 +7,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Head from "next/head";
+import ProductChrome from "../../components/shared/ProductChrome";
+import { T, primaryBtn, fieldInput, fieldLabel } from "../../components/shared/design";
 
 interface DayEntry { entry_ref: string; exercise_id: string; name: string; swap_offer: string | null; suppressed: boolean }
 interface DayView { day_key: string; boundary_wording: string | null; blocked: string | null; pain_flags: { exercise_id: string; name: string }[]; entries: DayEntry[] }
@@ -85,14 +87,15 @@ export default function MemberAccountPage() {
   };
 
   return (
-    <main style={{ maxWidth: 720, margin: "0 auto", padding: 24, fontFamily: "system-ui" }}>
+    <ProductChrome>
+    <div style={{ maxWidth: 880, margin: "0 auto", padding: "0 16px 64px", fontFamily: T.fontBody, color: T.ink, fontSize: 18, lineHeight: 1.55 }}>
       <Head><title>Your account — preview</title><meta name="robots" content="noindex" /></Head>
       <h1>Your account</h1>
       <p style={{ background: "#fff7cc", padding: 8 }}>PREVIEW — not the live site.</p>
       {!view && (
         <form onSubmit={(e) => { e.preventDefault(); window.localStorage.setItem("flbt-account-email", email); void load(email); }}>
-          <label>Your email <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" required style={{ minHeight: 48, fontSize: 16, padding: "0 10px", width: "100%", maxWidth: 360, boxSizing: "border-box" }} /></label>
-          <button type="submit" style={{ minHeight: 48, padding: "0 22px", fontSize: 16, marginTop: 12 }}>Open my account</button>
+          <label>Your email <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" required style={{ ...fieldInput, maxWidth: 360 }} /></label>
+          <button type="submit" style={primaryBtn}>Open my account</button>
           {error && <p>{error}</p>}
         </form>
       )}
@@ -181,6 +184,7 @@ export default function MemberAccountPage() {
           ))}
         </>
       )}
-    </main>
+    </div>
+    </ProductChrome>
   );
 }

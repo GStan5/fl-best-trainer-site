@@ -7,6 +7,7 @@
 // A Q6-positive visitor never sees the test or its invitation.
 
 import { useCallback, useEffect, useState } from "react";
+import ProductChrome from "../components/shared/ProductChrome";
 import Head from "next/head";
 import Link from "next/link";
 import { ErrorNote, PreviewBand, S } from "../components/gate3/ui";
@@ -77,6 +78,7 @@ export default function FindYourNumberPage() {
   }
 
   return (
+    <ProductChrome>
     <div style={S.page}>
       <Head>
         <title>Find your number | FL Best Trainer (Preview)</title>
@@ -173,5 +175,6 @@ export default function FindYourNumberPage() {
         )}
       </div>
     </div>
+    </ProductChrome>
   );
 }

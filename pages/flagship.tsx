@@ -21,6 +21,11 @@
 import { useMemo, useState } from "react";
 import Head from "next/head";
 import Link from "next/link";
+import ProductChrome from "../components/shared/ProductChrome";
+import {
+  T, primaryBtn, secondaryBtn, cardStyle, bodyText, smallText, h1Style, h2Style,
+  fieldLabel, fieldInput,
+} from "../components/shared/design";
 import {
   applyTime, buyPackage, buyProgramOnly, captureGuide, completeStarter, completeTrial,
   createAccount, packagePriceFor, packagePriceReason, priceBoardLines, programOnlyPriceFor,
@@ -36,21 +41,26 @@ const HOUR = 3600_000;
 const fmtDate = (isoStr: string | null) =>
   isoStr ? new Date(isoStr).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
 
+// S-U1 Tier 1 (fix items 1 + 7): this page's styles ARE the design
+// system v1 tokens now — one Primary button (royal, 56px), body at
+// the 18px floor, Montserrat headings, Inter body, token colours
+// only. (Was: #1d4ed8 buttons at ~44px, 17px system-ui body, stone
+// palette.) The stone tints survive only as status tints on the
+// banner/owned panels, with token status borders.
 const S = {
-  page: { fontFamily: "system-ui, sans-serif", color: "#1c1917", background: "#fafaf9", minHeight: "100vh" } as const,
   wrap: { maxWidth: 880, margin: "0 auto", padding: "0 16px 64px" } as const,
-  band: { background: "#1c1917", color: "#fafaf9", padding: "14px 16px" } as const,
-  h1: { fontSize: 34, lineHeight: 1.15, margin: "28px 0 10px" } as const,
-  h2: { fontSize: 24, margin: "36px 0 8px" } as const,
-  p: { fontSize: 17, lineHeight: 1.55, margin: "8px 0" } as const,
-  card: { background: "#fff", border: "1px solid #d6d3d1", borderRadius: 12, padding: 18, margin: "16px 0" } as const,
-  price: { fontSize: 20, fontWeight: 700 } as const,
-  btn: { display: "inline-block", background: "#1d4ed8", color: "#fff", border: "none", borderRadius: 10, padding: "12px 20px", fontSize: 16, fontWeight: 600, cursor: "pointer", margin: "6px 8px 6px 0" } as const,
-  btnAlt: { display: "inline-block", background: "#fff", color: "#1c1917", border: "2px solid #1c1917", borderRadius: 10, padding: "10px 18px", fontSize: 16, fontWeight: 600, cursor: "pointer", margin: "6px 8px 6px 0" } as const,
-  note: { fontSize: 14, color: "#57534e" } as const,
-  banner: { background: "#fef3c7", border: "1px solid #f59e0b", borderRadius: 12, padding: 16, margin: "16px 0" } as const,
-  owned: { background: "#dcfce7", border: "1px solid #16a34a", borderRadius: 12, padding: 16, margin: "16px 0" } as const,
-  pre: { background: "#1c1917", color: "#e7e5e4", borderRadius: 10, padding: 14, fontSize: 12.5, overflowX: "auto" as const, lineHeight: 1.5 } as const,
+  band: { background: T.navy900, color: "#fff", padding: "14px 16px", fontSize: 16 } as const,
+  h1: h1Style,
+  h2: h2Style,
+  p: bodyText,
+  card: cardStyle,
+  price: { fontFamily: T.fontHeading, fontSize: 20, fontWeight: 700 } as const,
+  btn: primaryBtn,
+  btnAlt: secondaryBtn,
+  note: smallText,
+  banner: { background: "#fef3c7", border: `1px solid ${T.warning}`, borderRadius: 12, padding: 16, margin: "16px 0" } as const,
+  owned: { background: "#dcfce7", border: `1px solid ${T.success}`, borderRadius: 12, padding: 16, margin: "16px 0" } as const,
+  pre: { background: T.navy900, color: "#e7e5e4", borderRadius: 10, padding: 14, fontSize: 12.5, overflowX: "auto" as const, lineHeight: 1.5 } as const,
 };
 
 export default function FlagshipLanding() {
@@ -81,7 +91,7 @@ export default function FlagshipLanding() {
   };
 
   return (
-    <div style={S.page}>
+    <ProductChrome>
       <Head>
         <title>Independent for Life — Flagship | FL Best Trainer (Preview)</title>
         <meta name="robots" content="noindex" />
@@ -191,14 +201,15 @@ export default function FlagshipLanding() {
                 No card to create the account.
               </p>
             )}
-            <label style={{ display: "block", fontSize: 14, margin: "10px 0 4px" }} htmlFor="acct-email">Email</label>
+            <label style={fieldLabel} htmlFor="acct-email">Email</label>
             <input
               id="acct-email"
               type="email"
+              autoComplete="email"
               placeholder="you@example.com"
               value={emailInput}
               onChange={(e) => setEmailInput(e.target.value)}
-              style={{ width: "100%", maxWidth: 380, padding: "10px 12px", fontSize: 16, borderRadius: 8, border: "1px solid #a8a29e" }}
+              style={{ ...fieldInput, maxWidth: 380 }}
             />
             <div>
               <button style={S.btn} onClick={() => setState((s) => startTrial(createAccount(s, DEMO_ACCOUNT_ID, emailInput || DEMO_EMAIL, now), now))}>
@@ -243,7 +254,7 @@ export default function FlagshipLanding() {
             </button>
             <p style={S.note}>
               Just the training program, without the package:{" "}
-              <button style={{ background: "none", border: "none", padding: 0, font: "inherit", color: "#1d4ed8", textDecoration: "underline", cursor: "pointer" }} onClick={() => setState((s) => buyProgramOnly(s, now))}>
+              <button style={{ background: "none", border: "none", padding: 0, font: "inherit", color: T.royal, textDecoration: "underline", cursor: "pointer" }} onClick={() => setState((s) => buyProgramOnly(s, now))}>
                 program only — ${poPrice}
               </button>
               <br />{programOnlyPriceReason(state, now)}
@@ -291,7 +302,7 @@ export default function FlagshipLanding() {
               In the real program you train here (see the workout preview).
               The driver below can jump to Day {C.trial_days}.
             </p>
-            <Link href="/workout-preview" style={{ fontSize: 15 }}>See the workout program →</Link>
+            <Link href="/workout-preview" style={{ fontSize: 18, color: T.royal }}>See the workout program →</Link>
           </div>
         )}
 
@@ -309,7 +320,7 @@ export default function FlagshipLanding() {
             </button>
             <p style={S.note}>
               Just the training program, without the package:{" "}
-              <button style={{ background: "none", border: "none", padding: 0, font: "inherit", color: "#1d4ed8", textDecoration: "underline", cursor: "pointer" }} onClick={() => setState((s) => buyProgramOnly(s, now))}>
+              <button style={{ background: "none", border: "none", padding: 0, font: "inherit", color: T.royal, textDecoration: "underline", cursor: "pointer" }} onClick={() => setState((s) => buyProgramOnly(s, now))}>
                 program only — ${poPrice}
               </button>
               <br />{programOnlyPriceReason(state, now)}
@@ -329,7 +340,7 @@ export default function FlagshipLanding() {
             <p style={S.note}>{packagePriceReason(state, now)}</p>
             <p style={S.note}>
               Just the training program, without the package:{" "}
-              <button style={{ background: "none", border: "none", padding: 0, font: "inherit", color: "#1d4ed8", textDecoration: "underline", cursor: "pointer" }} onClick={() => setState((s) => buyProgramOnly(s, now))}>
+              <button style={{ background: "none", border: "none", padding: 0, font: "inherit", color: T.royal, textDecoration: "underline", cursor: "pointer" }} onClick={() => setState((s) => buyProgramOnly(s, now))}>
                 program only — ${poPrice}
               </button>
               <br />{programOnlyPriceReason(state, now)}
@@ -353,7 +364,7 @@ export default function FlagshipLanding() {
               {state.purchase?.via === "list" && ", at list price."}{" "}
               It is yours forever.
             </p>
-            <Link href="/workout-preview" style={{ fontSize: 15 }}>Go to your program →</Link>
+            <Link href="/workout-preview" style={{ fontSize: 18, color: T.royal }}>Go to your program →</Link>
           </div>
         )}
 
@@ -400,7 +411,7 @@ export default function FlagshipLanding() {
             </button>
             <p style={S.note}>
               Just the training program, without the package:{" "}
-              <button style={{ background: "none", border: "none", padding: 0, font: "inherit", color: "#1d4ed8", textDecoration: "underline", cursor: "pointer" }} onClick={() => setState((s) => buyProgramOnly(s, now))}>
+              <button style={{ background: "none", border: "none", padding: 0, font: "inherit", color: T.royal, textDecoration: "underline", cursor: "pointer" }} onClick={() => setState((s) => buyProgramOnly(s, now))}>
                 program only — ${poPrice}
               </button>
               <br />{programOnlyPriceReason(state, now)}
@@ -464,6 +475,6 @@ export default function FlagshipLanding() {
           ))}
         </div>
       </div>
-    </div>
+    </ProductChrome>
   );
 }
