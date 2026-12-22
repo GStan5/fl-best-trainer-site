@@ -44,6 +44,27 @@ import { createHmac, timingSafeEqual } from "./node-hmac";
 import { CHECKOUT_PATHS, PURCHASE_CONFIG as C, catalogueProduct } from "./config";
 import type { Door, ProductKind } from "./types";
 
+// Byte conversions that work in BOTH runtimes this module runs in.
+// The in-browser preview walk bundles this file for the client, where
+// Node's Buffer does not exist; the signature checks below previously
+// used Buffer.from and a no-argument .digest(), which the pure-TS
+// HMAC shim (crypto-shim.ts, via node-hmac.ts) rejects — so in the
+// browser every webhook verification threw, was caught, and failed
+// closed, and the walk's genuine payment report was turned away
+// exactly like a forged one (QA finding, 2026-12-21). TextEncoder and
+// manual hex decoding are byte-identical to the Buffer forms.
+function utf8Bytes(s: string): Uint8Array {
+  return new TextEncoder().encode(s);
+}
+
+function hexBytes(hex: string): Uint8Array {
+  const out = new Uint8Array(Math.floor(hex.length / 2));
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
 /** The provider is not wired: no keys were supplied at construction.
  *  Thrown by session creation; signature verification simply fails. */
 export class PaymentsNotConfigured extends Error {
@@ -403,12 +424,14 @@ export class StripePaymentsAdapter implements PaymentsAdapter {
       const ts = Number(timestamp);
       if (!Number.isFinite(ts)) return false;
       if (Math.abs(now / 1000 - ts) > this.toleranceSeconds) return false;
-      const expected = createHmac("sha256", this.webhookSecret)
-        .update(`${timestamp}.${rawBody}`, "utf8")
-        .digest();
+      const expected = hexBytes(
+        createHmac("sha256", this.webhookSecret)
+          .update(`${timestamp}.${rawBody}`, "utf8")
+          .digest("hex"),
+      );
       return signatures.some((sig) => {
         if (!/^[0-9a-fA-F]+$/.test(sig)) return false;
-        const given = Buffer.from(sig, "hex");
+        const given = hexBytes(sig);
         return given.length === expected.length && timingSafeEqual(given, expected);
       });
     } catch {
@@ -680,8 +703,8 @@ export class FakePaymentsAdapter implements PaymentsAdapter {
   verifyWebhookSignature(rawBody: string, signatureHeader: string | null, _now: number): boolean {
     try {
       if (!signatureHeader) return false;
-      const expected = Buffer.from(this.sign(rawBody), "utf8");
-      const given = Buffer.from(signatureHeader, "utf8");
+      const expected = utf8Bytes(this.sign(rawBody));
+      const given = utf8Bytes(signatureHeader);
       return given.length === expected.length && timingSafeEqual(given, expected);
     } catch {
       return false;
