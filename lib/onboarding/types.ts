@@ -21,6 +21,26 @@ export interface QuizAnswers {
   email?: string;
 }
 
+/** The follow-up state a non-symptom YES opens (S-D07 remainder i):
+ *  the PAR-Q+'s own follow-up pathway, tracked on the record to a
+ *  recorded disposition instead of flattening into a download offer.
+ *  Dispositions: cleared_with_limits (the A-12 doctor-summary return
+ *  path — a restriction set is recorded with it) or
+ *  member_confirmed_discussion (the member confirms they discussed
+ *  it with their doctor; no limits recorded). */
+export interface ParqFollowUp {
+  state: "open" | "disposed";
+  /** The recommendation-set question ids answered YES. */
+  categories: string[];
+  disposition: "cleared_with_limits" | "member_confirmed_discussion" | null;
+  /** The restriction set recorded with a cleared_with_limits
+   *  disposition (screening-flag vocabulary; mirrors the record's
+   *  clearance_restrictions). Empty otherwise. */
+  restrictions: string[];
+  opened_at: string;
+  disposed_at: string | null;
+}
+
 export interface ParqRecord {
   answers: Record<string, boolean>;
   waiver_accepted_at: string | null;
@@ -31,6 +51,13 @@ export interface ParqRecord {
   /** True when a quiz/guide triage flag disagreed with the screen and
    *  the screen governed (§1.2 reconciliation, AC-3). */
   triage_reconciled: boolean;
+  /** S-D07 remainder (i): the follow-up state for a non-symptom YES
+   *  (clearance === "clear_doctor_recommended"); null otherwise.
+   *  (Records written before this field existed read as null; the
+   *  screening derivation treats a missing follow-up on a
+   *  recommendation outcome as proceeds-with-no-limits, the
+   *  behaviour those records were written under.) */
+  follow_up?: ParqFollowUp | null;
 }
 
 export interface AnswerRecord {
@@ -54,6 +81,14 @@ export interface AnswerRecord {
   /** Recorded when clearance is provided after a gate stop (doctor-first
    *  path); onboarding then resumes at A3 (spec §2.3). */
   clearance_recorded_at: string | null;
+  /** S-D07 remainder (ii): the restriction set recorded WITH a
+   *  clearance — by recordClearance on the gate path, or by a
+   *  cleared_with_limits follow-up disposition on the recommendation
+   *  path. Screening-flag vocabulary (parq.ts): a named flag stays
+   *  uncleared, so exercises contraindicated for it stay blocked in
+   *  eligibility(). Empty = cleared without limits. (Optional for
+   *  records written before the field existed.) */
+  clearance_restrictions?: string[];
 
   variant: OnboardingVariant | null;
   trigger: string | null;

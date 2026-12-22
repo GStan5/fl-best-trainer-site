@@ -11,7 +11,7 @@ import { PRODUCTION_CATALOG } from "../side-plan-shelf/production-catalog";
 import { ONBOARDING_CONFIG, TRIGGERS, VARIANT_STEPS } from "./config";
 import {
   a4Choices, captureReferral, completeA1, completeA2, completeA3, completeA4, completeA5,
-  completeA6, completeA6Side, completionStatus, createRecord, recordClearance, recordTriage,
+  completeA6, completeA6Side, completionStatus, createRecord, recordClearance, recordFollowUpDisposition, recordTriage,
   redeemBankedChoice, resumeStep, startOnboarding,
 } from "./flow";
 import { screenStatus, trainingLocked } from "./parq";
@@ -266,4 +266,48 @@ test("AC-24/AC-25: the problem list is config — a test row changes validation 
   const s2 = started("package_window", new InMemoryOnboardingStore(), "rec-x");
   cleared(s2.store, s2.id);
   assert.throws(() => completeA4(s2.store, s2.id, { problem_id: "not_a_problem", skip: true }, T0, PRODUCTION_CATALOG), /unknown problem/);
+});
+
+// ——— S-D07 remainders (i) + (ii): follow-up disposition, and
+// restrictions reaching the screening the engine reads ———
+
+test("S-D07(i): a non-symptom YES opens a follow-up state with its categories, tracked to a disposition", () => {
+  const store = new InMemoryOnboardingStore();
+  const { id } = started("package_window", store);
+  const { record, outcome } = completeA2(store, id, {
+    answers: { ...ALL_NO, parq6_bone_joint: true, parq1_heart_condition: true }, waiver_accepted: true,
+  }, T0);
+  assert.equal(outcome.clearance, "clear_doctor_recommended");
+  const fu = record.parq!.follow_up!;
+  assert.equal(fu.state, "open");
+  assert.deepEqual(fu.categories, ["parq1_heart_condition", "parq6_bone_joint"]);
+  assert.equal(fu.disposition, null);
+
+  const disposed = recordFollowUpDisposition(store, id, {
+    disposition: "cleared_with_limits", restrictions: ["bone_joint"],
+  }, "2027-01-05T10:00:00Z");
+  assert.equal(disposed.parq!.follow_up!.state, "disposed");
+  assert.equal(disposed.parq!.follow_up!.disposition, "cleared_with_limits");
+  assert.deepEqual(disposed.parq!.follow_up!.restrictions, ["bone_joint"]);
+  assert.deepEqual(disposed.clearance_restrictions, ["bone_joint"]);
+  assert.throws(
+    () => recordFollowUpDisposition(store, id, { disposition: "member_confirmed_discussion" }, "2027-01-06T10:00:00Z"),
+    /already has its disposition/,
+  );
+});
+
+test("S-D07(i): an all-NO screen opens no follow-up; a gate stop opens none either", () => {
+  const store = new InMemoryOnboardingStore();
+  const a = started("package_window", store, "rec-a");
+  assert.equal(completeA2(store, a.id, { answers: { ...ALL_NO }, waiver_accepted: true }, T0).record.parq!.follow_up, null);
+  const b = started("package_window", store, "rec-b");
+  assert.equal(completeA2(store, b.id, { answers: { ...ALL_NO, parq2_chest_pain: true }, waiver_accepted: true }, T0).record.parq!.follow_up, null);
+});
+
+test("S-D07(ii): recordClearance carries its restriction set onto the record", () => {
+  const store = new InMemoryOnboardingStore();
+  const { id } = started("package_window", store);
+  completeA2(store, id, { answers: { ...ALL_NO, parq2_chest_pain: true }, waiver_accepted: true }, T0);
+  const cleared = recordClearance(store, id, "2026-12-28T15:00:00Z", ["chest_pain"]);
+  assert.deepEqual(cleared.clearance_restrictions, ["chest_pain"]);
 });

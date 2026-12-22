@@ -23,6 +23,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { AnswerRecord } from "../onboarding/types";
 import { completionStatus, resumeStep } from "../onboarding/flow";
+import { screeningFor } from "../onboarding/parq";
 import { EXERCISE_BY_ID, TEMPLATES } from "../workout-skeleton/data";
 import { cantDoTodaySwap, renderDay } from "../workout-skeleton/engine";
 import type { DayKey, MemberState, PainEvent, RenderResult } from "../workout-skeleton/types";
@@ -89,7 +90,9 @@ export function memberStateForRecord(r: AnswerRecord, overlay: AccountOverlay): 
     },
     screening: {
       status: clearance === "clear_doctor_recommended" ? "cleared" : "passed",
-      flags: [], cleared_flags: [],
+      // S-D07 remainder (ii): real flags through (see flow.ts's
+      // memberStateFor — one derivation, screeningFor, both callers).
+      ...screeningFor(r),
     },
     subscription: null,
     entitlements: [{

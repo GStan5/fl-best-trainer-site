@@ -9,9 +9,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { InMemoryOnboardingStore } from "../onboarding/store";
 import {
-  completeA1, completeA2, completeA3, completeA5, createRecord, startOnboarding,
+  completeA1, completeA2, completeA3, completeA5, createRecord, recordClearance,
+  recordFollowUpDisposition, startOnboarding,
 } from "../onboarding/flow";
 import { PARQ_QUESTIONS } from "../onboarding/config";
+import { EXERCISE_BY_ID } from "../workout-skeleton/data";
+import { eligibility } from "../workout-skeleton/engine";
 import {
   InMemoryAccountOverlayStore, buildAccountView, flagPain, memberStateForRecord, takeSwap,
 } from "./account";
@@ -109,4 +112,63 @@ test("A16: the pain flag records the event and the day suppresses; the swap reco
   });
   assert.equal(overlay.swaps.length, 1);
   assert.equal(overlay.swaps[0].from_exercise_id, withSwap.exercise_id);
+});
+
+// ——— S-D07(ii): real flags through memberStateForRecord, and a
+// recorded restriction binding in eligibility() ———
+
+test("S-D07(ii): gate path — flags stand uncleared until clearance; a recorded restriction keeps its flag uncleared", () => {
+  const store = new InMemoryOnboardingStore();
+  createRecord(store, "rec-gate", T0);
+  startOnboarding(store, "rec-gate", { door: "package_window", person_id: "p-1", account_id: "a-1", email: "member@example.com" }, T0);
+  completeA1(store, "rec-gate", T0);
+  const gated = completeA2(store, "rec-gate", {
+    answers: { ...ALL_NO, parq2_chest_pain: true }, waiver_accepted: true,
+  }, T0).record;
+  const overlay = new InMemoryAccountOverlayStore();
+  let member = memberStateForRecord(gated, overlay.read("member@example.com"));
+  assert.deepEqual(member.screening.flags, ["chest_pain"]);
+  assert.deepEqual(member.screening.cleared_flags, []);
+
+  const clearedClean = recordClearance(store, "rec-gate", "2026-12-28T15:00:00Z");
+  member = memberStateForRecord(clearedClean, overlay.read("member@example.com"));
+  assert.deepEqual(member.screening.cleared_flags, ["chest_pain"]);
+
+  const store2 = new InMemoryOnboardingStore();
+  createRecord(store2, "rec-gate2", T0);
+  startOnboarding(store2, "rec-gate2", { door: "package_window", person_id: "p-1", account_id: "a-1", email: "member@example.com" }, T0);
+  completeA1(store2, "rec-gate2", T0);
+  completeA2(store2, "rec-gate2", { answers: { ...ALL_NO, parq2_chest_pain: true }, waiver_accepted: true }, T0);
+  const clearedLimited = recordClearance(store2, "rec-gate2", "2026-12-28T15:00:00Z", ["chest_pain"]);
+  member = memberStateForRecord(clearedLimited, overlay.read("member@example.com"));
+  assert.deepEqual(member.screening.flags, ["chest_pain"]);
+  assert.deepEqual(member.screening.cleared_flags, [], "the recorded restriction keeps the flag uncleared");
+
+  // And it binds: an exercise contraindicated for the restricted
+  // flag is blocked by eligibility; the same exercise passes for
+  // the cleanly cleared member.
+  const exercise = { ...EXERCISE_BY_ID["dumbbell-floor-press"], contraindication_tags: ["chest_pain"] };
+  assert.equal(eligibility(member, exercise, "push", "2026-12-29").ok, false);
+  const cleanMember = memberStateForRecord(clearedClean, overlay.read("member@example.com"));
+  assert.equal(eligibility(cleanMember, exercise, "push", "2026-12-29").ok, true);
+});
+
+test("S-D07(ii): recommendation path — training proceeds (flags cleared by the outcome) until a cleared-with-limits disposition binds its restrictions", () => {
+  const store = new InMemoryOnboardingStore();
+  createRecord(store, "rec-rec", T0);
+  startOnboarding(store, "rec-rec", { door: "package_window", person_id: "p-1", account_id: "a-1", email: "member@example.com" }, T0);
+  completeA1(store, "rec-rec", T0);
+  const rec = completeA2(store, "rec-rec", {
+    answers: { ...ALL_NO, parq6_bone_joint: true }, waiver_accepted: true,
+  }, T0).record;
+  const overlay = new InMemoryAccountOverlayStore();
+  let member = memberStateForRecord(rec, overlay.read("member@example.com"));
+  assert.deepEqual(member.screening.flags, ["bone_joint"]);
+  assert.deepEqual(member.screening.cleared_flags, ["bone_joint"], "proceeds: no recorded limits yet");
+
+  const disposed = recordFollowUpDisposition(store, "rec-rec", {
+    disposition: "cleared_with_limits", restrictions: ["bone_joint"],
+  }, "2027-01-05T10:00:00Z");
+  member = memberStateForRecord(disposed, overlay.read("member@example.com"));
+  assert.deepEqual(member.screening.cleared_flags, [], "the recorded limit binds from the disposition on");
 });

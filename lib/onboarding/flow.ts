@@ -12,7 +12,7 @@ import type { MemberState } from "../workout-skeleton/types";
 import {
   EQUIPMENT_OPTIONS, LEVEL_SEED, ONBOARDING_CONFIG, TRIGGERS, VARIANT_STEPS,
 } from "./config";
-import { addMonthsISO, evaluateParq, trainingLocked } from "./parq";
+import { addMonthsISO, evaluateParq, recommendationCategoriesFor, screeningFor, trainingLocked } from "./parq";
 import { problemById } from "./problems";
 import type { OnboardingStore } from "./store";
 import { emptyRecord, type AnswerRecord } from "./types";
@@ -123,7 +123,18 @@ export function completeA2(
     clearance,
     expires_at: addMonthsISO(at, ONBOARDING_CONFIG.screen_valid_months),
     triage_reconciled: reconciled,
+    // S-D07 remainder (i): a non-symptom YES opens the follow-up
+    // state on the record — tracked to a disposition, not flattened
+    // into the outcome label. A re-screen replaces it wholesale.
+    follow_up: clearance === "clear_doctor_recommended"
+      ? {
+          state: "open",
+          categories: recommendationCategoriesFor(input.answers),
+          disposition: null, restrictions: [], opened_at: at, disposed_at: null,
+        }
+      : null,
   };
+  r.clearance_restrictions = [];
   if (clearance !== "gate_stopped") r.steps_completed["A2"] = at;
   const outcome: A2Outcome = {
     clearance,
@@ -137,13 +148,42 @@ export function completeA2(
 }
 
 /** The doctor-first path ends here: clearance recorded, the gate lifts,
- *  onboarding resumes at A3 (§2.3). The purchase was never cancelled. */
-export function recordClearance(store: OnboardingStore, recordId: string, at: string): AnswerRecord {
+ *  onboarding resumes at A3 (§2.3). The purchase was never cancelled.
+ *  S-D07 remainder (ii): the clearance may carry a restriction set
+ *  (screening-flag vocabulary) — those flags stay uncleared, so a
+ *  recorded limit reaches eligibility(); no set = cleared clean. */
+export function recordClearance(
+  store: OnboardingStore, recordId: string, at: string, restrictions: string[] = [],
+): AnswerRecord {
   const r = mustGet(store, recordId);
   if (!r.parq || r.parq.clearance !== "gate_stopped") throw new Error("onboarding: no gate to clear");
   r.clearance_recorded_at = at;
+  r.clearance_restrictions = [...restrictions];
   r.steps_completed["A2"] = at;
   return touch(store, r, "clearance_recorded", "A2", at);
+}
+
+/** S-D07 remainder (i): record the follow-up's disposition. The
+ *  cleared_with_limits disposition is the A-12 return path — its
+ *  restriction set lands on the record and binds in eligibility()
+ *  from here on. A disposed follow-up cannot be re-disposed; a new
+ *  screen opens a new follow-up. */
+export function recordFollowUpDisposition(
+  store: OnboardingStore, recordId: string,
+  input: { disposition: "cleared_with_limits" | "member_confirmed_discussion"; restrictions?: string[] },
+  at: string,
+): AnswerRecord {
+  const r = mustGet(store, recordId);
+  const fu = r.parq?.follow_up;
+  if (!r.parq || !fu) throw new Error("onboarding: no follow-up is open on this record");
+  if (fu.state === "disposed") throw new Error("onboarding: this follow-up already has its disposition");
+  const restrictions = input.disposition === "cleared_with_limits" ? [...(input.restrictions ?? [])] : [];
+  fu.state = "disposed";
+  fu.disposition = input.disposition;
+  fu.restrictions = restrictions;
+  fu.disposed_at = at;
+  r.clearance_restrictions = restrictions;
+  return touch(store, r, "follow_up_disposed", "A2", at);
 }
 
 function onboardingStart(r: AnswerRecord): string {
@@ -293,7 +333,10 @@ function memberStateFor(r: AnswerRecord, atISO: string): MemberState {
     },
     screening: {
       status: clearance === "clear_doctor_recommended" ? "cleared" : "passed",
-      flags: [], cleared_flags: [],
+      // S-D07 remainder (ii): real flags through — the screen's
+      // raised flags and what clearance has cleared, derived from
+      // the record (screeningFor), never hard-coded empty again.
+      ...screeningFor(r),
     },
     subscription: null,
     entitlements: [{
