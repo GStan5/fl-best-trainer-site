@@ -250,7 +250,7 @@ export function previewDoorOptions(walk: PreviewWalk, now: number): PreviewDoorO
     const row = membershipTier(resolved.tier);
     options.push({
       door,
-      label: `Membership — ${row.descriptor} tier, one 4-week cycle`,
+      label: `Membership — ${row.descriptor}, one 4-week cycle`,
       price: resolved.price,
       list_price: resolved.list_price,
       reason: resolved.reason,
@@ -258,7 +258,7 @@ export function previewDoorOptions(walk: PreviewWalk, now: number): PreviewDoorO
         ? "Founding: the top tier at $92 a cycle, 20 spots — the cap is the engine's, checked again at settlement."
         : door === "membership_founding"
           ? "Founding is $92 a cycle for the top tier, 20 spots — but only while its offer window is open. It has not opened (no launch date is set), so this door today is the top tier at its own price, with the reason above. The engine resolves it; nothing here invents a founding price."
-          : `One 4-week cycle of the ${row.descriptor} tier. It bills every 4 weeks while it runs, and you can cancel any time.`,
+          : `One 4-week cycle of the ${row.descriptor}. It bills every 4 weeks while it runs, and you can cancel any time.`,
     });
   }
   return options;
