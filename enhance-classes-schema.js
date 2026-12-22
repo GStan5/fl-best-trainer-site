@@ -2,8 +2,13 @@ const { neon } = require("@neondatabase/serverless");
 
 // Get DATABASE_URL from environment variables
 const DATABASE_URL =
-  process.env.DATABASE_URL ||
-  "postgresql://neondb_owner:npg_7kO5WntJRTDb@ep-raspy-sound-ad0ejzrd-pooler.c-2.us-east-1.aws.neon.tech/neondb?sslmode=require";
+  process.env.DATABASE_URL;
+
+
+if (!DATABASE_URL) {
+  console.error("DATABASE_URL is not set — refusing to run without an explicit database target.");
+  process.exit(1);
+}
 
 const sql = neon(DATABASE_URL);
 

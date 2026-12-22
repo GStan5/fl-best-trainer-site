@@ -2,8 +2,12 @@ import { NextApiRequest, NextApiResponse } from "next";
 import { neon } from "@neondatabase/serverless";
 
 const DATABASE_URL =
-  process.env.DATABASE_URL ||
-  "postgresql://neondb_owner:npg_7kO5WntJRTDb@ep-raspy-sound-ad0ejzrd-pooler.c-2.us-east-1.aws.neon.tech/neondb?sslmode=require";
+  process.env.DATABASE_URL;
+
+
+if (!DATABASE_URL) {
+  throw new Error("DATABASE_URL is not set — the admin recurring-classes route is not configured.");
+}
 
 const sql = neon(DATABASE_URL);
 

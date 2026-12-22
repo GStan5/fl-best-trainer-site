@@ -5,7 +5,7 @@ if (!process.env.DATABASE_URL) {
   console.error("❌ DATABASE_URL environment variable is not set!");
   console.log("Please add your Neon database connection string to .env.local:");
   console.log(
-    "DATABASE_URL=postgresql://username:password@hostname/database?sslmode=require"
+    "DATABASE_URL=postgresql://<user>:<password>@<host>/<database>?sslmode=require"
   );
 }
 
