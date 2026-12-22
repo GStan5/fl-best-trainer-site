@@ -33,6 +33,50 @@ interface AccountView {
   board_can_post?: boolean;
   board_outcome?: string;
   board_rule?: string;
+  // S-C8: the founding wall's consent (founding members only).
+  wall?: { is_founding: boolean; consent: { consent: string; display_name: string | null } | null };
+}
+
+/** S-C8 — the founding wall consent: a founder's name is listed
+ *  only with consent, and the member can change it at any time. */
+function WallSection({ view, act }: { view: AccountView; act: (body: Record<string, string | string[]>) => Promise<AccountView | null> }) {
+  const [name, setName] = useState(view.wall?.consent?.display_name ?? "");
+  if (!view.wall?.is_founding) return null;
+  const consent = view.wall.consent;
+  return (
+    <section style={{ border: "1px solid #999", padding: 12 }}>
+      <h2 style={{ marginTop: 0 }}>The founding wall</h2>
+      <p>
+        Founding members may be listed by name on the founding wall — names only, never results
+        or numbers. Only with your permission, and you can change your mind here at any time.
+      </p>
+      {consent?.consent === "granted" ? (
+        <>
+          <p>You are listed as <strong>{consent.display_name ?? "(no name recorded)"}</strong>.</p>
+          <button type="button" onClick={() => act({ action: "wall_consent", consent: "revoked" })}
+            style={{ minHeight: 48, padding: "0 22px", fontSize: 16 }}>
+            Take my name off the wall
+          </button>
+        </>
+      ) : (
+        <>
+          <p>{consent ? "You are not listed on the wall." : "You haven't answered yet — the default is not listed."}</p>
+          <label>
+            Name as it should appear{" "}
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} style={{ fontSize: 16, padding: 6 }} />
+          </label>{" "}
+          <button type="button" onClick={() => act({ action: "wall_consent", consent: "granted", display_name: name })}
+            style={{ minHeight: 48, padding: "0 22px", fontSize: 16 }}>
+            List my name on the wall
+          </button>{" "}
+          <button type="button" onClick={() => act({ action: "wall_consent", consent: "refused" })}
+            style={{ minHeight: 48, padding: "0 22px", fontSize: 16 }}>
+            No — keep my name off
+          </button>
+        </>
+      )}
+    </section>
+  );
 }
 
 /** S-C9b — the Shared Board: members talking to members. The
@@ -303,6 +347,7 @@ export default function MemberAccountPage() {
           )}
           <DoctorSection view={view} act={act} />
           <BoardSection view={view} act={act} />
+          <WallSection view={view} act={act} />
           <h2>What you own</h2>
           {view.owns.length === 0 && <p>Nothing yet.</p>}
           {view.owns.map((line) => <p key={line}>{line}</p>)}

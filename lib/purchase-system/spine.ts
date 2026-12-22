@@ -20,6 +20,7 @@ export function createRegistry(): Registry {
     payment_to_person: {},
     referral_touches: [],
     founding_spots: [],
+    wall_consents: {},
     seq: 0,
   };
 }

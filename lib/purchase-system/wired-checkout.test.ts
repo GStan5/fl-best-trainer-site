@@ -12,6 +12,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openCreditWindowAtFirstRetest } from "./bridge";
+import { wallConsentFor } from "./founder-wall";
 import { StripePaymentsAdapter } from "./payments";
 import {
   PREVIEW_FAKE_SECRET_KEY, PREVIEW_FAKE_WEBHOOK_SECRET, PreviewStripeTransport,
@@ -163,6 +164,42 @@ test("B-11 Grand Slam walk: a Grand Slam founder-price holder settles the foundi
   assert.equal(buy.amount_paid, 1017);
   const reg = store.loadRegistry();
   assert.equal(reg.founding_spots.length, 0); // no spot created, no count moved
+});
+
+test("S-C8: the founding wall's consent is captured at founding settlement — granted, refused, and never-asked are three different records", async () => {
+  const root = mkdtempSync(join(tmpdir(), "wired-"));
+  const { ctx, transport } = makeCtx(root);
+  const store = ctx.store;
+  const slam = (email: string) => {
+    const p = ensurePerson(ctx, email, T0);
+    const r = store.loadRegistry();
+    getPerson(r, p.person_id).grand_slam_founder = true;
+    store.saveRegistry(r);
+    return p;
+  };
+  // Granted at checkout → a granted record with the name.
+  const g = slam("wall-granted@example.com");
+  const begunG = await beginWiredCheckout(ctx, g.person_id, "annual_founding", T0, { wall: { granted: true, display_name: "Joan" } });
+  await pay(ctx, transport, begunG.provider_session_id!, T0);
+  const recG = wallConsentFor(store.loadRegistry(), g.person_id);
+  assert.equal(recG?.consent, "granted");
+  assert.equal(recG?.display_name, "Joan");
+  assert.equal(recG?.source, "founding_settlement");
+  // Explicitly declined → a refused record (the answer is kept).
+  const d = slam("wall-refused@example.com");
+  const begunD = await beginWiredCheckout(ctx, d.person_id, "annual_founding", T0, { wall: { granted: false } });
+  await pay(ctx, transport, begunD.provider_session_id!, T0);
+  assert.equal(wallConsentFor(store.loadRegistry(), d.person_id)?.consent, "refused");
+  // Never asked → no record at all (default off).
+  const n = slam("wall-unasked@example.com");
+  const begunN = await beginWiredCheckout(ctx, n.person_id, "annual_founding", T0);
+  await pay(ctx, transport, begunN.provider_session_id!, T0);
+  assert.equal(wallConsentFor(store.loadRegistry(), n.person_id), null);
+  // And a top-tier settlement captures nothing even if asked.
+  const t = ensurePerson(ctx, "wall-top@example.com", T0);
+  const begunT = await beginWiredCheckout(ctx, t.person_id, "annual_top", T0, { wall: { granted: true, display_name: "Top" } });
+  await pay(ctx, transport, begunT.provider_session_id!, T0);
+  assert.equal(wallConsentFor(store.loadRegistry(), t.person_id), null);
 });
 
 test("B-08 referral settlement, end to end through the wired flagship path: the referrer's count moves when the buyer settles", async () => {

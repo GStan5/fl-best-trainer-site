@@ -491,6 +491,22 @@ export interface MembershipEvent {
  *  member's spot returns to the pool is DP-2 (spec §11), carried by
  *  the founding_spot_release_on_end config flag: `released` spots
  *  return to the pool; `retired` spots never do. */
+/** S-C8 launch-required subset — the founding wall's consent
+ *  record (the C-08 design owns it): a founder's name is listed
+ *  only with consent; the record is captured at founding
+ *  settlement (explicit opt-in, default off) and is changeable by
+ *  the member at any time. A name listing is not a testimonial
+ *  (the design's reasoning of record), so the consent record —
+ *  not a testimonial-display record — governs the wall. */
+export interface WallConsentRecord {
+  person_id: string;
+  consent: "granted" | "refused" | "revoked";
+  captured_at: string; // ISO
+  source: "founding_settlement" | "member_account";
+  /** The name as it would appear — captured with the consent. */
+  display_name: string | null;
+}
+
 export interface FoundingSpotRecord {
   spot_id: string;
   person_id: string;
@@ -779,6 +795,7 @@ export interface Registry {
   payment_to_person: Record<string, string>; // payment identity -> FIRST person who paid with it
   referral_touches: ReferralTouch[];
   founding_spots: FoundingSpotRecord[]; // Flow F4: spots are records, created only by settlement
+  wall_consents: Record<string, WallConsentRecord>; // S-C8: founding-wall consent, by person
   seq: number; // id counter (mock persistence seam)
 }
 

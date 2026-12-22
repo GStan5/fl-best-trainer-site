@@ -14,6 +14,8 @@ import {
 } from "../purchase-system/wired-checkout";
 import { createPaymentsAdapter, type PaymentsEnv } from "../purchase-system/payments";
 import { personByEmail } from "../purchase-system/spine";
+import { captureWallConsent, wallConsentFor } from "../purchase-system/founder-wall";
+import type { WallConsentRecord } from "../purchase-system/types";
 import {
   FileAccountOverlayStore, buildAccountView, type AccountView,
 } from "./account";
@@ -61,4 +63,33 @@ export function onboardingStore(): FileOnboardingStore {
 
 export function boardStore(): FileBoardStore {
   return new FileBoardStore(join(process.cwd(), ".preview-data", "board-store.json"));
+}
+
+/** S-C8: the founding wall's consent, as the account surface needs
+ *  it — whether this member holds the founding tier, and their
+ *  current consent record (changeable here at any time). */
+export function wallConsentSurface(email: string): {
+  is_founding: boolean;
+  consent: WallConsentRecord | null;
+} {
+  const store = new FilePurchaseStore(join(process.cwd(), ".preview-data", "purchase-store"));
+  const registry = store.loadRegistry();
+  const person = personByEmail(registry, email);
+  if (!person) return { is_founding: false, consent: null };
+  return {
+    is_founding: person.membership?.tier === "founding" && person.membership.state !== "cancelled",
+    consent: wallConsentFor(registry, person.person_id),
+  };
+}
+
+export function recordWallConsent(
+  email: string, consent: "granted" | "refused" | "revoked", displayName: string | null,
+): boolean {
+  const store = new FilePurchaseStore(join(process.cwd(), ".preview-data", "purchase-store"));
+  const registry = store.loadRegistry();
+  const person = personByEmail(registry, email);
+  if (!person) return false;
+  captureWallConsent(registry, person.person_id, consent, new Date().toISOString(), "member_account", displayName);
+  store.saveRegistry(registry);
+  return true;
 }

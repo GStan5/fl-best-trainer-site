@@ -3,7 +3,7 @@
 // (pain flag / can't-do swap) in the overlay store.
 
 import type { NextApiRequest, NextApiResponse } from "next";
-import { accountViewFor, boardStore, onboardingStore, overlayStore, retestStore, selfCheckStore } from "../../lib/member-account/server";
+import { accountViewFor, boardStore, onboardingStore, overlayStore, recordWallConsent, retestStore, selfCheckStore, wallConsentSurface } from "../../lib/member-account/server";
 import { boardFeed, hidePost, postToBoard, reportPost } from "../../lib/member-account/board";
 import { flagPain, memberStateForRecord, takeSwap } from "../../lib/member-account/account";
 import { recordBaseline, recordRetest, retestView } from "../../lib/member-account/retest";
@@ -30,6 +30,8 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
       clearance_recorded: record?.clearance_recorded_at ?? null,
     };
   };
+  // S-C8: the founding wall's consent state rides the read too.
+  const wallSurface = () => ({ wall: wallConsentSurface(email) });
   // S-C9b: the Shared Board rides the same read — the feed as this
   // member sees it, and whether the safety hold leaves them
   // read-only (the design's hold, applied by name).
@@ -47,6 +49,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
       self_check: selfCheckFeed(selfCheckStore(), email, 1),
       ...doctorSurface(),
       ...boardSurface(),
+      ...wallSurface(),
     });
     return;
   }
@@ -77,6 +80,12 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
       } else if (req.body?.action === "retest") {
         const values = String(req.body.values ?? "").split(",").map(Number);
         recordRetest(retestStore(), email, values, new Date().toISOString());
+      } else if (req.body?.action === "wall_consent") {
+        // S-C8: changeable by the member at any time.
+        const consent = req.body.consent === "granted" || req.body.consent === "refused" || req.body.consent === "revoked"
+          ? req.body.consent : null;
+        if (!consent) throw new Error("wall consent must be granted, refused, or revoked");
+        recordWallConsent(email, consent, typeof req.body.display_name === "string" ? req.body.display_name : null);
       } else if (req.body?.action === "board_post") {
         // S-C9b: the outcome kind rides back so the page can say
         // exactly what happened (posted / held + the rule / the
@@ -91,7 +100,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
           ...accountViewFor(email, today),
           retest: retestView(retestStore(), email, today),
           self_check: selfCheckFeed(selfCheckStore(), email, 1),
-          ...doctorSurface(), ...boardSurface(), board_outcome: outcome.kind,
+          ...doctorSurface(), ...boardSurface(), ...wallSurface(), board_outcome: outcome.kind,
           ...(outcome.kind === "held" ? { board_rule: outcome.rule } : {}),
         });
         return;
@@ -134,6 +143,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
         self_check: selfCheckFeed(selfCheckStore(), email, 1),
         ...doctorSurface(),
         ...boardSurface(),
+        ...wallSurface(),
       });
     } catch (e) {
       res.status(400).json({ error: e instanceof Error ? e.message : String(e) });

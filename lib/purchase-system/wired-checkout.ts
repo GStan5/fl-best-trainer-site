@@ -33,6 +33,7 @@ import { PURCHASE_CONFIG as C, catalogueProduct, membershipTier, tierDisplayName
 import {
   enrolMember, resolveMembershipPrice, type EnrolmentRequest, type MembershipResolved,
 } from "./membership-flows";
+import { captureWallConsent } from "./founder-wall";
 import type { PaymentsAdapter } from "./payments";
 import { accountStatement } from "./referral";
 import { directBuySurface, recordStarterPurchase } from "./resolver";
@@ -85,6 +86,9 @@ interface DirectSession {
   reason: string;
   label: string;
   membership?: { req: EnrolmentRequest; resolved: MembershipResolved };
+  /** S-C8: the wall-consent answer carried from founding checkout
+   *  to founding settlement (see beginWiredCheckout's opts). */
+  wall?: { granted: boolean; display_name?: string };
   // S-B2b: the session IS this door's attempt record, carrying the
   // same lifecycle vocabulary as the book's attempts (open → settled
   // / payment_failed) plus the purchase it settled as. See the
@@ -229,6 +233,13 @@ export function wiredDoorOptions(
 
 export async function beginWiredCheckout(
   ctx: WiredContext, personId: string, door: WiredDoorId, now: number,
+  opts?: {
+    /** S-C8: the founding-wall consent answer, asked at founding
+     *  checkout (explicit opt-in, default off). Carried on the
+     *  session and captured at settlement only when the settled
+     *  tier is founding. Absent = never asked = no record. */
+    wall?: { granted: boolean; display_name?: string };
+  },
 ): Promise<WiredCheckoutResult> {
   // Beginning a checkout is the person's own transaction context:
   // the offer scope lets an invited founding door resolve (the
@@ -281,7 +292,7 @@ export async function beginWiredCheckout(
   ctx.direct_sessions.set(session.provider_session_id, {
     provider_session_id: session.provider_session_id, attempt_key: attemptKey,
     door, person_id: personId, price: option.price, reason: option.reason,
-    label: option.label, membership,
+    label: option.label, membership, wall: opts?.wall,
     status: "open", settled_purchase_id: null, created_at: new Date(now).toISOString(),
   });
   return {
@@ -445,6 +456,16 @@ export async function receiveWiredWebhook(
   if (direct.membership) {
     const enrolled = enrolMember(r, direct.person_id, direct.membership.req, direct.membership.resolved, now, undefined, event.provider_transaction_id);
     purchaseId = enrolled.purchase.purchase_id;
+    // S-C8 launch-required: the founding wall's consent is
+    // captured at founding settlement — the answer the buyer gave
+    // at checkout (explicit opt-in; an explicit no is a REFUSED
+    // record; never asked leaves no record at all).
+    if (enrolled.membership.tier === "founding" && direct.wall) {
+      captureWallConsent(r, direct.person_id,
+        direct.wall.granted ? "granted" : "refused",
+        new Date(now).toISOString(), "founding_settlement",
+        direct.wall.display_name ?? null);
+    }
     const membershipAttemptKeys = new Set(
       [...ctx.direct_sessions.values()].filter((s) => s.membership).map((s) => s.attempt_key),
     );
