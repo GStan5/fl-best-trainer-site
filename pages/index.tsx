@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Head from "next/head";
 import Layout from "@/components/shared/Layout";
 import CoreBenefits from "@/components/home/CoreBenefits";
+import ScoreboardStats from "@/components/home/ScoreboardStats";
 import TestimonialCarousel from "@/components/home/TestimonialCarousel";
 import Hero from "@/components/home/Hero";
 import InstagramFeed from "@/components/home/InstagramFeed";
@@ -111,6 +112,7 @@ export default function Home() {
 
             {/* Main content sections with navy background */}
             <div className="bg-gradient-to-b from-navy via-royal-dark to-navy">
+              <ScoreboardStats />
               <TestimonialCarousel />
               <TrainingPricing id="pricing" />
             </div>

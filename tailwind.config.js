@@ -55,6 +55,7 @@ module.exports = {
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],
         heading: ["Montserrat", "sans-serif"],
+        scoreboard: ["DotGothic16", "monospace"],
       },
       animation: {
         gradient: "gradient 8s linear infinite",
