@@ -6,6 +6,17 @@
 // copy is the claims-safe text approved for this system. Editorial
 // rule: programs ship one at a time on member pull (founding-list size
 // + reply themes), never on a calendar promise.
+//
+// PLAN-006 S-NG4 LEGACY CONFORM (2026-12-22, design §3.3): this
+// module is legacy. The registry of record for niche guides is the
+// Stan email-lead registry, generated into lib/guides/registry.ts.
+// Each entry below maps to a registry guide (guideId + the guide's
+// guide_status at conform time) and takes that entry's status — no
+// legacy page may present a niche offer outside the registry.
+// push-pull-legs is GENERIC as a niche magnet (it is the Flagship
+// training split itself, not a niche problem with an avatar and a
+// thought): it is retired as a magnet entry and its surface redirects
+// to the Flagship surface (LEGACY_REDIRECTS).
 
 export interface NicheProgram {
   slug: string;
@@ -16,7 +27,15 @@ export interface NicheProgram {
   whoFor: string;
   outcomes: string[];
   source: string;
+  // S-NG4: the registry guide this legacy entry conforms to, and the
+  // guide_status it takes from the registry (§4.3).
+  guideId: string;
+  guideStatus: string;
 }
+
+export const LEGACY_REDIRECTS: Record<string, string> = {
+  "push-pull-legs": "/flagship",
+};
 
 export const NICHE_PROGRAMS: NicheProgram[] = [
   {
@@ -34,6 +53,8 @@ export const NICHE_PROGRAMS: NicheProgram[] = [
       "Bend, reach, and get up off the floor with strength to spare",
     ],
     source: "niche-back-pain",
+    guideId: "guide-15",
+    guideStatus: "blocked-safety",
   },
   {
     slug: "balance",
@@ -50,6 +71,8 @@ export const NICHE_PROGRAMS: NicheProgram[] = [
       "Stairs and curbs handled with confidence, not hope",
     ],
     source: "niche-balance",
+    guideId: "guide-02",
+    guideStatus: "drafted",
   },
   {
     slug: "bone-density",
@@ -66,6 +89,8 @@ export const NICHE_PROGRAMS: NicheProgram[] = [
       "Legs strong enough to catch you — before a stumble becomes a fall",
     ],
     source: "niche-bone-density",
+    guideId: "guide-16",
+    guideStatus: "blocked-record",
   },
   {
     slug: "knee-friendly",
@@ -82,6 +107,8 @@ export const NICHE_PROGRAMS: NicheProgram[] = [
       "Walk farther before your knees call it a day",
     ],
     source: "niche-knee-friendly",
+    guideId: "guide-17",
+    guideStatus: "blocked-safety",
   },
   {
     slug: "chair-based",
@@ -98,20 +125,7 @@ export const NICHE_PROGRAMS: NicheProgram[] = [
       "A first plan you can actually finish",
     ],
     source: "niche-chair-based",
-  },
-  {
-    slug: "push-pull-legs",
-    name: "Advanced: Push · Pull · Legs",
-    shortName: "Push · Pull · Legs",
-    headline: "For lifters who want a real split",
-    subhead:
-      "The classic 3-day push/pull/legs structure with progressive overload tracking — for experienced trainees who have outgrown the basics.",
-    whoFor: "Experienced lifters wanting structure, progression, and coaching standards.",
-    outcomes: [
-      "Push, pull, and legs days that build on each other",
-      "Progressive overload, tracked session to session",
-      "No junk volume — every set earns its place",
-    ],
-    source: "niche-push-pull-legs",
+    guideId: "guide-18",
+    guideStatus: "blocked-safety",
   },
 ];
