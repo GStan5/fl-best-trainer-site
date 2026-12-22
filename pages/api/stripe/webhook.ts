@@ -8,13 +8,23 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
 
+// S-B3 (G1 completion plan §1): the signed body must reach
+// constructEvent byte-for-byte. This route previously rebuilt it via
+// JSON.stringify(req.body) from the parsed body — key order and
+// whitespace differ from what Stripe signed, so verification could
+// not pass as written. Raw body + bodyParser:false, the same pattern
+// as pages/api/stripe/webhook-online.ts.
 export const config = {
-  api: {
-    bodyParser: {
-      sizeLimit: "1mb",
-    },
-  },
+  api: { bodyParser: false },
 };
+
+async function readRawBody(req: NextApiRequest): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) {
+    chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
+  }
+  return Buffer.concat(chunks);
+}
 
 export default async function handler(
   req: NextApiRequest,
@@ -25,13 +35,13 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const buf = JSON.stringify(req.body);
+  const rawBody = await readRawBody(req);
   const sig = req.headers["stripe-signature"]!;
 
   let event: Stripe.Event;
 
   try {
-    event = stripe.webhooks.constructEvent(buf, sig, webhookSecret);
+    event = stripe.webhooks.constructEvent(rawBody, sig, webhookSecret);
   } catch (err) {
     console.error("Webhook signature verification failed:", err);
     return res
