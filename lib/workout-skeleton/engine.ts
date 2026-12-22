@@ -12,9 +12,11 @@ import {
 } from "./scoring";
 import { seatKindOf, trimmedSwapDayLine } from "./variation";
 import { profileIdForEquipment } from "./equipment-profiles";
-import type {
-  DoseRange, Exercise, MemberState, RenderedEntry, RenderResult, SessionSetState, SetLog,
-  Template, TemplateEntry, UnlockChoice, UnlockExerciseSpec, DayKey,
+import {
+  DAY_LEVEL_PAIN_EXERCISE_ID,
+  type DoseRange, type Exercise, type MemberState, type RenderedEntry, type RenderResult,
+  type SessionSetState, type SetLog, type Template, type TemplateEntry, type UnlockChoice,
+  type UnlockExerciseSpec, type DayKey,
 } from "./types";
 
 // ——— §3.4 time model ———
@@ -86,7 +88,12 @@ export function unclearedFlags(member: MemberState): string[] {
 export function suppressedToday(member: MemberState, exerciseId: string, dateISO: string): boolean {
   // The one suppression window (§15.3 step 2): a sharp/boundary pain event
   // suppresses for the rest of that calendar day, never into the next day.
-  return member.pain_events.some((p) => p.exercise_id === exerciseId && p.kind === "sharp/boundary" && p.date === dateISO);
+  // A day-level event (S-A6c — unnamed sharp pain, dizziness, a failed
+  // form check) suppresses every exercise that date: the day itself is
+  // the flagged thing, not one movement.
+  return member.pain_events.some((p) =>
+    (p.exercise_id === exerciseId || p.exercise_id === DAY_LEVEL_PAIN_EXERCISE_ID)
+    && p.kind === "sharp/boundary" && p.date === dateISO);
 }
 
 function dayMatches(exercise: Exercise, dayKey: DayKey): boolean {

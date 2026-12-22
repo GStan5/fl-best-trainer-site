@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import {
   cantDoTodaySwap, classifySession, doseAmount, doseFits, entryTimeSeconds, lastPerformance,
   premiumLayersVisible, programRestPreference, renderDay, renderedRest, resolveSetDone, resolveUnlock,
-  retestVerdict, sessionSatisfied, summarizeSession, unlockHostEligible,
+  retestVerdict, sessionSatisfied, summarizeSession, suppressedToday, unlockHostEligible,
 } from "./engine";
 import { BALANCE_TEMPLATE, EXERCISE_BY_ID, FLAGSHIP_TEMPLATE, GRIP_TEMPLATE } from "./data";
 import { CORE_MEMBER, LAPSED_TOP_MEMBER, TODAY, TOP_MEMBER, TRIAL_MEMBER, UNSCREENED_MEMBER } from "./mock";
@@ -385,4 +385,17 @@ test("retest verdict: any one improvement = progress; guarded_lower counts only 
   assert.deepEqual(retestVerdict(vars, [10, 20], [10, 20]), { anyImprovement: false, guaranteePays: true });
   // Below the floor: improvement counts only down to the floor (20 → 10 counts; the rest is a safety signal)
   assert.deepEqual(retestVerdict(vars, [10, 20], [9, 5]), { anyImprovement: true, guaranteePays: false });
+});
+
+test("pain: a day-level event (S-A6c) suppresses every exercise for that date, and only that date", () => {
+  const dayLevel = clone(CORE_MEMBER, {
+    pain_events: [{ exercise_id: "day-level", date: TODAY, kind: "sharp/boundary" as const }],
+  });
+  for (const ex of ["chair-push-up", "dumbbell-floor-press", "wall-push-up"]) {
+    assert.equal(suppressedToday(dayLevel, ex, TODAY), true, `${ex} suppressed by the day-level event`);
+  }
+  assert.equal(suppressedToday(dayLevel, "chair-push-up", "2027-01-01"), false, "never into the next day");
+  const rendered = renderDay(dayLevel, FLAGSHIP_TEMPLATE, "push", TODAY);
+  assert.ok(rendered.blocked, "with the whole day flagged, the render blocks the day outright");
+  assert.equal(rendered.entries.length, 0, "nothing trains on a day-level-flagged day");
 });

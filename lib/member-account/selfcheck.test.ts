@@ -58,3 +58,62 @@ test("one check per week: a second completion for the same week is refused, the 
     /already has its check/,
   );
 });
+
+// ——— S-A6c: the two triggers the first build could not surface,
+// and day-level suppression for unnamed pain ———
+
+test("S-A6c: unnamed sharp pain writes ONE day-level event and takes the boundary path", () => {
+  const store = new InMemorySelfCheckStore();
+  const overlay = new InMemoryAccountOverlayStore();
+  const { check, boundary_wording } = completeSelfCheck(store, overlay, EMAIL, {
+    week_index: 2, sessions: "some", body: "sharp_pain",
+    daily_life: null, dateISO: "2027-01-04", atISO: AT,
+  });
+  assert.match(boundary_wording ?? "", /Stop and get checked/);
+  assert.deepEqual(check.boundary_triggers, ["sharp_pain"]);
+  const events = overlay.read(EMAIL).pain_events;
+  assert.equal(events.length, 1);
+  assert.equal(events[0].exercise_id, "day-level");
+  assert.equal(events[0].kind, "sharp/boundary");
+  assert.equal(events[0].date, "2027-01-04");
+});
+
+test("S-A6c: dizziness is a boundary trigger wired to the same path", () => {
+  const store = new InMemorySelfCheckStore();
+  const overlay = new InMemoryAccountOverlayStore();
+  const { check, boundary_wording } = completeSelfCheck(store, overlay, EMAIL, {
+    week_index: 2, sessions: "most", body: "fine", dizziness: true,
+    daily_life: null, dateISO: "2027-01-04", atISO: AT,
+  });
+  assert.match(boundary_wording ?? "", /Stop and get checked/);
+  assert.deepEqual(check.boundary_triggers, ["dizziness"]);
+  const events = overlay.read(EMAIL).pain_events;
+  assert.equal(events.length, 1);
+  assert.equal(events[0].exercise_id, "day-level");
+});
+
+test("S-A6c: a failed form check is a boundary trigger; all three together still write one day-level event", () => {
+  const store = new InMemorySelfCheckStore();
+  const overlay = new InMemoryAccountOverlayStore();
+  const { check, boundary_wording } = completeSelfCheck(store, overlay, EMAIL, {
+    week_index: 2, sessions: "some", body: "sharp_pain", dizziness: true, form_check_failed: true,
+    daily_life: null, dateISO: "2027-01-04", atISO: AT,
+  });
+  assert.match(boundary_wording ?? "", /Stop and get checked/);
+  assert.deepEqual(check.boundary_triggers, ["sharp_pain", "dizziness", "form_check"]);
+  const events = overlay.read(EMAIL).pain_events;
+  assert.equal(events.length, 1, "one day-level event however many day-level triggers fired");
+  assert.equal(events[0].exercise_id, "day-level");
+});
+
+test("S-A6c: an ordinary check carries no triggers and writes no pain events", () => {
+  const store = new InMemorySelfCheckStore();
+  const overlay = new InMemoryAccountOverlayStore();
+  const { check, boundary_wording } = completeSelfCheck(store, overlay, EMAIL, {
+    week_index: 2, sessions: "all", body: "soreness_settled",
+    daily_life: null, dateISO: "2027-01-04", atISO: AT,
+  });
+  assert.equal(boundary_wording, null);
+  assert.deepEqual(check.boundary_triggers, []);
+  assert.equal(overlay.read(EMAIL).pain_events.length, 0);
+});

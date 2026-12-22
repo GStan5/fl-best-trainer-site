@@ -275,6 +275,13 @@ export interface PainEvent {
   kind: "sharp/boundary" | "sore/tired";
 }
 
+/** A pain event recorded against the whole day rather than one
+ *  exercise (S-A6c): unnamed sharp pain, dizziness, or a failed
+ *  form check reported in the weekly self-check. The engine's
+ *  suppression reads this id as every exercise for that date — the
+ *  day is suppressed, not one movement. */
+export const DAY_LEVEL_PAIN_EXERCISE_ID = "day-level";
+
 /** The page-level session model (§6.3): one entry per prescribed set, written
  *  on every Done. In production this is the session_logs/set_logs write; the
  *  preview holds the same model in page state (the declared seam, §3.2). */

@@ -12,12 +12,20 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { TEMPLATES } from "../workout-skeleton/data";
+import { DAY_LEVEL_PAIN_EXERCISE_ID } from "../workout-skeleton/types";
 import type { AccountOverlayStore } from "./account";
 import { flagPain } from "./account";
 
 export type SessionsAnswer = "all" | "most" | "some" | "none";
 export type BodyAnswer = "fine" | "soreness_settled" | "sharp_pain";
 export type DailyLifeAnswer = { item: string; change: "easier" | "same" | "harder" } | null;
+
+/** The S-A6a spec's three boundary triggers (S-A6c wired the two
+ *  the first build could not surface): sharp pain, dizziness, and a
+ *  failed form check. Any one of them takes the boundary path —
+ *  the stop-and-get-checked wording plus a pain event the engine's
+ *  suppression reads. */
+export type BoundaryTrigger = "sharp_pain" | "dizziness" | "form_check";
 
 export interface SelfCheck {
   week_index: number;
@@ -28,6 +36,10 @@ export interface SelfCheck {
   /** Set when the body answer was a boundary event: the surface
    *  showed the stop-and-get-checked wording at this timestamp. */
   boundary_shown_at: string | null;
+  /** Which boundary triggers this check carried (S-A6c). Empty for
+   *  an ordinary check. (Records written before S-A6c predate the
+   *  field; readers treat a missing field as the body answer only.) */
+  boundary_triggers?: BoundaryTrigger[];
 }
 
 export interface SelfCheckStore {
@@ -68,11 +80,15 @@ export interface CompleteCheckInput {
   body: BodyAnswer;
   daily_life: DailyLifeAnswer;
   /** The exercise the pain answer is about, where the member names
-   *  one; the pain event lands on it (or on the day generally when
-   *  none is named — recorded against the carry, the day's anchor,
-   *  is NOT acceptable: unnamed pain records against no exercise
-   *  and the boundary wording still surfaces). */
+   *  one; the pain event lands on it. When none is named, the event
+   *  is day-level (S-A6c): it suppresses the whole day rather than
+   *  recording against an exercise the member never named. */
   pain_exercise_id?: string;
+  /** S-A6c: the check's dizziness answer — a boundary trigger. */
+  dizziness?: boolean;
+  /** S-A6c: the check's form-check answer — a failed form check is
+   *  a boundary trigger. */
+  form_check_failed?: boolean;
   dateISO: string;
   atISO: string;
 }
@@ -94,12 +110,28 @@ export function completeSelfCheck(
   if (checks.some((c) => c.week_index === input.week_index)) {
     throw new Error(`self-check: week ${input.week_index} already has its check — the record stands`);
   }
+  // S-A6c: all three of the spec's triggers take the boundary path.
+  const triggers: BoundaryTrigger[] = [];
+  if (input.body === "sharp_pain") triggers.push("sharp_pain");
+  if (input.dizziness) triggers.push("dizziness");
+  if (input.form_check_failed) triggers.push("form_check");
   let boundaryWording: string | null = null;
-  if (input.body === "sharp_pain") {
+  if (triggers.length > 0) {
     boundaryWording = TEMPLATES["flagship-v1"].boundary_wording;
-    if (input.pain_exercise_id) {
+    if (input.body === "sharp_pain" && input.pain_exercise_id) {
       flagPain(overlayStore, email, {
         exercise_id: input.pain_exercise_id, date: input.dateISO, kind: "sharp/boundary",
+      });
+    }
+    // Day-level: unnamed sharp pain, dizziness, and a failed form
+    // check name no single exercise — one day-level event suppresses
+    // the day (the engine reads DAY_LEVEL_PAIN_EXERCISE_ID as every
+    // exercise for that date), however many of the three fired.
+    const dayLevel = (input.body === "sharp_pain" && !input.pain_exercise_id)
+      || Boolean(input.dizziness) || Boolean(input.form_check_failed);
+    if (dayLevel) {
+      flagPain(overlayStore, email, {
+        exercise_id: DAY_LEVEL_PAIN_EXERCISE_ID, date: input.dateISO, kind: "sharp/boundary",
       });
     }
   }
@@ -110,6 +142,7 @@ export function completeSelfCheck(
     daily_life: input.daily_life,
     recorded_at: input.atISO,
     boundary_shown_at: boundaryWording ? input.atISO : null,
+    boundary_triggers: triggers,
   };
   checks.push(check);
   store.write(email, checks);
