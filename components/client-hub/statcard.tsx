@@ -24,8 +24,8 @@ export function StatCard({ persona, attendedSessions }: {
     } catch { /* user closed the share sheet */ }
   };
   return (
-    <section style={{ ...S.card, background: "#1c1917", color: "#fafaf9", borderColor: "#1c1917" }} aria-label="Your shareable stat card">
-      <p style={{ ...S.cardTitle, color: "#a8a29e" }}>My FL Best Trainer numbers</p>
+    <section style={{ ...S.card, background: "#0A1A3F", color: "#FFFFFF", borderColor: "#0A1A3F" }} aria-label="Your shareable stat card">
+      <p style={{ ...S.cardTitle, color: "#D5DDE9" }}>My FL Best Trainer numbers</p>
       <p style={{ fontSize: 34, fontWeight: 800, margin: "0 0 2px" }}>{persona.classesAttended} classes taken</p>
       <p style={{ fontSize: 16, margin: "2px 0" }}>Most of my classes taught by <strong>{instructor ?? "—"}</strong></p>
       <div style={{ margin: "10px 0" }}>
@@ -43,7 +43,7 @@ export function StatCard({ persona, attendedSessions }: {
       <button style={{ ...S.btn, marginTop: 10, background: "#ffb52e", borderColor: "#ffb52e", color: "#1c1917" }} onClick={share}>
         {shared ? "Shared — nice one!" : "Share my card"}
       </button>
-      <p style={{ fontSize: 12, color: "#a8a29e", margin: "8px 0 0" }}>DEMO card from demo data. (A star-rating element is not on this card — that idea is the owner's open question, §11.6.)</p>
+      <p style={{ fontSize: 14, color: "#D5DDE9", margin: "8px 0 0" }}>DEMO card from demo data. (A star-rating element is not on this card — that idea is the owner's open question, §11.6.)</p>
     </section>
   );
 }

@@ -72,9 +72,9 @@ export function BookingSheetContent({ sessions, bookings, personaId, onBook, onC
             return (
               <div key={s.id} style={S.rowItem}>
                 <div>
-                  <div style={{ fontSize: 17, fontWeight: 600 }}>{s.timeLabel} — {s.setLabel} · {s.classType}</div>
+                  <div style={{ fontSize: 18, fontWeight: 600 }}>{s.timeLabel} — {s.setLabel} · {s.classType}</div>
                   <div style={S.small}>{seatsWords(s)} · {LOCATION_RECORD.placeName}</div>
-                  {selfBooking && <div style={{ fontSize: 15, fontWeight: 700, color: "#15803d" }}>Booked — you're in</div>}
+                  {selfBooking && <div style={{ fontSize: 16, fontWeight: 700, color: "#34D399" }}>Booked — you're in</div>}
                 </div>
                 {selfBooking ? (
                   <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -107,14 +107,14 @@ export function BuyMoreContent({ onBuy }: { onBuy: (kind: "single" | "tenpack") 
       <p style={S.line}>Class packages — the same prices as the classes page.</p>
       <div style={S.rowItem}>
         <div>
-          <div style={{ fontSize: 17, fontWeight: 700 }}>Single class — ${f.singlePrice}</div>
+          <div style={{ fontSize: 18, fontWeight: 700 }}>Single class — ${f.singlePrice}</div>
           <div style={S.small}>One session, whenever you come.</div>
         </div>
         <button style={S.btn} onClick={() => onBuy("single")}>Buy — ${f.singlePrice}</button>
       </div>
       <div style={S.rowItem}>
         <div>
-          <div style={{ fontSize: 17, fontWeight: 700 }}>10-class package — ${f.tenPackPrice}</div>
+          <div style={{ fontSize: 18, fontWeight: 700 }}>10-class package — ${f.tenPackPrice}</div>
           <div style={S.small}>
             ${perSession.toFixed(2)} a session online including the ${f.tenPackOnlineFee} processing fee — save ${save} vs ten single sessions.
             Online total ${onlineTotal}.
@@ -140,7 +140,7 @@ export function NotePanelContent({ note, persona, onBuyTen }: {
       <p style={S.cardTitle}>Note from your trainer</p>
       <p style={S.line}>{note.body}</p>
       {note.ctaTarget === "buy-more" && (
-        <div style={{ ...S.card, background: "#f0fdf4", borderColor: "#86efac" }}>
+        <div style={{ ...S.card, background: "rgba(16,185,129,0.15)", borderColor: "#10B981" }}>
           <p style={{ ...S.bigLine, fontSize: 19 }}>Hi {persona.firstName} — hope you enjoyed the class {daypart}.</p>
           <p style={S.line}>You have {note.sessionsLeftAtSend ?? persona.sessionsRemaining} sessions left.</p>
           <button style={S.btnPrimary} onClick={onBuyTen}>Add 10 more sessions — ${CLASS_FACTS.tenPackPrice + CLASS_FACTS.tenPackOnlineFee} online</button>
@@ -210,7 +210,7 @@ export function ClassesLearnMore() {
     <div>
       {items.map(([q, a]) => (
         <div key={q} style={{ marginBottom: 14 }}>
-          <p style={{ fontSize: 17, fontWeight: 700, margin: "0 0 2px" }}>{q}</p>
+          <p style={{ fontSize: 18, fontWeight: 700, margin: "0 0 2px" }}>{q}</p>
           <p style={{ ...S.line, margin: 0 }}>{a}</p>
         </div>
       ))}
@@ -223,11 +223,11 @@ export function ClassesLearnMore() {
 export function RoutineLearnMore() {
   return (
     <div>
-      <p style={{ fontSize: 17, fontWeight: 700, margin: "0 0 4px" }}>How a routine holds together</p>
+      <p style={{ fontSize: 18, fontWeight: 700, margin: "0 0 4px" }}>How a routine holds together</p>
       <p style={S.line}>A routine is more than workouts. It rests on four legs: your training, your sleep schedule, your rest days, and planning the week before it starts. Put all four on the calendar — a routine you can see is a routine you can keep.</p>
-      <p style={{ fontSize: 17, fontWeight: 700, margin: "14px 0 4px" }}>Start smaller than you think</p>
+      <p style={{ fontSize: 18, fontWeight: 700, margin: "14px 0 4px" }}>Start smaller than you think</p>
       <p style={S.line}>Two or three training blocks a week, at the same times, beat a heroic week you can't repeat. Anchor each block to something that already happens — after breakfast, before the evening news.</p>
-      <p style={{ fontSize: 17, fontWeight: 700, margin: "14px 0 4px" }}>Rest is part of the plan</p>
+      <p style={{ fontSize: 18, fontWeight: 700, margin: "14px 0 4px" }}>Rest is part of the plan</p>
       <p style={S.line}>Muscles get stronger between sessions, not during them. Schedule rest days on purpose — the muscle tab shows which groups are still resting and which are ready again.</p>
     </div>
   );

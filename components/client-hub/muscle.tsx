@@ -13,36 +13,74 @@ import { PRODUCTION_CATALOG } from "../../lib/side-plan-shelf/production-catalog
 import type { ExerciseLog, FocusGoal, MuscleGroupId, Persona } from "../../lib/client-hub/types";
 import { S } from "./styles";
 
-const GLOW_COLORS: Record<string, string> = { red: "#dc2626", yellow: "#d97706", green: "#16a34a", none: "#d6d3d1" };
+const GLOW_COLORS: Record<string, string> = { red: "#dc2626", yellow: "#d97706", green: "#16a34a", none: "rgba(255,255,255,0.30)" };
 const groupLabel = (id: MuscleGroupId) => MUSCLE_GROUPS.find((g) => g.id === id)?.label ?? id;
 
-/** Region shapes per view. Front and back share the limb layout. */
-const REGIONS: Record<"front" | "back", Partial<Record<MuscleGroupId, [number, number, number, number][]>>> = {
+/** The human figure — one anatomical silhouette (head, neck, torso,
+ *  arms with hands, pelvis, legs with feet), drawn once and mirrored.
+ *  Muscle regions are ellipses/paths ON the figure, clipped to the
+ *  silhouette so they read as parts of a person, never floating shapes. */
+function SilhouetteShapes() {
+  return (
+    <>
+      <ellipse cx="100" cy="30" rx="18" ry="23" />{/* head */}
+      <rect x="91" y="48" width="18" height="18" rx="5" />{/* neck */}
+      <path d="M64,74 C60,112 66,152 74,198 L78,240 C79,250 85,255 94,255 L106,255 C115,255 121,250 122,240 L126,198 C134,152 140,112 136,74 C118,62 82,62 64,74 Z" />{/* torso */}
+      <g>{/* left arm: upper arm, forearm, hand */}
+        <rect x="45" y="76" width="18" height="66" rx="9" transform="rotate(5 54 76)" />
+        <rect x="39" y="140" width="16" height="62" rx="8" transform="rotate(3 47 140)" />
+        <ellipse cx="44" cy="214" rx="8" ry="12" />
+      </g>
+      <g transform="translate(200 0) scale(-1 1)">{/* right arm, mirrored */}
+        <rect x="45" y="76" width="18" height="66" rx="9" transform="rotate(5 54 76)" />
+        <rect x="39" y="140" width="16" height="62" rx="8" transform="rotate(3 47 140)" />
+        <ellipse cx="44" cy="214" rx="8" ry="12" />
+      </g>
+      <ellipse cx="100" cy="250" rx="31" ry="17" />{/* pelvis */}
+      <circle cx="62" cy="80" r="11" /><circle cx="138" cy="80" r="11" />{/* shoulder joints */}
+      <circle cx="47" cy="143" r="8" /><circle cx="153" cy="143" r="8" />{/* elbow joints */}
+      <circle cx="83" cy="360" r="10" /><circle cx="117" cy="360" r="10" />{/* knee joints */}
+      <rect x="70" y="246" width="25" height="118" rx="12" />{/* left thigh */}
+      <rect x="105" y="246" width="25" height="118" rx="12" />{/* right thigh */}
+      <rect x="73" y="356" width="20" height="126" rx="10" />{/* left shin */}
+      <rect x="107" y="356" width="20" height="126" rx="10" />{/* right shin */}
+      <ellipse cx="82" cy="492" rx="13" ry="7" />{/* left foot */}
+      <ellipse cx="118" cy="492" rx="13" ry="7" />{/* right foot */}
+    </>
+  );
+}
+
+type RegionShape =
+  | { kind: "ellipse"; cx: number; cy: number; rx: number; ry: number; rot?: number }
+  | { kind: "rect"; x: number; y: number; w: number; h: number; r: number }
+  | { kind: "path"; d: string };
+
+const REGIONS: Record<"front" | "back", Partial<Record<MuscleGroupId, RegionShape[]>>> = {
   front: {
-    shoulders: [[58, 80, 17, 10], [142, 80, 17, 10]],
-    chest: [[100, 94, 31, 14]],
-    biceps: [[44, 122, 9, 22], [156, 122, 9, 22]],
-    forearms: [[38, 170, 8, 20], [162, 170, 8, 20]],
-    grip: [[36, 208, 9, 9], [164, 208, 9, 9]],
-    abs: [[100, 138, 20, 22]],
-    quads: [[82, 252, 14, 34], [118, 252, 14, 34]],
-    calves: [[82, 332, 10, 24], [118, 332, 10, 24]],
+    shoulders: [{ kind: "ellipse", cx: 62, cy: 82, rx: 14, ry: 12 }, { kind: "ellipse", cx: 138, cy: 82, rx: 14, ry: 12 }],
+    chest: [{ kind: "ellipse", cx: 85, cy: 117, rx: 13, ry: 10 }, { kind: "ellipse", cx: 115, cy: 117, rx: 13, ry: 10 }],
+    biceps: [{ kind: "ellipse", cx: 51, cy: 112, rx: 8, ry: 22, rot: 7 }, { kind: "ellipse", cx: 149, cy: 112, rx: 8, ry: 22, rot: -7 }],
+    forearms: [{ kind: "ellipse", cx: 44, cy: 170, rx: 7, ry: 22, rot: 4 }, { kind: "ellipse", cx: 156, cy: 170, rx: 7, ry: 22, rot: -4 }],
+    grip: [{ kind: "ellipse", cx: 44, cy: 214, rx: 8, ry: 11 }, { kind: "ellipse", cx: 156, cy: 214, rx: 8, ry: 11 }],
+    abs: [{ kind: "rect", x: 89, y: 128, w: 22, h: 60, r: 8 }],
+    quads: [{ kind: "ellipse", cx: 83, cy: 308, rx: 13, ry: 46 }, { kind: "ellipse", cx: 117, cy: 308, rx: 13, ry: 46 }],
+    calves: [{ kind: "ellipse", cx: 83, cy: 422, rx: 9, ry: 36 }, { kind: "ellipse", cx: 117, cy: 422, rx: 9, ry: 36 }],
   },
   back: {
-    shoulders: [[58, 80, 17, 10], [142, 80, 17, 10]],
-    triceps: [[44, 122, 9, 22], [156, 122, 9, 22]],
-    forearms: [[38, 170, 8, 20], [162, 170, 8, 20]],
-    grip: [[36, 208, 9, 9], [164, 208, 9, 9]],
-    "upper-back": [[100, 90, 32, 12]],
-    "middle-back": [[100, 118, 26, 14]],
-    "lower-back": [[100, 148, 20, 12]],
-    glutes: [[84, 208, 17, 12], [116, 208, 17, 12]],
-    hamstrings: [[82, 256, 14, 32], [118, 256, 14, 32]],
-    calves: [[82, 332, 10, 24], [118, 332, 10, 24]],
+    shoulders: [{ kind: "ellipse", cx: 62, cy: 82, rx: 14, ry: 12 }, { kind: "ellipse", cx: 138, cy: 82, rx: 14, ry: 12 }],
+    triceps: [{ kind: "ellipse", cx: 51, cy: 112, rx: 8, ry: 22, rot: 7 }, { kind: "ellipse", cx: 149, cy: 112, rx: 8, ry: 22, rot: -7 }],
+    forearms: [{ kind: "ellipse", cx: 44, cy: 170, rx: 7, ry: 22, rot: 4 }, { kind: "ellipse", cx: 156, cy: 170, rx: 7, ry: 22, rot: -4 }],
+    grip: [{ kind: "ellipse", cx: 44, cy: 214, rx: 8, ry: 11 }, { kind: "ellipse", cx: 156, cy: 214, rx: 8, ry: 11 }],
+    "upper-back": [{ kind: "path", d: "M74,86 L126,86 L119,118 L81,118 Z" }],
+    "middle-back": [{ kind: "path", d: "M78,122 L122,122 L113,160 L87,160 Z" }],
+    "lower-back": [{ kind: "rect", x: 88, y: 164, w: 24, h: 32, r: 6 }],
+    glutes: [{ kind: "ellipse", cx: 85, cy: 246, rx: 14, ry: 13 }, { kind: "ellipse", cx: 115, cy: 246, rx: 14, ry: 13 }],
+    hamstrings: [{ kind: "ellipse", cx: 83, cy: 310, rx: 13, ry: 44 }, { kind: "ellipse", cx: 117, cy: 310, rx: 13, ry: 44 }],
+    calves: [{ kind: "ellipse", cx: 83, cy: 424, rx: 10, ry: 38 }, { kind: "ellipse", cx: 117, cy: 424, rx: 10, ry: 38 }],
   },
 };
 
-function BodyDiagram({ view, summaries, selected, onSelect }: {
+function BodyFigure({ view, summaries, selected, onSelect }: {
   view: "front" | "back";
   summaries: ReturnType<typeof muscleSummaries>;
   selected: MuscleGroupId | null;
@@ -51,34 +89,39 @@ function BodyDiagram({ view, summaries, selected, onSelect }: {
   const byGroup = new Map(summaries.map((s) => [s.group, s]));
   const maxSets = Math.max(1, ...summaries.map((s) => s.totalSets));
   const regions = REGIONS[view];
+  const clipId = `silhouette-${view}`;
   return (
-    <svg viewBox="0 0 200 400" style={{ width: "100%", maxWidth: 300, display: "block", margin: "0 auto" }} role="img" aria-label={`Body diagram, ${view} view`}>
-      {/* silhouette */}
-      <g fill="#e7e5e4">
-        <circle cx="100" cy="26" r="16" />
-        <rect x="66" y="58" width="68" height="118" rx="26" />
-        <rect x="30" y="66" width="16" height="140" rx="8" />
-        <rect x="154" y="66" width="16" height="140" rx="8" />
-        <rect x="70" y="176" width="24" height="180" rx="11" />
-        <rect x="106" y="176" width="24" height="180" rx="11" />
-      </g>
-      {(Object.keys(regions) as MuscleGroupId[]).map((g) => {
-        const sum = byGroup.get(g);
-        const share = sum ? sum.totalSets / maxSets : 0;
-        const glow = sum?.glow ?? "none";
-        return (regions[g] ?? []).map(([cx, cy, rx, ry], i) => (
-          <ellipse
-            key={`${g}-${i}`} cx={cx} cy={cy} rx={rx} ry={ry}
-            fill={`rgba(29,78,216,${0.12 + share * 0.55})`}
-            stroke={GLOW_COLORS[glow]} strokeWidth={selected === g ? 4 : 3}
-            style={{ cursor: "pointer", filter: glow !== "none" ? `drop-shadow(0 0 5px ${GLOW_COLORS[glow]})` : undefined }}
-            onClick={() => onSelect(g)}
-          >
-            <title>{groupLabel(g)} — {sum ? glowWords(glow) : "Not trained yet"}</title>
-          </ellipse>
-        ));
-      })}
-    </svg>
+    <figure style={{ margin: 0, flex: "1 1 200px", maxWidth: 300 }}>
+      <figcaption style={{ textAlign: "center", fontSize: 16, fontWeight: 700, color: "#FFFFFF", marginBottom: 4, fontFamily: "var(--font-montserrat), sans-serif", textTransform: "uppercase", letterSpacing: 0.5 }}>
+        {view === "front" ? "Front" : "Back"}
+      </figcaption>
+      <svg viewBox="0 0 200 510" style={{ width: "100%", display: "block", margin: "0 auto" }} role="img" aria-label={`Human body diagram, ${view} view — tap a muscle to see its exercises`}>
+        <defs>
+          <clipPath id={clipId}><SilhouetteShapes /></clipPath>
+        </defs>
+        <g fill="#454545"><SilhouetteShapes /></g>
+        <g clipPath={`url(#${clipId})`}>
+          {(Object.keys(regions) as MuscleGroupId[]).map((g) => {
+            const sum = byGroup.get(g);
+            const share = sum ? sum.totalSets / maxSets : 0;
+            const glow = sum?.glow ?? "none";
+            return (regions[g] ?? []).map((shape, i) => {
+              const common = {
+                fill: `rgba(65,105,225,${0.14 + share * 0.55})`,
+                stroke: GLOW_COLORS[glow], strokeWidth: selected === g ? 4 : 3,
+                style: { cursor: "pointer", filter: glow !== "none" ? `drop-shadow(0 0 5px ${GLOW_COLORS[glow]})` : undefined } as const,
+                onClick: () => onSelect(g),
+              };
+              const title = <title>{groupLabel(g)} — {sum ? glowWords(glow) : "Not trained yet"}</title>;
+              if (shape.kind === "ellipse") return <ellipse key={`${g}-${i}`} cx={shape.cx} cy={shape.cy} rx={shape.rx} ry={shape.ry} transform={shape.rot ? `rotate(${shape.rot} ${shape.cx} ${shape.cy})` : undefined} {...common}>{title}</ellipse>;
+              if (shape.kind === "rect") return <rect key={`${g}-${i}`} x={shape.x} y={shape.y} width={shape.w} height={shape.h} rx={shape.r} {...common}>{title}</rect>;
+              return <path key={`${g}-${i}`} d={shape.d} {...common}>{title}</path>;
+            });
+          })}
+        </g>
+        <g fill="none" stroke="rgba(255,255,255,0.20)" strokeWidth="1.5"><SilhouetteShapes /></g>
+      </svg>
+    </figure>
   );
 }
 
@@ -90,17 +133,15 @@ const setText = (s: ExerciseLog["sets"][number]) =>
     ? `${s.weightLb} lb × ${s.reps ?? s.seconds ?? s.steps ?? ""}${s.seconds ? " sec" : s.steps ? " steps" : " reps"}`
     : s.seconds ? `${s.seconds} sec` : s.steps ? `${s.steps} steps` : `${s.reps} reps`;
 
-export function MuscleTab({ persona, logs, focus, onToggleFocus, goals, canHaveGoals, onSidePlanOffer, retestResults }: {
+/** Slot C (main panel) of the muscle tab, in the shared shell: focus
+ *  reminder, the full human figure (front + back), the words list, and
+ *  the selected muscle's detail. */
+export function MuscleMain({ persona, logs, focus, onToggleFocus }: {
   persona: Persona;
   logs: ExerciseLog[];
   focus: MuscleGroupId[];
   onToggleFocus: (g: MuscleGroupId) => void;
-  goals: FocusGoal[];
-  canHaveGoals: boolean;
-  onSidePlanOffer: () => void;
-  retestResults: Record<string, { last: string; before: string }> | undefined;
 }) {
-  const [view, setView] = useState<"front" | "back">("front");
   const [rep, setRep] = useState<"visual" | "stats">("visual");
   const [selected, setSelected] = useState<MuscleGroupId | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -118,7 +159,6 @@ export function MuscleTab({ persona, logs, focus, onToggleFocus, goals, canHaveG
     return [...gs];
   }, [logs, now]);
   const reminderGroup = focusReminderForDay(focus, todaysGroups);
-  const gripPlan = PRODUCTION_CATALOG.byId.get("side-plan-grip");
   const history = selected ? muscleHistory(logs, selected, expanded ? null : 3) : [];
   const historyTotal = selected ? muscleHistory(logs, selected, null).length : 0;
 
@@ -130,23 +170,28 @@ export function MuscleTab({ persona, logs, focus, onToggleFocus, goals, canHaveG
       </div>
 
       {reminderGroup && (
-        <section style={{ ...S.card, background: "#fffbeb", borderColor: "#f59e0b" }} aria-label="Focus reminder">
+        <section style={{ ...S.card, background: "rgba(245,158,11,0.12)", borderColor: "#F59E0B" }} aria-label="Focus reminder">
           <p style={S.cardTitle}>Today trains your focus: {groupLabel(reminderGroup)}</p>
           <p style={{ ...S.line, margin: 0 }}>{CUE_PLACEHOLDER_TEXT}</p>
         </section>
       )}
 
       {rep === "visual" ? (
-        <>
-          <div style={S.toggleWrap}>
-            <button style={view === "front" ? S.toggleBtnOn : S.toggleBtn} onClick={() => setView("front")}>Front</button>
-            <button style={view === "back" ? S.toggleBtnOn : S.toggleBtn} onClick={() => setView("back")}>Back</button>
+        <section style={S.card} aria-label="Your body diagram">
+          <p style={S.cardTitle}>Your body — what you&rsquo;ve trained</p>
+          <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
+            <BodyFigure view="front" summaries={summaries} selected={selected} onSelect={setSelected} />
+            <BodyFigure view="back" summaries={summaries} selected={selected} onSelect={setSelected} />
           </div>
-          <BodyDiagram view={view} summaries={summaries} selected={selected} onSelect={setSelected} />
-          <p style={{ ...S.small, textAlign: "center" }}>
-            Darker = trained more. The glow fades red → yellow → green → gone as a muscle rests — <strong>no glow means ready to train again</strong>. {GLOW_THRESHOLDS_LABEL}
+          {selected && (
+            <p style={{ ...S.line, textAlign: "center", margin: "8px 0 0" }}>
+              <strong>{groupLabel(selected)}</strong> — {byGroup.get(selected) ? `${glowWords(byGroup.get(selected)!.glow)} · last trained ${agoWords(byGroup.get(selected)!.hoursSince)}` : "Not trained yet — ready when you are"}
+            </p>
+          )}
+          <p style={{ ...S.small, textAlign: "center", marginBottom: 0 }}>
+            Darker = trained more. The glow fades red → yellow → green → gone as a muscle rests — <strong>no glow means ready to train again</strong>. Tap a muscle on the body for its exercises. {GLOW_THRESHOLDS_LABEL}
           </p>
-        </>
+        </section>
       ) : (
         <section style={S.card} aria-label="Stats by muscle group">
           <p style={S.cardTitle}>Progress by muscle group</p>
@@ -157,8 +202,8 @@ export function MuscleTab({ persona, logs, focus, onToggleFocus, goals, canHaveG
                 <span style={{ fontWeight: 600 }}>{groupLabel(s.group)}</span>
                 <span>{s.totalSets} sets · {glowWords(s.glow).toLowerCase()}</span>
               </div>
-              <div style={{ height: 10, background: "#f5f5f4", borderRadius: 6 }}>
-                <div style={{ height: 10, width: `${(s.totalSets / maxSets) * 100}%`, background: "#1d4ed8", borderRadius: 6 }} />
+              <div style={{ height: 10, background: "rgba(255,255,255,0.10)", borderRadius: 6 }}>
+                <div style={{ height: 10, width: `${(s.totalSets / maxSets) * 100}%`, background: "#4169E1", borderRadius: 6 }} />
               </div>
             </div>
           ))}
@@ -175,7 +220,7 @@ export function MuscleTab({ persona, logs, focus, onToggleFocus, goals, canHaveG
               <div>
                 <span style={{ fontSize: 16, fontWeight: 600 }}>{g.label}</span>
                 <span style={S.small}> — {s ? `${glowWords(s.glow)} · last trained ${agoWords(s.hoursSince)} · ${s.totalSets} sets` : "Not trained yet — ready when you are"}</span>
-                {focus.includes(g.id) && <span style={{ ...S.chip, marginLeft: 6, background: "#fef3c7" }}>Your focus</span>}
+                {focus.includes(g.id) && <span style={{ ...S.chip, marginLeft: 6, background: "rgba(245,158,11,0.25)" }}>Your focus</span>}
               </div>
               <button style={S.btn} onClick={() => setSelected(g.id)}>See exercises</button>
             </div>
@@ -219,9 +264,26 @@ export function MuscleTab({ persona, logs, focus, onToggleFocus, goals, canHaveG
         </section>
       )}
 
+    </div>
+  );
+}
+
+/** Slot F (extras) of the muscle tab, below the shared stats + CTA
+ *  panels: focus → side-plan offer (§12.1), goals (§11.7), retest
+ *  surface (§12.3). */
+export function MuscleExtras({ focus, goals, canHaveGoals, onSidePlanOffer, retestResults }: {
+  focus: MuscleGroupId[];
+  goals: FocusGoal[];
+  canHaveGoals: boolean;
+  onSidePlanOffer: () => void;
+  retestResults: Record<string, { last: string; before: string }> | undefined;
+}) {
+  const gripPlan = PRODUCTION_CATALOG.byId.get("side-plan-grip");
+  return (
+    <div>
       {/* Focus → side-plan offer (§12.1): the grip worked example. */}
       {focus.includes("grip") && gripPlan && (
-        <section style={{ ...S.card, borderColor: "#1d4ed8", background: "#eff6ff" }} aria-label="A plan for your focus">
+        <section style={{ ...S.card, borderColor: "#4169E1", background: "rgba(65,105,225,0.16)" }} aria-label="A plan for your focus">
           <p style={S.cardTitle}>For your grip focus</p>
           <p style={{ ...S.bigLine, fontSize: 19 }}>{gripPlan.name ?? gripPlan.working_name}</p>
           <p style={S.line}>{gripPlan.problem}</p>
@@ -238,8 +300,8 @@ export function MuscleTab({ persona, logs, focus, onToggleFocus, goals, canHaveG
           goals.length ? goals.map((g) => (
             <div key={g.group} style={{ marginBottom: 10 }}>
               <p style={{ ...S.line, margin: "0 0 2px" }}><strong>{groupLabel(g.group)}:</strong> {g.goalText}</p>
-              <div style={{ height: 12, background: "#f5f5f4", borderRadius: 6 }}>
-                <div style={{ height: 12, width: `${Math.round(g.progress * 100)}%`, background: "#15803d", borderRadius: 6 }} />
+              <div style={{ height: 12, background: "rgba(255,255,255,0.10)", borderRadius: 6 }}>
+                <div style={{ height: 12, width: `${Math.round(g.progress * 100)}%`, background: "#10B981", borderRadius: 6 }} />
               </div>
               <p style={{ ...S.small, margin: "4px 0 0" }}>{Math.round(g.progress * 100)}% there · Next step: {g.nextStep}</p>
             </div>

@@ -15,9 +15,9 @@ export function PersonaSwitcher({ personas, value, onChange }: {
   personas: Persona[]; value: string; onChange: (id: string) => void;
 }) {
   return (
-    <div style={{ marginBottom: 12 }}>
-      <label style={{ ...S.small, display: "block", marginBottom: 4 }} htmlFor="persona">Viewing as (demo client)</label>
-      <select id="persona" style={S.select} value={value} onChange={(e) => onChange(e.target.value)}>
+    <div style={{ marginBottom: 10, display: "flex", alignItems: "center", gap: 10 }}>
+      <label style={{ ...S.small, flex: "0 0 auto" }} htmlFor="persona">Viewing as (demo client)</label>
+      <select id="persona" style={{ ...S.select, flex: 1 }} value={value} onChange={(e) => onChange(e.target.value)}>
         {personas.map((p) => (
           <option key={p.id} value={p.id}>
             {p.fullName} — {p.kind === "class" ? "In-person class client" : p.kind === "pt" ? "Private training client" : "Online member"}{p.premium ? " · Premium" : ""}
@@ -35,16 +35,18 @@ export function SummaryStrip({ persona, bookings, sessions, onBuyMore }: {
 }) {
   const strip = summaryStrip(persona, bookings, sessions, Date.now());
   return (
-    <section style={S.card} aria-label="Your classes at a glance">
-      <p style={S.bigLine}>Next class: {strip.nextClassLabel}</p>
-      <p style={S.line}>
-        {strip.bookable === 1 ? "You can book 1 more class" : `You can book ${strip.bookable} more classes`}
-      </p>
-      <p style={S.line}>You have {strip.bookedCount} {strip.bookedCount === 1 ? "class" : "classes"} booked</p>
+    <section style={{ ...S.card, display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }} aria-label="Your classes at a glance">
+      <div style={{ flex: "1 1 240px" }}>
+        <p style={{ ...S.bigLine, fontSize: 20, margin: 0 }}>Next class: {strip.nextClassLabel}</p>
+        <p style={{ ...S.line, margin: "2px 0 0" }}>
+          {strip.bookable === 1 ? "You can book 1 more class" : `You can book ${strip.bookable} more classes`}
+          {" · "}You have {strip.bookedCount} {strip.bookedCount === 1 ? "class" : "classes"} booked
+        </p>
+      </div>
       {strip.bookable > 0 ? (
         <button style={S.linkBtn} onClick={onBuyMore}>Buy more sessions</button>
       ) : (
-        <button style={{ ...S.btnPrimary, marginTop: 8 }} onClick={onBuyMore}>Buy more sessions</button>
+        <button style={{ ...S.btnPrimary, width: "auto", flex: "0 0 auto" }} onClick={onBuyMore}>Buy more sessions</button>
       )}
     </section>
   );
@@ -69,8 +71,11 @@ const fmtTime = (iso: string) => {
 
 /** §11.1 day panel — weather + sunrise/sunset for the location RECORD
  *  (config), fetched live from Open-Meteo (free, no key). On failure it
- *  says so plainly — it never invents numbers. */
-export function DayPanel() {
+ *  says so plainly — it never invents numbers. Rendered `bare` inside
+ *  the calendar card, under the selected day's detail: the heading names
+ *  the selected day; the weather itself is today's (the only day a live
+ *  forecast describes), and says so when another day is picked. */
+export function DayPanel({ bare = false, selected }: { bare?: boolean; selected?: string }) {
   const [wx, setWx] = useState<WeatherState | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -90,20 +95,27 @@ export function DayPanel() {
       });
     }).catch(() => setFailed(true));
   }, []);
-  return (
-    <section style={S.card} aria-label="Today at your class location">
-      <p style={S.cardTitle}>Today at {LOCATION_RECORD.placeName} · {LOCATION_RECORD.town}</p>
+  const selLabel = selected
+    ? new Date(`${selected}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
+    : null;
+  const nowD = new Date();
+  const todayLocal = `${nowD.getFullYear()}-${String(nowD.getMonth() + 1).padStart(2, "0")}-${String(nowD.getDate()).padStart(2, "0")}`;
+  const isToday = selected ? selected === todayLocal : true;
+  const inner = (
+    <>
+      <p style={S.cardTitle}>{selLabel ? `${selLabel} at ${LOCATION_RECORD.placeName}` : `Today at ${LOCATION_RECORD.placeName}`} · {LOCATION_RECORD.town}</p>
       {wx ? (
         <p style={{ ...S.line, margin: 0 }}>
-          {wx.condition}, {wx.tempNow}°F (high {wx.high}°, low {wx.low}°)
+          {isToday ? "" : "Today's weather: "}{wx.condition}, {wx.tempNow}°F (high {wx.high}°, low {wx.low}°)
           {wx.rainChance !== null && wx.rainChance > 0 ? ` · Chance of rain ${wx.rainChance}%` : " · No rain expected"}
           {" "}· Sunrise {fmtTime(wx.sunrise)} · Sunset {fmtTime(wx.sunset)}
         </p>
       ) : (
         <p style={{ ...S.line, margin: 0 }}>{failed ? "Weather is unavailable right now — the panel will retry next visit." : "Loading today's weather…"}</p>
       )}
-    </section>
+    </>
   );
+  return bare ? <div aria-label="Day panel">{inner}</div> : <section style={S.card} aria-label="Today at your class location">{inner}</section>;
 }
 
 /** §11.2 personal stats — only stats the records hold, each from the
@@ -129,15 +141,22 @@ export function StatsPanel({ persona, attendedSessions, sessionsLeft }: {
   );
 }
 
-/** §11.3 dynamic CTA slot — one button, rotating tracked variants. */
+/** §11.3 dynamic CTA slot — the SLIM panel: one row, same position on
+ *  every tab (under "Your numbers"). One action, rotating tracked
+ *  variants; the label reads as a sentence, the button is the action. */
 export function CtaSlot({ variant, onAction }: {
   variant: CtaVariant; onAction: (v: CtaVariant) => void;
 }) {
   return (
-    <section style={{ ...S.card, borderColor: "#1d4ed8", background: "#eff6ff" }} aria-label="For you">
-      <button style={S.btnPrimary} onClick={() => onAction(variant)}>{variant.label}</button>
-      {variant.sub && <p style={{ ...S.small, margin: "8px 0 0" }}>{variant.sub}</p>}
-      <p style={{ ...S.small, margin: "4px 0 0", fontSize: 12 }}>Piece {variant.pieceId} · DEMO tracking (shown/clicked/completed counted per variant)</p>
+    <section style={{ ...S.card, borderColor: "#4169E1", background: "rgba(65,105,225,0.16)", padding: "14px 20px" }} aria-label="For you">
+      <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+        <div style={{ flex: "1 1 260px" }}>
+          <p style={{ ...S.line, margin: 0, fontWeight: 600 }}>{variant.label}</p>
+          {variant.sub && <p style={{ ...S.small, margin: "2px 0 0" }}>{variant.sub}</p>}
+        </div>
+        <button style={{ ...S.btnPrimary, width: "auto", flex: "0 0 auto" }} onClick={() => onAction(variant)}>Go</button>
+      </div>
+      <p style={{ ...S.caption, margin: "8px 0 0" }}>Piece {variant.pieceId} · DEMO tracking (shown/clicked/completed counted per variant)</p>
     </section>
   );
 }
@@ -148,7 +167,7 @@ export function NoteLine({ note, onOpen }: { note: TrainerNote; onOpen: () => vo
   return (
     <button
       onClick={onOpen}
-      style={{ ...S.card, width: "100%", textAlign: "left", cursor: "pointer", borderColor: "#f59e0b", background: "#fffbeb" }}
+      style={{ ...S.card, width: "100%", textAlign: "left", cursor: "pointer", borderColor: "#f59e0b", background: "rgba(245,158,11,0.12)", padding: "12px 18px" }}
       aria-label="New note from your trainer"
     >
       <span style={{ fontSize: 17, fontWeight: 700 }}>New note from your trainer</span>

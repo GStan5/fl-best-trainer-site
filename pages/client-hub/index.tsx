@@ -2,6 +2,16 @@
 // live). Builds the classes client home (classes design Rev 14 §§3/11)
 // and the routine hub (routine input §§1–13) on DEMO data only — no
 // database, no production records. Branch: grim/client-hub-preview.
+//
+// ONE SHELL FOR EVERY TAB (Gavin's platform principle — the UIs for the
+// same actions are the same across the platform, applied to layout):
+// every tab renders the same skeleton in the same order —
+//   header (demo banner · title · persona switcher) · tab bar ·
+//   [trainer-note line] · summary strip · MAIN PANEL · "Your numbers" ·
+//   slim CTA panel · tab extras · learn-more bar.
+// Switching tabs changes only the main panel and the extras — never the
+// skeleton. Main panels: classes = the calendar, routine = the same
+// calendar, muscles = the full human body diagram.
 
 import { useEffect, useMemo, useState } from "react";
 import Head from "next/head";
@@ -9,41 +19,41 @@ import { CTA_VARIANTS } from "../../lib/client-hub/config";
 import {
   DEMO_BOOKINGS, DEMO_FOCUS, DEMO_GOALS, DEMO_NOTES, DEMO_PARTNERS,
   DEMO_PERSONAS, DEMO_RETEST_RESULTS, DEMO_ROUTINE_BLOCKS, DEMO_SESSIONS,
-  DEMO_WORKOUTS, SESSION_BY_ID,
+  DEMO_WORKOUTS,
 } from "../../lib/client-hub/demo-data";
 import { goalsAllowed, pickVariant, recordCtaEvent } from "../../lib/client-hub/engine";
 import type {
   Booking, ClassSession, CtaStats, CtaVariant, MuscleGroupId, Partner,
   RoutineBlock,
 } from "../../lib/client-hub/types";
-import { CtaSlot, DayPanel, DemoBanner, NoteLine, PersonaSwitcher, StatsPanel, SummaryStrip } from "../../components/client-hub/panels";
+import { CtaSlot, DemoBanner, NoteLine, PersonaSwitcher, StatsPanel, SummaryStrip } from "../../components/client-hub/panels";
+import { CalendarPanel, ClassesDayDetail, dateStrOf } from "../../components/client-hub/calendar";
 import {
   BookingSheetContent, BuyMoreContent, ClassesLearnMore, MuscleLearnMore,
   NotePanelContent, PartnerFlowContent, RoutineLearnMore, Sheet,
 } from "../../components/client-hub/sheets";
-import { MuscleTab } from "../../components/client-hub/muscle";
-import { RoutineWeek } from "../../components/client-hub/routine";
+import { MuscleExtras, MuscleMain } from "../../components/client-hub/muscle";
+import { RoutineAddForm, RoutineDayDetail } from "../../components/client-hub/routine";
 import { StatCard } from "../../components/client-hub/statcard";
 import { S } from "../../components/client-hub/styles";
+import Layout from "../../components/shared/Layout";
 
-type Mode = "classes" | "routine";
-type View = "home" | "muscles";
+type Tab = "classes" | "routine" | "muscles";
 type SheetKind = "booking" | "buymore" | "learnmore" | "note" | "partner" | null;
 
 const REVIEW_URL = "https://g.page/r/CaACepEsFdx0EBM/review";
 
 export default function ClientHubPage() {
   const [personaId, setPersonaId] = useState("marilyn");
-  const [mode, setMode] = useState<Mode>("classes");
-  const [view, setView] = useState<View>("home");
-  // QA deep-links: ?persona=david&mode=routine&view=muscles presets the
-  // hub's state after mount (used by the render checks; harmless in the
-  // product).
+  const [tab, setTab] = useState<Tab>("classes");
+  // QA deep-links: ?persona=david&mode=routine / ?view=muscles presets
+  // the hub's state after mount (used by the render checks; harmless in
+  // the product).
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     if (q.get("persona")) setPersonaId(q.get("persona") as string);
-    if (q.get("mode") === "routine") setMode("routine");
-    if (q.get("view") === "muscles") setView("muscles");
+    if (q.get("mode") === "routine") setTab("routine");
+    if (q.get("view") === "muscles") setTab("muscles");
     // mount only
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -62,6 +72,11 @@ export default function ClientHubPage() {
   const [toast, setToast] = useState<string | null>(null);
   const [gripBought, setGripBought] = useState(false);
   const [learnScroll, setLearnScroll] = useState<Record<string, number>>({});
+  const [selectedDate, setSelectedDate] = useState(() => dateStrOf(new Date()));
+  const [monthCursor, setMonthCursor] = useState(() => {
+    const d = new Date();
+    return { y: d.getFullYear(), m: d.getMonth() };
+  });
 
   const persona = DEMO_PERSONAS.find((p) => p.id === personaId) ?? DEMO_PERSONAS[0];
   const personaLive = { ...persona, sessionsRemaining: persona.sessionsRemaining + (balanceDelta[persona.id] ?? 0) };
@@ -70,6 +85,7 @@ export default function ClientHubPage() {
     for (const s of DEMO_SESSIONS) map[s.id] = { ...s, seatsTaken: s.seatsTaken + (seatDelta[s.id] ?? 0) };
     return map;
   }, [seatDelta]);
+  const sessionsList = useMemo(() => Object.values(sessionsWithSeats), [sessionsWithSeats]);
   const myBookings = bookings.filter((b) => b.personaId === persona.id);
   const attendedSessions = myBookings.filter((b) => b.status === "attended").map((b) => sessionsWithSeats[b.sessionId]).filter(Boolean);
   const upcomingBookings = myBookings
@@ -98,13 +114,15 @@ export default function ClientHubPage() {
       setCtaStats(s2); rotateVariant(s2);
       say("Thanks! The review page opened in a new tab. (DEMO — no review was posted.)");
     } else if (v.action === "share-progress") {
-      document.getElementById("stat-card")?.scrollIntoView({ behavior: "smooth" });
-      say("Your stat card is below — share it from there.");
+      setTab("classes");
+      setTimeout(() => document.getElementById("stat-card")?.scrollIntoView({ behavior: "smooth" }), 60);
+      say("Your stat card is on the Classes tab, under Coming up — share it from there.");
     } else if (v.action === "refer") {
       const next = upcomingBookings.find((b) => b.kind === "self");
       if (next) { setPartnerSession(sessionsWithSeats[next.sessionId]); setSheet("partner"); }
       else { setSheet("booking"); say("Book a class first — then you can save a partner a seat in it."); }
     } else if (v.action === "seasonal") {
+      setTab("classes");
       setSheet("booking");
     }
   };
@@ -112,7 +130,7 @@ export default function ClientHubPage() {
   const onBook = (s: ClassSession) => {
     setBookings([...bookings, { id: `bk-${Date.now()}`, personaId: persona.id, sessionId: s.id, status: "booked", kind: "self" }]);
     setSeatDelta({ ...seatDelta, [s.id]: (seatDelta[s.id] ?? 0) + 1 });
-    say(`Saved your spot — ${s.timeLabel}, ${s.setLabel}. Want to add a partner? Use “Add a partner” on the class, here or on your home list — it's the same flow everywhere.`);
+    say(`Saved your spot — ${s.timeLabel}, ${s.setLabel}. Want to add a partner? Use “Add a partner” on the class — it's the same flow everywhere.`);
   };
 
   const onCancel = (b: Booking) => {
@@ -142,57 +160,89 @@ export default function ClientHubPage() {
     setFocusByPersona({ ...focusByPersona, [persona.id]: cur.includes(g) ? cur.filter((x) => x !== g) : [...cur, g] });
   };
 
-  const learnKey = view === "muscles" ? "muscles" : mode;
-  const learnMessage = view === "muscles" ? "Get the most out of your muscle map" : mode === "classes" ? "Everything about your classes, in one place" : "Build a routine that holds together";
+  const onSelectDate = (ds: string) => {
+    setSelectedDate(ds);
+    const d = new Date(`${ds}T12:00:00`);
+    setMonthCursor({ y: d.getFullYear(), m: d.getMonth() });
+  };
+
+  const learnKey = tab;
+  const learnMessage = tab === "muscles" ? "Get the most out of your muscle map" : tab === "classes" ? "Everything about your classes, in one place" : "Build a routine that holds together";
 
   return (
+    <Layout>
     <main style={S.page}>
       <Head><title>Client Hub — Preview (Demo)</title></Head>
       <DemoBanner />
       <h1 style={S.h1}>Your classes &amp; routine</h1>
-      <p style={S.sub}>One home for your classes, your routine, and your progress.</p>
-      <PersonaSwitcher personas={DEMO_PERSONAS} value={personaId} onChange={(id) => { setPersonaId(id); setView("home"); }} />
+      <p style={{ ...S.sub, fontSize: 16 }}>One home for your classes, your routine, and your progress.</p>
+      <PersonaSwitcher personas={DEMO_PERSONAS} value={personaId} onChange={(id) => { setPersonaId(id); }} />
 
-      <div style={S.toggleWrap} role="tablist" aria-label="Mode">
-        <button style={mode === "classes" ? S.toggleBtnOn : S.toggleBtn} onClick={() => setMode("classes")}>Sign up for classes</button>
-        <button style={mode === "routine" ? S.toggleBtnOn : S.toggleBtn} onClick={() => setMode("routine")}>Build a routine</button>
+      {/* THE TAB BAR — one shell: every tab below renders the same
+          skeleton in the same order. */}
+      <div style={S.toggleWrap} role="tablist" aria-label="Hub tabs">
+        <button style={tab === "classes" ? S.toggleBtnOn : S.toggleBtn} onClick={() => setTab("classes")} role="tab" aria-selected={tab === "classes"}>Classes</button>
+        <button style={tab === "routine" ? S.toggleBtnOn : S.toggleBtn} onClick={() => setTab("routine")} role="tab" aria-selected={tab === "routine"}>Routine</button>
+        <button style={tab === "muscles" ? S.toggleBtnOn : S.toggleBtn} onClick={() => setTab("muscles")} role="tab" aria-selected={tab === "muscles"}>Muscles</button>
       </div>
-      <div style={S.toggleWrap} role="tablist" aria-label="View">
-        <button style={view === "home" ? S.toggleBtnOn : S.toggleBtn} onClick={() => setView("home")}>{mode === "classes" ? "Classes home" : "Routine home"}</button>
-        <button style={view === "muscles" ? S.toggleBtnOn : S.toggleBtn} onClick={() => setView("muscles")}>Muscle tab{persona.premium ? "" : " (Premium)"}</button>
-      </div>
 
-      {toast && <div style={{ ...S.card, background: "#f0fdf4", borderColor: "#86efac", fontSize: 16 }} role="status">{toast}</div>}
+      {toast && <div style={{ ...S.card, background: "rgba(16,185,129,0.15)", borderColor: "#10B981" }} role="status">{toast}</div>}
 
-      {view === "muscles" ? (
-        persona.premium ? (
-          <MuscleTab
-            persona={personaLive}
-            logs={DEMO_WORKOUTS[persona.id] ?? []}
-            focus={focus}
-            onToggleFocus={onToggleFocus}
-            goals={DEMO_GOALS[persona.id] ?? []}
-            canHaveGoals={goalsAllowed(persona)}
-            onSidePlanOffer={() => { setGripBought(true); say(gripBought ? "The grip plan is already in your program (DEMO)." : "Grip plan added to your program — new grip exercises and focus modifications ride along from here. (DEMO purchase.)"); }}
-            retestResults={DEMO_RETEST_RESULTS[persona.id]}
+      {/* Slot A — trainer-note line (classes tab, when a note exists). */}
+      {tab === "classes" && note && <NoteLine note={note} onOpen={() => setSheet("note")} />}
+
+      {/* Slot B — summary strip: every tab, same position. */}
+      <SummaryStrip persona={personaLive} bookings={bookings} sessions={sessionsWithSeats} onBuyMore={() => setSheet("buymore")} />
+
+      {/* Slot C — the main panel: calendar (classes/routine) or the
+          full human body diagram (muscles). */}
+      {tab === "classes" && (
+        <CalendarPanel
+          cursor={monthCursor} onCursor={setMonthCursor}
+          selected={selectedDate} onSelect={onSelectDate}
+          sessions={sessionsList} bookings={bookings} persona={personaLive} blocks={blocks} mode="classes"
+        >
+          <ClassesDayDetail
+            selected={selectedDate} sessions={sessionsList} bookings={bookings} personaId={persona.id}
+            onBook={onBook} onCancel={onCancel}
+            onAddPartner={(s) => { setPartnerSession(s); setSheet("partner"); }}
+            onOpenBookingSheet={() => setSheet("booking")}
           />
+        </CalendarPanel>
+      )}
+      {tab === "routine" && (
+        <CalendarPanel
+          cursor={monthCursor} onCursor={setMonthCursor}
+          selected={selectedDate} onSelect={onSelectDate}
+          sessions={sessionsList} bookings={bookings} persona={personaLive} blocks={blocks} mode="routine"
+        >
+          <RoutineDayDetail persona={personaLive} blocks={blocks} bookings={bookings} sessions={sessionsWithSeats} selected={selectedDate} />
+        </CalendarPanel>
+      )}
+      {tab === "muscles" && (
+        persona.premium ? (
+          <MuscleMain persona={personaLive} logs={DEMO_WORKOUTS[persona.id] ?? []} focus={focus} onToggleFocus={onToggleFocus} />
         ) : (
           <section style={S.card} aria-label="Muscle tab is premium">
             <p style={S.cardTitle}>Premium feature</p>
-            <p style={S.line}>The muscle tab — your body diagram, what you've been training, and what's ready to train again — comes with premium. (Name candidate, not adopted: “Muscle Memory.”)</p>
+            <p style={S.line}>The muscle tab — your full body diagram, what you've been training, and what's ready to train again — comes with premium. (Name candidate, not adopted: “Muscle Memory.”)</p>
             <p style={S.small}>Switch to a premium demo client above (Carol, David, or Susan) to test the full tab.</p>
           </section>
         )
-      ) : mode === "classes" ? (
+      )}
+
+      {/* Slot D — "Your numbers": every tab, same position. */}
+      <StatsPanel persona={personaLive} attendedSessions={attendedSessions} sessionsLeft={personaLive.sessionsRemaining} />
+
+      {/* Slot E — the slim CTA panel: every tab, same position. */}
+      <CtaSlot variant={variant} onAction={onCtaAction} />
+
+      {/* Slot F — tab extras. */}
+      {tab === "classes" && (
         <>
-          {note && <NoteLine note={note} onOpen={() => setSheet("note")} />}
-          <SummaryStrip persona={personaLive} bookings={bookings} sessions={sessionsWithSeats} onBuyMore={() => setSheet("buymore")} />
-          <DayPanel />
-          <StatsPanel persona={personaLive} attendedSessions={attendedSessions} sessionsLeft={personaLive.sessionsRemaining} />
-          <CtaSlot variant={variant} onAction={onCtaAction} />
           <section style={S.card} aria-label="Coming up">
             <p style={S.cardTitle}>Coming up</p>
-            {upcomingBookings.length === 0 && <p style={S.line}>No class booked yet — tap “Save my spot” below to pick one.</p>}
+            {upcomingBookings.length === 0 && <p style={S.line}>No class booked yet — pick a day on the calendar above and tap “Save my spot.”</p>}
             {upcomingBookings.slice(0, 3).map((b) => {
               const s = sessionsWithSeats[b.sessionId];
               if (!s) return null;
@@ -200,10 +250,10 @@ export default function ClientHubPage() {
               return (
                 <div key={b.id} style={S.rowItem}>
                   <div>
-                    <div style={{ fontSize: 17, fontWeight: 600 }}>
+                    <div style={{ fontSize: 18, fontWeight: 600 }}>
                       {d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} · {s.timeLabel} — {b.kind === "guest" ? `Guest seat for ${b.guestName}` : `${s.setLabel} · ${s.classType}`}
                     </div>
-                    <div style={S.small}>Booked · {SESSION_BY_ID[s.id] ? "" : ""}Bayfront Park Recreation Center</div>
+                    <div style={S.small}>Booked · Bayfront Park Recreation Center</div>
                   </div>
                   {b.kind === "self" ? (
                     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -222,22 +272,28 @@ export default function ClientHubPage() {
             <StatCard persona={personaLive} attendedSessions={attendedSessions} />
           </div>
         </>
-      ) : (
-        <>
-          <StatsPanel persona={personaLive} attendedSessions={attendedSessions} sessionsLeft={personaLive.sessionsRemaining} />
-          <CtaSlot variant={variant} onAction={onCtaAction} />
-          <RoutineWeek persona={personaLive} blocks={blocks} bookings={bookings} sessions={sessionsWithSeats}
-            onAddBlock={(b) => { setBlocks([...blocks, b]); say("Added to your routine calendar."); }} />
-        </>
+      )}
+      {tab === "routine" && (
+        <RoutineAddForm persona={personaLive} onAddBlock={(b) => { setBlocks([...blocks, b]); say("Added to your routine calendar."); }} />
+      )}
+      {tab === "muscles" && persona.premium && (
+        <MuscleExtras
+          focus={focus}
+          goals={DEMO_GOALS[persona.id] ?? []}
+          canHaveGoals={goalsAllowed(persona)}
+          onSidePlanOffer={() => { setGripBought(true); say(gripBought ? "The grip plan is already in your program (DEMO)." : "Grip plan added to your program — new grip exercises and focus modifications ride along from here. (DEMO purchase.)"); }}
+          retestResults={DEMO_RETEST_RESULTS[persona.id]}
+        />
       )}
 
+      {/* Slot G — learn-more bar: every tab, same position. */}
       <div style={S.upArrowBar}>
         <button style={S.upArrowBtn} onClick={() => setSheet("learnmore")}>▲ Learn more</button>
       </div>
 
       {sheet === "booking" && (
         <Sheet message="Pick your class" onMinimize={() => setSheet(null)}>
-          <BookingSheetContent sessions={DEMO_SESSIONS.map((s) => sessionsWithSeats[s.id])} bookings={bookings} personaId={persona.id}
+          <BookingSheetContent sessions={sessionsList} bookings={bookings} personaId={persona.id}
             onBook={onBook} onCancel={onCancel}
             onAddPartner={(s) => { setPartnerSession(s); setSheet("partner"); }} />
         </Sheet>
@@ -263,12 +319,12 @@ export default function ClientHubPage() {
         <Sheet message={learnMessage} onMinimize={() => setSheet(null)}
           savedScrollTop={learnScroll[learnKey] ?? 0}
           onSaveScrollTop={(top) => setLearnScroll({ ...learnScroll, [learnKey]: top })}>
-          {view === "muscles" ? <MuscleLearnMore /> : mode === "classes" ? <ClassesLearnMore /> : (
+          {tab === "muscles" ? <MuscleLearnMore /> : tab === "classes" ? <ClassesLearnMore /> : (
             <>
               <RoutineLearnMore />
               {persona.premium ? (
                 <div style={{ marginTop: 16 }}>
-                  <p style={{ fontSize: 17, fontWeight: 700, margin: "0 0 4px" }}>Advanced routine stats &amp; tips (Premium)</p>
+                  <p style={{ fontSize: 18, fontWeight: 700, margin: "0 0 4px" }}>Advanced routine stats &amp; tips (Premium)</p>
                   <p style={S.line}>Your training load is balanced across push, pull, and legs this fortnight; your sleep blocks are your most-kept block kind (5 of 6). Tip: your rest days cluster mid-week — spreading one to the weekend would even out the week. (DEMO stats from demo blocks.)</p>
                 </div>
               ) : (
@@ -279,5 +335,6 @@ export default function ClientHubPage() {
         </Sheet>
       )}
     </main>
+    </Layout>
   );
 }
