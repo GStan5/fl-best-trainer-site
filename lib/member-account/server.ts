@@ -19,6 +19,7 @@ import {
 } from "./account";
 import { FileRetestStore } from "./retest";
 import { FileSelfCheckStore } from "./selfcheck";
+import { FileBoardStore } from "./board";
 
 export function accountViewFor(email: string, todayISO: string): AccountView {
   const dataDir = join(process.cwd(), ".preview-data");
@@ -56,4 +57,8 @@ export function selfCheckStore(): FileSelfCheckStore {
 
 export function onboardingStore(): FileOnboardingStore {
   return new FileOnboardingStore(join(process.cwd(), ".preview-data", "onboarding-store"));
+}
+
+export function boardStore(): FileBoardStore {
+  return new FileBoardStore(join(process.cwd(), ".preview-data", "board-store.json"));
 }

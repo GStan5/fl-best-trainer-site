@@ -3,7 +3,8 @@
 // (pain flag / can't-do swap) in the overlay store.
 
 import type { NextApiRequest, NextApiResponse } from "next";
-import { accountViewFor, onboardingStore, overlayStore, retestStore, selfCheckStore } from "../../lib/member-account/server";
+import { accountViewFor, boardStore, onboardingStore, overlayStore, retestStore, selfCheckStore } from "../../lib/member-account/server";
+import { boardFeed, hidePost, postToBoard, reportPost } from "../../lib/member-account/board";
 import { flagPain, memberStateForRecord, takeSwap } from "../../lib/member-account/account";
 import { recordBaseline, recordRetest, retestView } from "../../lib/member-account/retest";
 import { completeSelfCheck, selfCheckFeed } from "../../lib/member-account/selfcheck";
@@ -29,12 +30,23 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
       clearance_recorded: record?.clearance_recorded_at ?? null,
     };
   };
+  // S-C9b: the Shared Board rides the same read — the feed as this
+  // member sees it, and whether the safety hold leaves them
+  // read-only (the design's hold, applied by name).
+  const boardSurface = () => {
+    const view = accountViewFor(email, today);
+    return {
+      board: boardFeed(boardStore(), email),
+      board_can_post: !view.safety_hold,
+    };
+  };
   if (req.method === "GET") {
     res.status(200).json({
       ...accountViewFor(email, today),
       retest: retestView(retestStore(), email, today),
       self_check: selfCheckFeed(selfCheckStore(), email, 1),
       ...doctorSurface(),
+      ...boardSurface(),
     });
     return;
   }
@@ -65,6 +77,28 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
       } else if (req.body?.action === "retest") {
         const values = String(req.body.values ?? "").split(",").map(Number);
         recordRetest(retestStore(), email, values, new Date().toISOString());
+      } else if (req.body?.action === "board_post") {
+        // S-C9b: the outcome kind rides back so the page can say
+        // exactly what happened (posted / held + the rule / the
+        // support standing line / the safety-hold refusal).
+        const view = accountViewFor(email, today);
+        const outcome = postToBoard(boardStore(), {
+          email, display_name: String(req.body.display_name ?? ""),
+          text: String(req.body.text ?? ""), safety_hold: view.safety_hold,
+          at: new Date().toISOString(),
+        });
+        res.status(200).json({
+          ...accountViewFor(email, today),
+          retest: retestView(retestStore(), email, today),
+          self_check: selfCheckFeed(selfCheckStore(), email, 1),
+          ...doctorSurface(), ...boardSurface(), board_outcome: outcome.kind,
+          ...(outcome.kind === "held" ? { board_rule: outcome.rule } : {}),
+        });
+        return;
+      } else if (req.body?.action === "board_hide") {
+        hidePost(boardStore(), email, String(req.body.post_id ?? ""));
+      } else if (req.body?.action === "board_report") {
+        reportPost(boardStore(), email, String(req.body.post_id ?? ""));
       } else if (req.body?.action === "doctor_clearance") {
         // S-A12 limits-return, gate path: the doctor cleared the
         // member and set limits; both land on the record (S-D07 ii).
@@ -99,6 +133,7 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
         retest: retestView(retestStore(), email, today),
         self_check: selfCheckFeed(selfCheckStore(), email, 1),
         ...doctorSurface(),
+        ...boardSurface(),
       });
     } catch (e) {
       res.status(400).json({ error: e instanceof Error ? e.message : String(e) });

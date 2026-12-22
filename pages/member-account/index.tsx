@@ -28,6 +28,83 @@ interface AccountView {
   doctor_summary?: { plan_name: string; text: string; legal_status: string; path: "gate" | "follow_up" } | null;
   follow_up?: { state: "open" | "disposed"; disposition: string | null; restrictions: string[] } | null;
   clearance_recorded?: string | null;
+  // S-C9b: the Shared Board feed + posting right + last outcome.
+  board?: { post_id: string; display_name: string; text: string; at: string; mine: boolean; held_rule: string | null }[];
+  board_can_post?: boolean;
+  board_outcome?: string;
+  board_rule?: string;
+}
+
+/** S-C9b — the Shared Board: members talking to members. The
+ *  standing line at the top is the design's promise, kept in the
+ *  open: the business never posts and never replies here. */
+function BoardSection({ view, act }: {
+  view: AccountView;
+  act: (body: Record<string, string | string[]>) => Promise<AccountView | null>;
+}) {
+  const [name, setName] = useState("");
+  const [text, setText] = useState("");
+  const [note, setNote] = useState<string | null>(null);
+  const feed = view.board ?? [];
+  const submit = async () => {
+    const next = await act({ action: "board_post", display_name: name, text });
+    if (!next) return;
+    if (next.board_outcome === "posted") { setText(""); setNote("Posted — thank you for sharing it."); }
+    else if (next.board_outcome === "held") setNote(`Not posted — the board's rules: ${next.board_rule ?? "that trips a board rule"}.`);
+    else if (next.board_outcome === "support") setNote("That one isn't for the board — questions about your account are answered by the pages of this site, starting with your account summary above. Nothing here is answered by the business.");
+    else if (next.board_outcome === "refused_safety_hold") setNote("Your safety step comes first — once your clearance is recorded, you can post. Reading is open now.");
+    else if (next.board_outcome === "refused_name") setNote("Sign with a plain first name (letters only) — no emails, numbers, or handles.");
+    else if (next.board_outcome === "refused_empty") setNote("Write something first.");
+  };
+  return (
+    <section style={{ border: "1px solid #999", padding: 12 }}>
+      <h2 style={{ marginTop: 0 }}>The Shared Board</h2>
+      <p>
+        <strong>This board is members talking to members.</strong> FL Best Trainer does not post
+        here and does not reply — nothing posted here is answered by the business. Share a win,
+        a milestone, a hard week gotten through. The board's rules are kept by the system: no
+        medical advice, no contact details, no links, no weight numbers.
+      </p>
+      {view.board_can_post ? (
+        <div>
+          <label>
+            Your first name{" "}
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} style={{ fontSize: 16, padding: 6 }} />
+          </label>
+          <br />
+          <label>
+            Your post{" "}
+            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} style={{ width: "100%", fontSize: 16, padding: 6 }} />
+          </label>
+          <br />
+          <button type="button" onClick={submit} style={{ minHeight: 48, padding: "0 22px", fontSize: 16 }}>
+            Post to the board
+          </button>
+        </div>
+      ) : (
+        <p><strong>Reading is open.</strong> Posting opens once your safety clearance is recorded — your doctor step comes first.</p>
+      )}
+      {note && <p role="status">{note}</p>}
+      {feed.length === 0 && <p>No posts yet — the first win could be yours.</p>}
+      {feed.map((p) => (
+        <article key={p.post_id} style={{ borderTop: "1px solid #ccc", padding: "8px 0" }}>
+          <p style={{ margin: "2px 0" }}><strong>{p.display_name}</strong> · {p.at.slice(0, 10)}</p>
+          <p style={{ margin: "2px 0", fontSize: 17 }}>{p.text}</p>
+          {p.held_rule && <p style={{ margin: "2px 0" }}><em>Held by the board's rules ({p.held_rule}) — only you can see this.</em></p>}
+          {!p.mine && (
+            <span>
+              <button type="button" onClick={() => act({ action: "board_hide", post_id: p.post_id })} style={{ minHeight: 40, marginRight: 8 }}>
+                Hide from my view
+              </button>
+              <button type="button" onClick={() => act({ action: "board_report", post_id: p.post_id })} style={{ minHeight: 40 }}>
+                Report
+              </button>
+            </span>
+          )}
+        </article>
+      ))}
+    </section>
+  );
 }
 
 const LIMIT_OPTIONS: { flag: string; label: string }[] = [
@@ -188,12 +265,15 @@ export default function MemberAccountPage() {
     if (saved) { setEmail(saved); void load(saved); }
   }, [load]);
 
-  const act = async (body: Record<string, string | string[]>) => {
+  const act = async (body: Record<string, string | string[]>): Promise<AccountView | null> => {
     const res = await fetch("/api/member-account", {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ email, ...body }),
     });
-    if (res.ok) setView(await res.json());
+    if (!res.ok) return null;
+    const next = (await res.json()) as AccountView;
+    setView(next);
+    return next;
   };
 
   return (
@@ -222,6 +302,7 @@ export default function MemberAccountPage() {
             </section>
           )}
           <DoctorSection view={view} act={act} />
+          <BoardSection view={view} act={act} />
           <h2>What you own</h2>
           {view.owns.length === 0 && <p>Nothing yet.</p>}
           {view.owns.map((line) => <p key={line}>{line}</p>)}
