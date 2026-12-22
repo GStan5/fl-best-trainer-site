@@ -282,6 +282,18 @@ function log(
   });
 }
 
+/** The journal writer, exported for the wired driver (S-B2b):
+ *  direct-door deliveries (membership / annual / Starter) settle
+ *  outside receiveWebhook, but their deliveries belong in the same
+ *  webhook_log — one journal for every delivery the system answers,
+ *  whichever path settled it. */
+export function appendWebhookLog(
+  book: CheckoutBook, provider: string, eventId: string | null,
+  outcome: WebhookOutcome, verified: boolean, detail: string, now: number,
+): void {
+  log(book, provider, eventId, outcome, verified, detail, now);
+}
+
 function consume(book: CheckoutBook, eventId: string, outcome: WebhookOutcome): void {
   book.processed_events[eventId] = outcome;
 }

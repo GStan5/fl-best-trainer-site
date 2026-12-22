@@ -25,7 +25,7 @@
 
 import { redeemBridgeCredit } from "./bridge";
 import {
-  beginCheckout, createCheckoutBook, openFailureCase, receiveWebhook,
+  appendWebhookLog, beginCheckout, createCheckoutBook, openFailureCase, receiveWebhook,
   resolveOpenDeclinedCasesForAttempts, type CheckoutBook,
 } from "./checkout-flow";
 import type { OnlineConfirmationFacts } from "./confirmation-email";
@@ -85,6 +85,13 @@ interface DirectSession {
   reason: string;
   label: string;
   membership?: { req: EnrolmentRequest; resolved: MembershipResolved };
+  // S-B2b: the session IS this door's attempt record, carrying the
+  // same lifecycle vocabulary as the book's attempts (open → settled
+  // / payment_failed) plus the purchase it settled as. See the
+  // design record at directAttemptRecords below.
+  status: "open" | "settled" | "payment_failed";
+  settled_purchase_id: string | null;
+  created_at: string;
 }
 
 export interface WiredContext {
@@ -275,6 +282,7 @@ export async function beginWiredCheckout(
     provider_session_id: session.provider_session_id, attempt_key: attemptKey,
     door, person_id: personId, price: option.price, reason: option.reason,
     label: option.label, membership,
+    status: "open", settled_purchase_id: null, created_at: new Date(now).toISOString(),
   });
   return {
     door, label: option.label, price: option.price, price_reason: option.reason,
@@ -397,6 +405,9 @@ export async function receiveWiredWebhook(
     return { outcome: "unmatched", detail: "that payment report did not match this checkout — nothing settled", result: base };
   }
   if (event.kind === "payment_failed") {
+    direct.status = "payment_failed";
+    appendWebhookLog(ctx.book, "stripe", event.event_id ?? null, "payment_failed", true,
+      `direct ${direct.door} session ${direct.provider_session_id}: payment failed — no charge`, now);
     if (direct.membership) {
       const person = getPerson(r, direct.person_id);
       openFailureCase(ctx.book, r.business_id, {
@@ -421,6 +432,8 @@ export async function receiveWiredWebhook(
     event.provider_transaction_id &&
     person.purchases.some((p) => p.provider_transaction_id === event.provider_transaction_id)
   ) {
+    appendWebhookLog(ctx.book, "stripe", event.event_id ?? null, "duplicate_delivery", true,
+      `direct ${direct.door} session ${direct.provider_session_id}: transaction already settled — duplicate answered, nothing re-settled`, now);
     return {
       outcome: "duplicate_delivery",
       detail: "that payment was already settled — nothing was added twice",
@@ -456,6 +469,10 @@ export async function receiveWiredWebhook(
     startStarter(r, person, now, "standalone");
     purchaseId = purchase.purchase_id;
   }
+  direct.status = "settled";
+  direct.settled_purchase_id = purchaseId;
+  appendWebhookLog(ctx.book, "stripe", event.event_id ?? null, "settled", true,
+    `direct ${direct.door} session ${direct.provider_session_id}: settled as ${purchaseId ?? "a purchase"}`, now);
   save(ctx, r);
   // S-E4: exactly one confirmation email for this settlement; the
   // driver's transaction-id guard makes a replayed delivery a no-op.
@@ -525,4 +542,50 @@ export async function executeWiredRefund(
 /** The buyer's failure-case surface (dunning view). */
 export function wiredFailureViews(ctx: WiredContext, personId: string): FailureView[] {
   return buyerFailureViews(ctx.book, personId);
+}
+
+// ——— S-B2b: the direct doors' attempt record (design of record) ———
+//
+// The flagship door's attempts live in the CheckoutBook because the
+// book's attempt type is flagship-shaped by construction
+// (CheckoutAttempt.product: FlagshipProduct, a resolver snapshot, a
+// credit plan) — a membership cycle or a Starter purchase cannot
+// honestly fill those fields, and inventing flagship-shaped values
+// for them would corrupt the book the close reads.
+//
+// So the direct doors keep their attempt records HERE, in the wired
+// slice, in the same lifecycle vocabulary (open → settled /
+// payment_failed, the settled purchase id recorded), and their
+// deliveries are journalled into the SAME webhook_log the flagship
+// path writes (appendWebhookLog) — one delivery journal for the
+// whole system. If a future slice generalizes CheckoutAttempt
+// beyond the flagship shape, these records fold into the book then;
+// until then this split is the design, not an omission — the
+// audit's "no attempt seam" gap is closed by this record plus the
+// journal, and directAttemptRecords is the read the close and any
+// audit use.
+export interface DirectAttemptRecord {
+  provider_session_id: string;
+  attempt_key: string;
+  door: WiredDoorId;
+  person_id: string;
+  price: number;
+  price_reason: string;
+  status: "open" | "settled" | "payment_failed";
+  settled_purchase_id: string | null;
+  created_at: string;
+}
+
+export function directAttemptRecords(ctx: WiredContext): DirectAttemptRecord[] {
+  return [...ctx.direct_sessions.values()].map((s) => ({
+    provider_session_id: s.provider_session_id,
+    attempt_key: s.attempt_key,
+    door: s.door,
+    person_id: s.person_id,
+    price: s.price,
+    price_reason: s.reason,
+    status: s.status,
+    settled_purchase_id: s.settled_purchase_id,
+    created_at: s.created_at,
+  }));
 }
