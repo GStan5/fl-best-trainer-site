@@ -21,6 +21,7 @@ interface View {
   steps: string[]; steps_completed: Record<string, string>; steps_skipped: string[];
   status: string; resume_step: string | null; screen_status: string; clearance: string | null;
   doctor_recommendation_raised: boolean; triage_replacement_or_surgery: boolean;
+  follow_up: { state: "open" | "disposed"; disposition: string | null; restrictions: string[] } | null;
   baseline: { date: string | null; deferred_to_day1: boolean; test_id: string } | null;
   stated_problems: string[]; quiz_problem: string | null; a4_choices: A4Choice[];
   side_plan_choice: { plan_id: string; granted_at: string } | null; free_plan_banked: boolean;
@@ -57,6 +58,20 @@ const STEP_NAMES: Record<string, string> = {
 };
 const PLACE_LABELS: Record<string, string> = { home: "Home", hotel: "Hotel / travelling", outside: "Outside", gym: "Gym" };
 
+/** S-A12: the restriction set a doctor's limits are recorded in —
+ *  the screening-flag vocabulary in plain words. The member ticks
+ *  what their doctor named; the record keeps the flags, and the
+ *  program honours them (S-D07 ii). */
+const LIMIT_OPTIONS: { flag: string; label: string }[] = [
+  { flag: "heart_condition", label: "Heart condition or high blood pressure" },
+  { flag: "chest_pain", label: "Chest pain" },
+  { flag: "dizziness_balance", label: "Dizziness or balance problems" },
+  { flag: "chronic_condition", label: "Another chronic condition" },
+  { flag: "medication", label: "A medication I take" },
+  { flag: "bone_joint", label: "A bone, joint, or soft-tissue problem" },
+  { flag: "supervised_only", label: "Medically supervised activity only" },
+];
+
 export default function GetStartedPage() {
   const [view, setView] = useState<View | null>(null);
   const [config, setConfig] = useState<Config | null>(null);
@@ -79,6 +94,23 @@ export default function GetStartedPage() {
   const [a5Place, setA5Place] = useState<string>("home");
   const [sidePlan, setSidePlan] = useState<string | null>(null);
   const [sideSchedule, setSideSchedule] = useState<string | null>(null);
+  const [limits, setLimits] = useState<string[]>([]);
+
+  const toggleLimit = (flag: string) =>
+    setLimits((cur) => (cur.includes(flag) ? cur.filter((f) => f !== flag) : [...cur, flag]));
+
+  const limitsPicker = (
+    <fieldset style={{ border: "1px solid #d6d3d1", borderRadius: 10, padding: 12, margin: "10px 0" }}>
+      <legend style={{ fontSize: 16, fontWeight: 600, padding: "0 6px" }}>
+        Did your doctor set any limits? Tick what they named — the program follows them.
+      </legend>
+      {LIMIT_OPTIONS.map((o) => (
+        <label key={o.flag} style={{ display: "block", fontSize: 16, margin: "6px 0" }}>
+          <input type="checkbox" checked={limits.includes(o.flag)} onChange={() => toggleLimit(o.flag)} /> {o.label}
+        </label>
+      ))}
+    </fieldset>
+  );
 
   const load = useCallback(async (qs: string) => {
     const res = await fetch(`/api/get-started?${qs}`);
@@ -113,6 +145,22 @@ export default function GetStartedPage() {
       setA4Problem((cur) => cur ?? view.stated_problems[0] ?? view.quiz_problem);
     }
   }, [view]);
+
+  /** S-A12: fetch this record's doctor summary and save it as the
+   *  sheet the member prints for their doctor. */
+  async function downloadSummary() {
+    if (!view) return;
+    const d = await post({ action: "doctor_summary", record_id: view.record_id });
+    const summary = d.summary as { plan_name: string; text: string } | undefined;
+    if (!summary) return;
+    const blob = new Blob([summary.text], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "doctor-summary.txt";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   async function post(body: Record<string, unknown>): Promise<Record<string, unknown>> {
     const res = await fetch("/api/get-started", {
@@ -197,10 +245,54 @@ export default function GetStartedPage() {
               Your purchase is <strong>not</strong> cancelled and nothing about it changes while you
               wait — your plan is held ready, and setup picks up right here when you're cleared.
             </p>
+            <p style={S.p}>
+              Take this one-page summary to your doctor — it shows exactly what the program is,
+              and has a place for them to write any limits.
+            </p>
+            <button style={S.btn} disabled={busy} onClick={() => run(downloadSummary)}>
+              Download the summary for my doctor
+            </button>
+            {limitsPicker}
             <button style={S.btn} disabled={busy}
-              onClick={() => run(async () => { const d = await post({ action: "clearance", record_id: view.record_id }); setView(d.view as View); })}>
+              onClick={() => run(async () => { const d = await post({ action: "clearance", record_id: view.record_id, restrictions: limits }); setView(d.view as View); })}>
               My doctor has cleared me — continue
             </button>
+          </div>
+        )}
+
+        {view?.variant && view.doctor_recommendation_raised && view.follow_up?.state === "open" && view.status !== "incomplete_by_safety" && (
+          <div style={S.card}>
+            <h2 style={{ ...S.h2, marginTop: 0 }}>A doctor's go-ahead is recommended</h2>
+            <p style={S.p}>
+              Your safety screen raised a follow-up — not a stop. You can keep setting up and
+              training, and this stays here until it's settled: take the summary to your doctor,
+              then record what they said. If they set limits, the program follows them.
+            </p>
+            <button style={S.btn} disabled={busy} onClick={() => run(downloadSummary)}>
+              Download the summary for my doctor
+            </button>
+            {limitsPicker}
+            <div>
+              <button style={S.btn} disabled={busy}
+                onClick={() => run(async () => { const d = await post({ action: "follow_up_disposition", record_id: view.record_id, disposition: "cleared_with_limits", restrictions: limits }); setView(d.view as View); })}>
+                My doctor cleared me with the limits ticked above
+              </button>
+              <button style={S.btnAlt} disabled={busy}
+                onClick={() => run(async () => { const d = await post({ action: "follow_up_disposition", record_id: view.record_id, disposition: "member_confirmed_discussion" }); setView(d.view as View); })}>
+                I talked with my doctor — no limits
+              </button>
+            </div>
+          </div>
+        )}
+
+        {view?.variant && view.follow_up?.state === "disposed" && (
+          <div style={S.card}>
+            <p style={S.p}>
+              <strong>Doctor follow-up settled.</strong>{" "}
+              {view.follow_up.disposition === "cleared_with_limits"
+                ? `Your doctor's limits are on your record (${view.follow_up.restrictions.length} recorded) and your program follows them.`
+                : "You confirmed the conversation with your doctor — no limits recorded."}
+            </p>
           </div>
         )}
 

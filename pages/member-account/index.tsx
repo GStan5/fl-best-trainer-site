@@ -24,13 +24,111 @@ interface AccountView {
   resume_step: string | null; onboarding_complete: boolean; safety_hold: boolean;
   banked_side_plan_choice: boolean; week: DayView[]; retest?: RetestView;
   self_check?: { completed_weeks: number[]; missed_weeks: number[]; daily_life: { week_index: number; item: string; change: string }[] };
+  // S-A12: the doctor summary + follow-up state (API-carried).
+  doctor_summary?: { plan_name: string; text: string; legal_status: string; path: "gate" | "follow_up" } | null;
+  follow_up?: { state: "open" | "disposed"; disposition: string | null; restrictions: string[] } | null;
+  clearance_recorded?: string | null;
+}
+
+const LIMIT_OPTIONS: { flag: string; label: string }[] = [
+  { flag: "heart_condition", label: "Heart condition or high blood pressure" },
+  { flag: "chest_pain", label: "Chest pain" },
+  { flag: "dizziness_balance", label: "Dizziness or balance problems" },
+  { flag: "chronic_condition", label: "Another chronic condition" },
+  { flag: "medication", label: "A medication I take" },
+  { flag: "bone_joint", label: "A bone, joint, or soft-tissue problem" },
+  { flag: "supervised_only", label: "Medically supervised activity only" },
+];
+
+/** S-A12 — the doctor section: the generated summary as a download,
+ *  and the limits-return for whichever A2 path the member is on. */
+function DoctorSection({ view, act }: { view: AccountView; act: (body: Record<string, string | string[]>) => void }) {
+  const [limits, setLimits] = useState<string[]>([]);
+  const summary = view.doctor_summary;
+  if (!summary) return null;
+  const toggle = (flag: string) =>
+    setLimits((cur) => (cur.includes(flag) ? cur.filter((f) => f !== flag) : [...cur, flag]));
+  const download = () => {
+    const blob = new Blob([summary.text], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "doctor-summary.txt";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  const picker = (
+    <fieldset style={{ border: "1px solid #999", padding: 12, margin: "10px 0" }}>
+      <legend style={{ fontSize: 16, fontWeight: 600, padding: "0 6px" }}>
+        Did your doctor set any limits? Tick what they named — the program follows them.
+      </legend>
+      {LIMIT_OPTIONS.map((o) => (
+        <label key={o.flag} style={{ display: "block", fontSize: 16, margin: "6px 0" }}>
+          <input type="checkbox" checked={limits.includes(o.flag)} onChange={() => toggle(o.flag)} /> {o.label}
+        </label>
+      ))}
+    </fieldset>
+  );
+  return (
+    <section style={{ border: "1px solid #999", padding: 12 }}>
+      <h2 style={{ marginTop: 0 }}>For your doctor</h2>
+      <p>
+        This one-page summary shows your doctor exactly what your program ({summary.plan_name}) is,
+        with a place for them to write any limits.
+      </p>
+      <button type="button" onClick={download} style={{ minHeight: 48, padding: "0 22px", fontSize: 16 }}>
+        Download the summary for my doctor
+      </button>
+      {summary.path === "gate" && !view.clearance_recorded && (
+        <>
+          {picker}
+          <button type="button" onClick={() => act({ action: "doctor_clearance", restrictions: limits })}
+            style={{ minHeight: 48, padding: "0 22px", fontSize: 16 }}>
+            My doctor has cleared me — record it
+          </button>
+        </>
+      )}
+      {summary.path === "gate" && view.clearance_recorded && (
+        <p>Your clearance is recorded{view.follow_up ? "" : ""} — your week is below.</p>
+      )}
+      {summary.path === "follow_up" && view.follow_up?.state === "open" && (
+        <>
+          {picker}
+          <button type="button" onClick={() => act({ action: "follow_up_disposition", disposition: "cleared_with_limits", restrictions: limits })}
+            style={{ minHeight: 48, padding: "0 22px", fontSize: 16, marginRight: 8 }}>
+            My doctor cleared me with the limits ticked above
+          </button>
+          <button type="button" onClick={() => act({ action: "follow_up_disposition", disposition: "member_confirmed_discussion" })}
+            style={{ minHeight: 48, padding: "0 22px", fontSize: 16 }}>
+            I talked with my doctor — no limits
+          </button>
+        </>
+      )}
+      {summary.path === "follow_up" && view.follow_up?.state === "disposed" && (
+        <p>
+          Settled with your doctor
+          {view.follow_up.disposition === "cleared_with_limits"
+            ? ` — ${view.follow_up.restrictions.length} limit(s) on your record, and your program follows them.`
+            : " — no limits recorded."}
+        </p>
+      )}
+    </section>
+  );
 }
 
 function SelfCheckForm({ onSubmit }: { onSubmit: (body: Record<string, string>) => void }) {
   const [sessions, setSessions] = useState("most");
   const [body, setBody] = useState("fine");
+  const [dizziness, setDizziness] = useState(false);
+  const [formFailed, setFormFailed] = useState(false);
   return (
-    <form onSubmit={(e) => { e.preventDefault(); onSubmit({ week_index: "1", sessions, body }); }}>
+    <form onSubmit={(e) => {
+      e.preventDefault();
+      onSubmit({
+        week_index: "1", sessions, body,
+        dizziness: dizziness ? "yes" : "no", form_check_failed: formFailed ? "yes" : "no",
+      });
+    }}>
       <label>How many of your sessions did you do this week?{" "}
         <select value={sessions} onChange={(e) => setSessions(e.target.value)}>
           <option value="all">All of them</option><option value="most">Most</option>
@@ -44,8 +142,20 @@ function SelfCheckForm({ onSubmit }: { onSubmit: (body: Record<string, string>) 
           <option value="sharp_pain">Sharp pain, dizziness, or numbness</option>
         </select></label>
       <br />
+      {/* S-A6c surface: the two triggers the lib wires to the same
+          boundary path as sharp pain. */}
+      <label>
+        <input type="checkbox" checked={dizziness} onChange={(e) => setDizziness(e.target.checked)} />{" "}
+        I felt dizzy, or lost my balance, this week
+      </label>
+      <br />
+      <label>
+        <input type="checkbox" checked={formFailed} onChange={(e) => setFormFailed(e.target.checked)} />{" "}
+        I couldn't keep good form on an exercise this week
+      </label>
+      <br />
       <button type="submit">Save my check</button>
-      {body === "sharp_pain" && <p><strong>Stop and get checked</strong> if you have sharp pain, numbness or tingling, or pain that does not settle. Your summary for your doctor is on your account.</p>}
+      {(body === "sharp_pain" || dizziness || formFailed) && <p><strong>Stop and get checked</strong> if you have sharp pain, numbness or tingling, or pain that does not settle. Your summary for your doctor is below, on this page.</p>}
     </form>
   );
 }
@@ -78,7 +188,7 @@ export default function MemberAccountPage() {
     if (saved) { setEmail(saved); void load(saved); }
   }, [load]);
 
-  const act = async (body: Record<string, string>) => {
+  const act = async (body: Record<string, string | string[]>) => {
     const res = await fetch("/api/member-account", {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ email, ...body }),
@@ -111,6 +221,7 @@ export default function MemberAccountPage() {
               <strong>Your program is paused for a safety step.</strong> Once your clearance is recorded, your week appears here.
             </section>
           )}
+          <DoctorSection view={view} act={act} />
           <h2>What you own</h2>
           {view.owns.length === 0 && <p>Nothing yet.</p>}
           {view.owns.map((line) => <p key={line}>{line}</p>)}

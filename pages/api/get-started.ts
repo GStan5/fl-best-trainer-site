@@ -16,8 +16,9 @@ import { EQUIPMENT_OPTIONS, PARQ_QUESTIONS, TRAINING_PLACES, TRIGGERS } from "..
 import { PROBLEM_LIST } from "../../lib/onboarding/problems";
 import {
   captureReferral, completeA1, completeA2, completeA3, completeA4, completeA5, completeA6, completeA6Side,
-  createRecord, recordClearance, startOnboarding,
+  createRecord, recordClearance, recordFollowUpDisposition, startOnboarding,
 } from "../../lib/onboarding/flow";
+import { doctorSummaryForRecord, validRestrictions } from "../../lib/doctor-summary/surface";
 import { a4ChoicesForProblem, buildOnboardingView } from "../../lib/onboarding/view";
 import { PRODUCTION_CATALOG } from "../../lib/side-plan-shelf/production-catalog";
 import { shelfState } from "../../lib/side-plan-shelf/engine";
@@ -96,7 +97,26 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
         return res.status(200).json({ view: view(id), outcome });
       }
       case "clearance": {
-        recordClearance(store, id, at);
+        // S-A12 limits-return: the doctor's written limits come back
+        // with the clearance and are recorded with it (S-D07 ii).
+        recordClearance(store, id, at, validRestrictions(body.restrictions));
+        return res.status(200).json({ view: view(id) });
+      }
+      case "doctor_summary": {
+        // S-A12: the generated sheet for this record's doctor path.
+        const summary = doctorSummaryForRecord(store.get(id)!);
+        if (!summary) {
+          return res.status(400).json({ error: "Your screen doesn't call for a doctor summary — nothing to download." });
+        }
+        return res.status(200).json({ summary });
+      }
+      case "follow_up_disposition": {
+        // S-A12 limits-return, recommendation path (S-D07 i).
+        const disposition = body.disposition === "member_confirmed_discussion"
+          ? "member_confirmed_discussion" : "cleared_with_limits";
+        recordFollowUpDisposition(store, id, {
+          disposition, restrictions: validRestrictions(body.restrictions),
+        }, at);
         return res.status(200).json({ view: view(id) });
       }
       case "a3": {

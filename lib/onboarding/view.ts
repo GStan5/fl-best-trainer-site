@@ -26,6 +26,13 @@ export interface OnboardingView {
   screen_status: ScreenStatus;
   clearance: string | null;
   doctor_recommendation_raised: boolean;
+  /** S-D07(i)/S-A12: the follow-up state, for the surfaces that
+   *  carry the doctor summary + disposition (never the answers). */
+  follow_up: {
+    state: "open" | "disposed";
+    disposition: string | null;
+    restrictions: string[];
+  } | null;
   triage_replacement_or_surgery: boolean;
   baseline: { date: string | null; deferred_to_day1: boolean; test_id: string } | null;
   stated_problems: string[];
@@ -63,6 +70,13 @@ export function buildOnboardingView(record: AnswerRecord, catalog: ShelfCatalog,
     clearance: record.parq?.clearance ?? null,
     doctor_recommendation_raised:
       record.parq?.clearance === "clear_doctor_recommended" || record.triage?.replacement_or_surgery === true,
+    follow_up: record.parq?.follow_up
+      ? {
+          state: record.parq.follow_up.state,
+          disposition: record.parq.follow_up.disposition,
+          restrictions: [...record.parq.follow_up.restrictions],
+        }
+      : null,
     triage_replacement_or_surgery: record.triage?.replacement_or_surgery === true,
     baseline: record.baseline ? { ...record.baseline } : null,
     stated_problems: [...record.stated_problems],
