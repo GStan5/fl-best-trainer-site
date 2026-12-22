@@ -140,6 +140,31 @@ test("founding-annual door (Grand Slam shape): with no launch declared, the engi
   assert.equal(settled.outcome, "settled");
 });
 
+test("B-11 Grand Slam walk: a Grand Slam founder-price holder settles the founding annual at $1,017 — no spot taken, no count moved", async () => {
+  const root = mkdtempSync(join(tmpdir(), "wired-"));
+  const { ctx, transport } = makeCtx(root);
+  const person = ensurePerson(ctx, "gs-annual@example.com", T0);
+  // The holder flag is the Grand Slam purchase's mark (F4): the
+  // founder price without a spot, outside the founding offer's
+  // window and cap entirely.
+  const store = ctx.store;
+  const r0 = store.loadRegistry();
+  getPerson(r0, person.person_id).grand_slam_founder = true;
+  store.saveRegistry(r0);
+  const door = wiredDoorOptions(ctx, person.person_id, T0, "offer").find((d) => d.door === "annual_founding")!;
+  assert.equal(door.price, 1017); // the founding annual — not top's $2,166
+  const begun = await beginWiredCheckout(ctx, person.person_id, "annual_founding", T0);
+  assert.equal(begun.price, 1017);
+  const settled = await pay(ctx, transport, begun.provider_session_id!, T0);
+  assert.equal(settled.outcome, "settled");
+  const after = getPerson(store.loadRegistry(), person.person_id);
+  const buy = after.purchases.find((b) => b.product_kind === "membership_annual")!;
+  assert.ok(buy);
+  assert.equal(buy.amount_paid, 1017);
+  const reg = store.loadRegistry();
+  assert.equal(reg.founding_spots.length, 0); // no spot created, no count moved
+});
+
 test("B-08 referral settlement, end to end through the wired flagship path: the referrer's count moves when the buyer settles", async () => {
   const root = mkdtempSync(join(tmpdir(), "wired-"));
   const { ctx, transport } = makeCtx(root);
