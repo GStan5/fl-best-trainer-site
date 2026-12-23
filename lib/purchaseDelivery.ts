@@ -1,6 +1,8 @@
 import fs from "fs";
 import path from "path";
 import { sendMail, mailerConfigured, receiptFrom } from "./mailer";
+import { recordSend } from "./email-tracking/store";
+import type { SqlTag } from "./newsletter";
 
 // Independent for Life — purchase delivery emails (2026-10-08, Gavin
 // sign-off day). Called by the NEW online webhook route only; the
@@ -36,8 +38,24 @@ const SIGN_OFF = `<p>Stay strong,<br/>Gavin Stanifer, NASM Certified Personal Tr
 export async function sendPurchaseEmail(
   product: OnlineProduct,
   email: string,
-  sessionId: string
+  sessionId: string,
+  // ET-2 (PLAN-021): delivery sends write their send row too.
+  // Optional so existing callers keep working; the online webhook
+  // passes its sql.
+  sql?: SqlTag | null
 ): Promise<void> {
+  // One send-row writer for every branch below (ET-2): the row is
+  // written after the branch's send succeeds, with the branch's
+  // subject.
+  const logSent = async (subject: string) => {
+    await recordSend(sql ?? null, {
+      email,
+      kind: "purchase-delivery",
+      subject,
+      status: "sent",
+      pieceId: `purchase-delivery:${product}`,
+    });
+  };
   // Transactional delivery mail — shared mailer, no marketing footer.
   if (!mailerConfigured()) {
     throw new Error("No mail transport configured — cannot send purchase email");
@@ -70,6 +88,7 @@ export async function sendPurchaseEmail(
       `,
       attachments,
     });
+    await logSent("Your 4-Week Starter Plan is here");
     return;
   }
 
@@ -87,6 +106,7 @@ export async function sendPurchaseEmail(
         ${SIGN_OFF}
       `,
     });
+    await logSent("Your Independent for Life — Self-Study program is here");
     return;
   }
 
@@ -110,4 +130,5 @@ export async function sendPurchaseEmail(
       ${SIGN_OFF}
     `,
   });
+  await logSent(`You're in — Independent for Life ${tier}`);
 }

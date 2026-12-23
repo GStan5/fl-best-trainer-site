@@ -1,4 +1,6 @@
 import { sendMail, mailerConfigured } from "./mailer";
+import { recordSend } from "./email-tracking/store";
+import type { SqlTag } from "./newsletter";
 
 // Order-confirmation email for IN-PERSON class purchases (single
 // session, 10-class package, private packages) bought online through
@@ -102,7 +104,11 @@ export function buildClassPurchaseConfirmationEmail(c: ClassPurchaseConfirmation
 
 export async function sendClassPurchaseConfirmationEmail(
   to: string,
-  confirmation: ClassPurchaseConfirmation
+  confirmation: ClassPurchaseConfirmation,
+  // ET-2 (PLAN-021): transactional sends write their send row too.
+  // Optional so every existing caller keeps working; the Stripe
+  // process-success route passes its sql.
+  sql?: SqlTag | null
 ): Promise<void> {
   if (!mailerConfigured()) {
     throw new Error("Gmail env not set — cannot send purchase confirmation email");
@@ -114,5 +120,12 @@ export async function sendClassPurchaseConfirmationEmail(
     subject,
     html,
     text,
+  });
+  await recordSend(sql ?? null, {
+    email: to,
+    kind: "class-purchase-confirmation",
+    subject,
+    status: "sent",
+    pieceId: "class-purchase-confirmation",
   });
 }

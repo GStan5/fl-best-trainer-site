@@ -152,7 +152,14 @@ export default async function handler(
     if (claim === "sent") {
       return res.status(200).json({ received: true, deduped: true });
     }
-    await sendPurchaseEmail(product, email, session.id);
+    await sendPurchaseEmail(
+      product,
+      email,
+      session.id,
+      process.env.DATABASE_URL
+        ? (await import("../../../lib/database")).default
+        : null
+    );
     await setStatus(event.id, "sent");
     // Post-purchase sequence (research B7, wired 2026-11-23): enroll
     // the buyer and send step 1 (the thank-you) right now, so it

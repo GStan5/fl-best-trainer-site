@@ -116,6 +116,28 @@ export default function PrivacyPolicy() {
               </li>
             </ul>
 
+            <h2>4A. Email Measurement</h2>
+            <p>
+              Our marketing emails (the guide follow-ups and the weekly
+              letter) carry a small invisible image and tracked links.
+              That tells us whether an email was opened and which links
+              were clicked, so we can learn what actually helps and stop
+              sending what does not. Our email provider also tells us
+              whether an email was delivered, bounced, or marked as
+              spam. When you answer one of our surveys, your answers are
+              stored with the survey they belong to; surveys we describe
+              as anonymous are stored in a way that cannot be linked
+              back to you. Receipts, booking confirmations, and class
+              notices are never tracked this way.
+            </p>
+            <p>
+              These email measurement records are kept for 24 months,
+              then deleted or combined into totals that no longer
+              identify anyone. They are only ever read inside FL Best
+              Trainer — by Gavin and his assistant — and are never sold
+              or shared.
+            </p>
+
             <h2>5. Cookies</h2>
             <p>
               Cookies are small files a website saves in your browser. We use

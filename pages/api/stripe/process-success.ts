@@ -187,7 +187,7 @@ export default async function handler(
             ? Number(balanceRows[0]?.private_sessions_remaining ?? sessions)
             : Number(balanceRows[0]?.weightlifting_classes_remaining ?? sessions),
           balanceLabel: isPrivate ? "private sessions" : "class sessions",
-        });
+        }, sql);
       } catch (emailError) {
         console.error(
           "Purchase recorded but confirmation email failed:",

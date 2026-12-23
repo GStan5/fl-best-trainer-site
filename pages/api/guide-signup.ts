@@ -8,6 +8,8 @@ import {
   normalizeEmail,
   type SqlTag,
 } from "../../lib/newsletter";
+import { ensureEmailTrackingTables } from "../../lib/email-tracking/schema";
+import { recordConsent } from "../../lib/email-tracking/store";
 import { NEWSLETTER_SEND_GATE_ON } from "../../lib/ladder";
 import { getPostById } from "../../utils/markdown";
 import { mailerConfigured } from "../../lib/mailer";
@@ -187,6 +189,68 @@ async function saveSubscriber(
   }
 }
 
+// ET-4 (PLAN-021): the full consent record (PLAN-020 §10.2) for
+// every guide-signup capture — address, source, partner ID where a
+// partner carried her, first-touch UTM, the exact offer text she
+// responded to, and what she was told she would receive. The
+// surface may send the offer/told-receive lines it actually showed
+// (body fields offer_text / told_receive, capped); the fallback for
+// the guide source is the promise email 0 itself makes, in this
+// file above: the guide now, three short tips over the next week,
+// then one useful idea a week. Best-effort like every save here —
+// a failed consent write never breaks the download chain, but it is
+// logged, and §7b's gate treats an unproducible record as
+// unconsented.
+function normalizeShortText(raw: unknown, cap: number): string | null {
+  if (typeof raw !== "string") return null;
+  const v = raw.trim().slice(0, cap);
+  return v === "" ? null : v;
+}
+
+async function saveConsentRecord(
+  email: string,
+  source: string,
+  attribution: {
+    postId?: string | null;
+    utmSource?: string | null;
+    utmMedium?: string | null;
+    utmCampaign?: string | null;
+  },
+  partnerId: string | null,
+  offerText: string | null,
+  toldReceive: string | null
+): Promise<void> {
+  if (!process.env.DATABASE_URL) return;
+  try {
+    const { default: sql } = (await import("../../lib/database")) as {
+      default: SqlTag;
+    };
+    await ensureEmailTrackingTables(sql);
+    await recordConsent(sql, {
+      email,
+      source,
+      partnerId,
+      postId: attribution.postId ?? null,
+      utmSource: attribution.utmSource ?? null,
+      utmMedium: attribution.utmMedium ?? null,
+      utmCampaign: attribution.utmCampaign ?? null,
+      offerText:
+        offerText ??
+        (source === "guide"
+          ? "Your free Independent for Life 7-Day Starter Guide"
+          : null),
+      toldReceive:
+        toldReceive ??
+        (source === "guide"
+          ? "The guide now; three short tips over the next week; then one useful idea a week."
+          : null),
+      confirmationState: "confirmed",
+    });
+  } catch (err) {
+    console.error("[guide-signup] Consent record failed (continuing):", err);
+  }
+}
+
 async function sendGuideEmail(
   firstName: string,
   email: string,
@@ -329,8 +393,22 @@ export default async function handler(
       .json({ error: "Please provide your first name and a valid email." });
   }
 
+  // ET-4: partner ID (PLAN-020 §4.0 — a partner who carried her is
+  // credited on the record) and the offer lines the surface showed.
+  const partnerId = normalizeShortText(req.body?.partner_id, 60);
+  const offerText = normalizeShortText(req.body?.offer_text, 500);
+  const toldReceive = normalizeShortText(req.body?.told_receive, 500);
+
   await saveLead(firstName, email, source, attribution, firstTouch);
   await saveSubscriber(firstName, email, source);
+  await saveConsentRecord(
+    email,
+    source,
+    attribution,
+    partnerId,
+    offerText,
+    toldReceive
+  );
   await sendGuideEmail(firstName, email, source);
 
   return res.status(200).json({

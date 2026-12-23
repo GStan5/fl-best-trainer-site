@@ -199,6 +199,7 @@ export function renderEmailFooterHtml(opts: {
     ${socialLinksHtml()}
     ${forward}
     <p style="margin: 0 0 10px;">${escapeHtml(whyYouGetThisLine(opts.source))}</p>
+    <p style="margin: 0 0 10px;">We count opens and link clicks on these emails to learn what actually helps. Receipts and class notices are never tracked that way.</p>
     <p style="margin: 0 0 10px;">${opts.footerBusiness}<br />${opts.footerAddress}</p>
     <p style="margin: 0;"><a href="${opts.unsubscribeUrl}" style="color: #1D4ED8; text-decoration: underline;">Unsubscribe</a> any time. One click, no questions.</p>
   `;
@@ -226,6 +227,7 @@ export function renderEmailFooterText(opts: {
     ...(socials ? [socials] : []),
     ...(opts.forwardLine ? [FORWARD_LINE] : []),
     whyYouGetThisLine(opts.source),
+    "We count opens and link clicks on these emails to learn what actually helps. Receipts and class notices are never tracked that way.",
     opts.footerBusiness,
     opts.footerAddress,
     `Unsubscribe any time: ${opts.unsubscribeUrl}`,

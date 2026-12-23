@@ -1275,17 +1275,41 @@ export async function logEmailSend(
     // only channel today — every existing caller omits it and gets
     // 'email'. A future SMS sender passes 'sms'.
     channel?: string;
+    // ET-2 (PLAN-021): send identity — piece / provider message /
+    // variation / slot / assignment / test snapshot. Optional for
+    // every existing caller; the columns are additive (see
+    // lib/email-tracking/schema.ts).
+    pieceId?: string | null;
+    providerMessageId?: string | null;
+    variationId?: string | null;
+    slotId?: string | null;
+    assignment?: string | null;
+    testSnapshotRef?: string | null;
   }
 ): Promise<void> {
   if (!sql) return; // no DB (e.g. guide signup without DATABASE_URL) — skip the log
   try {
     await sql`
-      INSERT INTO email_sends (email, kind, subject, status, channel)
-      VALUES (${normalizeEmail(opts.email)}, ${opts.kind}, ${opts.subject}, ${opts.status}, ${opts.channel ?? "email"})
+      INSERT INTO email_sends (email, kind, subject, status, channel, piece_id, provider_message_id, variation_id, slot_id, assignment, test_snapshot_ref)
+      VALUES (${normalizeEmail(opts.email)}, ${opts.kind}, ${opts.subject}, ${opts.status}, ${opts.channel ?? "email"}, ${opts.pieceId ?? null}, ${opts.providerMessageId ?? null}, ${opts.variationId ?? null}, ${opts.slotId ?? null}, ${opts.assignment ?? null}, ${opts.testSnapshotRef ?? null})
     `;
   } catch (err) {
-    // The audit log must never break a send.
-    console.error("[newsletter] email_sends log failed (continuing):", err);
+    // The audit log must never break a send — unless the fail-loud
+    // flag is on (PLAN-021 ET-2: EMAIL_SENDLOG_FAIL_LOUD=1 surfaces
+    // a writer defect as an error instead of a silent gap; the flag
+    // name lives in lib/email-tracking/config.ts).
+    if (process.env.EMAIL_SENDLOG_FAIL_LOUD === "1") throw err;
+    // Degradation path: on a database where the ET-2 columns have
+    // not landed yet (ensureEmailTrackingTables has not run), fall
+    // back to the legacy insert so the send is still logged.
+    try {
+      await sql`
+        INSERT INTO email_sends (email, kind, subject, status, channel)
+        VALUES (${normalizeEmail(opts.email)}, ${opts.kind}, ${opts.subject}, ${opts.status}, ${opts.channel ?? "email"})
+      `;
+    } catch {
+      console.error("[newsletter] email_sends log failed (continuing):", err);
+    }
   }
 }
 

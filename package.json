@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test lib/ladder.test.ts lib/flagship.test.ts"
+    "test": "node --test lib/ladder.test.ts lib/flagship.test.ts lib/email-tracking/core.test.ts",
+    "test:email-tracking-store": "node -r sucrase/register --test lib/email-tracking/store.test.ts"
   },
   "dependencies": {
     "@clerk/clerk-react": "^5.31.4",
