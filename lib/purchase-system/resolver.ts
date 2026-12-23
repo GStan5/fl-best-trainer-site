@@ -341,7 +341,8 @@ export function recordSettledPurchase(
     // Credit basis (§5.2): the amount actually paid, recorded at
     // purchase in state pending_retest. S3 owns opening the window
     // at the first retest and computing its close. The consumption
-    // amendment's DP-3 (DEFAULT-PENDING, config-ruled) settles what
+    // amendment's DP-3 (DECIDED 2026-12-23, Gavin's tap — Decision
+    // 10, ruled as implemented) settles what
     // the basis is when CREDIT paid part of the price: the resolver
     // amount minus the GENERAL-credit portion — general credit is
     // money already returned once as a remedy or reward, and

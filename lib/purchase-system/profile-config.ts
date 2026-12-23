@@ -128,12 +128,12 @@ export interface CreditTypeRow {
 }
 
 /** The credit-consumption row (credit-consumption spec §5): the
- *  DP-1..DP-6 recommended defaults the build proceeds under, plus
- *  the A.5 buyer-visible copy. ALL of it is DEFAULT-PENDING-GAVIN:
- *  the defaults are recommendations the owner has not ruled on, and
- *  the copy is DRAFT wording that has not passed the wording gate.
- *  Both live here as data so a ruling changes behaviour and wording
- *  with no code change (the amendment's criterion 11). */
+ *  DP-1..DP-6 defaults the build proceeds under, plus the A.5
+ *  buyer-visible copy. The defaults are DECIDED (2026-12-23,
+ *  Gavin's tap — Decision 10, ruled as implemented); the copy is
+ *  DRAFT wording that has not passed the wording gate. Both live
+ *  here as data so a ruling changes behaviour and wording with no
+ *  code change (the amendment's criterion 11). */
 export interface CreditConsumptionRow {
   defaults: {
     first_block_auto_apply: boolean; // DP-1
@@ -211,10 +211,10 @@ export const PROFILE_CONFIG_ROWS: ProfileConfigRow[] = [
     source: "Decided record (membership-flows spec §4) — the founding offer ends when the 20 spots fill or 30 days after launch, whichever comes first" },
   { key: "founding_window_opens_at", value: "", status: "working_value",
     source: "WORKING VALUE — the business is not launched (membership-flows spec §3); the founding window opens at launch, a date the owner declares. Empty means the window has not opened; go-live wiring sets the launch timestamp here — a data move, never a code change" },
-  { key: "founding_spot_release_on_end", value: false, status: "working_value",
-    source: "DEFAULT-PENDING-GAVIN (membership-flows spec §11, DP-2) — recommended default implemented: a departed founder's spot does NOT return to the pool (the 20 are the founding cohort; a returned founder enrols at the regular top price unless spots remain unfilled). False = spots retire; true = spots release back to the pool. Both behaviours are built and tested (criterion F4-4)" },
-  { key: "membership_guarantee_claim_days", value: 30, status: "working_value",
-    source: "DEFAULT-PENDING-GAVIN (membership-flows spec §11, DP-6) — recommended default implemented: the membership-guarantee claim window is 30 days from the retest result, matching the flagship guarantee's decided 30 days. No length is recorded for the membership claim itself; the owner's number is a config change" },
+  { key: "founding_spot_release_on_end", value: false, status: "decided",
+    source: "DECIDED 2026-12-23 (Gavin's tap — Decision 10, ruled as implemented; membership-flows spec §11, DP-2): a departed founder's spot does NOT return to the pool (the 20 are the founding cohort; a returned founder enrols at the regular top price unless spots remain unfilled). False = spots retire; true = spots release back to the pool. Both behaviours are built and tested (criterion F4-4)" },
+  { key: "membership_guarantee_claim_days", value: 30, status: "decided",
+    source: "DECIDED 2026-12-23 (Gavin's tap — Decision 10, ruled as implemented; membership-flows spec §11, DP-6): the membership-guarantee claim window is 30 days from the retest result, matching the flagship guarantee's decided 30 days" },
   { key: "membership_guarantee_cycles_per_window", value: 3, status: "decided",
     source: "Adopted 2026-11-30 (membership-flows spec §9.1) — the membership guarantee retests every 3 cycles on the three-ability test" },
   { key: "membership_guarantee_complete_weeks", value: 12, status: "decided",
@@ -365,7 +365,7 @@ export const PROFILE_CONFIG_ROWS: ProfileConfigRow[] = [
       },
     },
     status: "working_value",
-    source: "DEFAULT-PENDING-GAVIN (credit-consumption spec §5, DP-1..DP-6) — the RECOMMENDED defaults, implemented until the owner rules: DP-1 first-block auto-apply, DP-2 general credit auto-apply (no opt-out toggle), DP-3 bridge basis = resolver amount minus the general-credit portion (the first-block portion counts), DP-4 like-for-like refund restoration, DP-5 the guarantee split (cash for the card portion, credit restored as credit, printed before confirmation), DP-6 bridge excess stays bridge credit in its window. The copy block is the amendment's A.5 DRAFT wording — draft, not approved; the wording gate is the owner's. Nothing in this row is a decided record",
+    source: "DECIDED 2026-12-23 (Gavin's tap — Decision 10, ruled as implemented; credit-consumption spec §5, DP-1..DP-6): DP-1 first-block auto-apply, DP-2 general credit auto-apply (no opt-out toggle), DP-3 bridge basis = resolver amount minus the general-credit portion (the first-block portion counts), DP-4 like-for-like refund restoration, DP-5 the guarantee split (cash for the card portion, credit restored as credit, printed before confirmation), DP-6 bridge excess stays bridge credit in its window. The copy block remains the amendment's A.5 DRAFT wording — draft, not approved; the wording gate is the owner's and was not part of the Decision 10 ruling, so this row's status stays working_value on the copy's account alone",
   },
   {
     key: "manual_credit_authority",

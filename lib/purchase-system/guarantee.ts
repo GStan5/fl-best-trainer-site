@@ -150,7 +150,8 @@ export function evaluateGuarantee(
 // The guarantee promises full cash of the amount actually paid,
 // and §5.3 says credit is never cash. On a purchase paid PARTLY in
 // credit the two sentences cannot both be read literally; DP-5's
-// recommended default (DEFAULT-PENDING, config-ruled) honours
+// ruled default (DECIDED 2026-12-23, Gavin's tap — Decision 10,
+// ruled as implemented) honours
 // each where it applies: CASH for the provider-paid portion,
 // CREDIT restored as credit (like-for-like) for the credit-paid
 // portion — with the split printed on the claim screen BEFORE the

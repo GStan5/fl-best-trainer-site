@@ -351,8 +351,8 @@ export function expireCreditWindows(r: Registry, now: number): PurchaseRecord[] 
  * statement renders the redemption from the ledger. Only an open
  * window redeems.
  *
- * DP-6 (credit-consumption spec A.2 — DEFAULT-PENDING recommended
- * default): when the annual premium costs LESS than the standing
+ * DP-6 (credit-consumption spec A.2 — DECIDED 2026-12-23, Gavin's
+ * tap, Decision 10, ruled as implemented): when the annual premium costs LESS than the standing
  * credit, only what the purchase needs is redeemed and the excess
  * STAYS bridge credit in its window state — it never converts to
  * general credit. The caller passes the annual purchase's amount;

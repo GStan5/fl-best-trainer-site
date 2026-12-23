@@ -7,7 +7,8 @@
 // settlement through the ledger's spend guard, and RELEASED on
 // every non-settlement end state. Bridge credit never enters the
 // order (A.2). The DP-1..DP-6 defaults are the config row's
-// recommended defaults, DEFAULT-PENDING-GAVIN.
+// defaults — DECIDED 2026-12-23 (Gavin's tap, Decision 10,
+// ruled as implemented).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

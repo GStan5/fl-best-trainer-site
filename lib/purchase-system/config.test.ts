@@ -91,18 +91,18 @@ test("working values are labelled, and they are exactly the values with no decid
   assert.deepEqual(workingValueKeys().sort(), [
     "checkout_attempt_expires_minutes",
     "checkout_paths",
-    // The credit-consumption build's row: the DP-1..DP-6
-    // DEFAULT-PENDING-GAVIN recommended defaults and the A.5
-    // DRAFT copy — a working value by its row's own source text.
+    // The credit-consumption build's row: the DP-1..DP-6 defaults
+    // are DECIDED (2026-12-23, Gavin's tap — Decision 10), but the
+    // row also carries the A.5 DRAFT copy, which has not passed
+    // the wording gate — a working value on the copy's account
+    // alone, by its row's own source text.
     "credit_consumption",
-    // The membership-flows build's three: the founding window's
-    // launch timestamp (not yet declared), and the §11 DP-2 / DP-6
-    // DEFAULT-PENDING-GAVIN values — labelled pending in their rows,
-    // never presented as decided.
-    "founding_spot_release_on_end",
+    // The membership-flows build's remaining one: the founding
+    // window's launch timestamp (not yet declared). The §11 DP-2 /
+    // DP-6 values left this list on the Decision 10 ruling
+    // (2026-12-23) — decided, as their rows now record.
     "founding_window_opens_at",
     "manual_credit_authority",
-    "membership_guarantee_claim_days",
     "payment_confirming_recheck_minutes",
     "promo_calendar",
     "webhook_tolerance_seconds",

@@ -23,14 +23,16 @@
 // and nothing here creates a provider refund — the membership
 // guarantee is never cash (decided 2026-11-30).
 //
-// §11 DEFAULT-PENDING-GAVIN items are built as the spec's stated
-// defaults, in config rows labelled pending — never presented as
-// decided: DP-2 founding spot release (config flag, default: spots
-// retire), DP-3 payout tier = the tier held at the retest, DP-4
-// tenure earned on core = earned-but-unlanded until top + owned,
-// DP-5 an open guarantee window closes unclaimed at an ending,
-// DP-6 claim window 30 days (config), DP-8 a bridge_free member's
-// window pays at their tier price. DP-1 is NOT defaultable: no
+// §11 items are built as the spec's stated defaults, in config
+// rows labelled with their status — never presented as decided
+// beyond their record: DP-2 founding spot release (config flag,
+// spots retire) and DP-6 claim window 30 days (config) are
+// DECIDED (2026-12-23, Gavin's tap — Decision 10, ruled as
+// implemented); DP-3 payout tier = the tier held at the retest,
+// DP-4 tenure earned on core = earned-but-unlanded until top +
+// owned, DP-5 an open guarantee window closes unclaimed at an
+// ending, and DP-8 a bridge_free member's window pays at their
+// tier price remain DEFAULT-PENDING-GAVIN. DP-1 is NOT defaultable: no
 // surface in this file prints a tier customer name — tiers are
 // named in plain descriptive words ("the top tier", "the core
 // tier") exactly as the spec's own §5/§6/§8 sentences do.

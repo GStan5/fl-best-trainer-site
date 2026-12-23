@@ -202,13 +202,13 @@ export const CREDIT_TYPE_CONFIG: Record<CreditType, CreditTypeConfigRow> =
 export type CreditTypeConfig = typeof CREDIT_TYPE_CONFIG;
 
 // ——— Credit consumption (a config row: profile-config.ts) ———
-// The consumption amendment's DP-1..DP-6 recommended defaults and
-// its A.5 DRAFT copy, assembled from the credit_consumption row.
-// DEFAULT-PENDING-GAVIN throughout: the row's status is
-// working_value, its source names the pending decisions, and no
-// surface may present the defaults as decided or the copy as
-// approved wording. Behaviour reads the defaults from here, so an
-// owner's ruling is a row edit (criterion 11).
+// The consumption amendment's DP-1..DP-6 defaults and its A.5
+// DRAFT copy, assembled from the credit_consumption row. The
+// defaults are DECIDED (2026-12-23, Gavin's tap — Decision 10,
+// ruled as implemented); the row's status stays working_value on
+// the copy's account alone: no surface may present the A.5 copy
+// as approved wording. Behaviour reads the defaults from here,
+// so an owner's ruling is a row edit (criterion 11).
 import type { CreditConsumptionRow } from "./profile-config";
 
 export const CREDIT_CONSUMPTION: CreditConsumptionRow = PROFILE.credit_consumption;

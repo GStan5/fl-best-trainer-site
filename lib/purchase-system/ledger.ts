@@ -165,8 +165,9 @@ export function creditBySource(
 //
 // The DP defaults are config (the credit_consumption row): DP-1
 // first-block auto-apply, DP-2 general-credit auto-apply. Both are
-// DEFAULT-PENDING-GAVIN recommended defaults — the switches exist
-// so a ruling is a row edit, and the build proceeds under them.
+// DECIDED (2026-12-23, Gavin's tap — Decision 10, ruled as
+// implemented) — the switches exist so a ruling is a row edit,
+// and the build proceeds under them.
 
 /** Dollars of this entry not yet spent (its amount never moves). */
 export function creditRemaining(entry: CreditEntry): number {
