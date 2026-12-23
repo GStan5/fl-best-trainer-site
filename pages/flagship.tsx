@@ -59,9 +59,36 @@ const S = {
   btnAlt: secondaryBtn,
   note: smallText,
   banner: { background: "#fef3c7", border: `1px solid ${T.warning}`, borderRadius: 12, padding: 16, margin: "16px 0" } as const,
+  // PLAN-016 (S-PR2) — the proof block's pattern: claim paragraph in
+  // bodyText, its source line in smallText directly beneath it, with
+  // the paragraph→source gap (4px) visibly tighter than the
+  // source→next-point gap (16px), so a receipt can never read as
+  // belonging to the point below it.
+  proofP: { ...bodyText, margin: "16px 0 0" } as const,
+  proofSrc: { ...smallText, margin: "4px 0 0" } as const,
+  proofBridge: { ...bodyText, margin: "18px 0 8px" } as const,
+  // PLAN-016 §4.1(b) — the pay-moment guarantee short form: smallText
+  // size in ink (money text the reader must read, not a source line).
+  guaranteeNote: { ...smallText, color: T.ink } as const,
   owned: { background: "#dcfce7", border: `1px solid ${T.success}`, borderRadius: 12, padding: 16, margin: "16px 0" } as const,
   pre: { background: T.navy900, color: "#e7e5e4", borderRadius: 10, padding: 14, fontSize: 12.5, overflowX: "auto" as const, lineHeight: 1.5 } as const,
 };
+
+// PLAN-016 §4.1(b) — PR-12's registered short form (proof-claim-
+// registry.md), rendered in the six flow stages where a Flagship
+// purchase can be completed, immediately above the buy-action cluster.
+// The retest day prints from config, as §6's full form does.
+const GuaranteeShortForm = () => (
+  <p style={S.guaranteeNote}>
+    Guarantee: record your baseline, finish the first block — 12
+    workouts, fully logged — take the Day {C.trial_retest_day} retest,
+    and if nothing improved, the amount you paid comes back to your
+    original payment method. One tap in your account, within 30 days of
+    your retest result. Claiming returns the purchase — Flagship
+    ownership and unredeemed bundled grants end — and your logs and
+    numbers stay yours.
+  </p>
+);
 
 export default function FlagshipLanding() {
   const [state, setState] = useState<FlowState>(() => demoInitialState());
@@ -140,6 +167,81 @@ export default function FlagshipLanding() {
           {C.trial_retest_day} you retest. If even one of your three numbers
           improves, that is progress, in writing. If you did the work and
           nothing improved, the guarantee below speaks.
+        </p>
+
+        {/* 4b — Why we train this way (PLAN-016 S-PR2). Claim wording is
+            the proof registry's approved Flagship-surface forms
+            (~/workspace/stan/proof-claim-registry.md — PR-01, PR-09,
+            PR-03, PR-07, PR-06 + PR-13, PR-11 bridge line). The PR-17
+            record line is held out pending D-PR1. */}
+        <h2 style={S.h2}>Why we train this way</h2>
+        <p style={S.proofP}>
+          <strong>Stronger where it counts: getting out of a chair.</strong>{" "}
+          In a review of 121 studies of older adults, progressive strength
+          training made people much stronger — and much better at the exact
+          thing we test first: getting out of a chair.
+        </p>
+        <p style={S.proofSrc}>
+          Liu &amp; Latham, Cochrane Database of Systematic Reviews, 2009 —
+          121 trials, 6,700 participants.
+        </p>
+        <p style={S.proofP}>
+          <strong>Slow, because control is the point — not because slow
+          builds more muscle. It doesn&apos;t.</strong>{" "}
+          Research says a wide range of speeds builds about the same. Slow
+          is so the muscle does the work instead of momentum, so you learn
+          the movement while you do it, and so a lighter weight is enough.
+          We don&apos;t count seconds; we coach control. Control first.
+          Weight follows.
+        </p>
+        <p style={S.proofSrc}>
+          Schoenfeld et al., Sports Medicine, 2015.
+        </p>
+        <p style={S.proofP}>
+          <strong>The mix tied to fewer falls in studies: stand up, carry,
+          balance.</strong>{" "}
+          In Sherrington&apos;s 2019 Cochrane review of older adults living
+          in the community, programs that mix balance and everyday-movement
+          training with strength work probably cut the rate of falls by
+          about a third. That mix is exactly what this program trains — and
+          that is risk reduced in studies, never a promise to any one
+          person.
+        </p>
+        <p style={S.proofSrc}>
+          Sherrington et al., Cochrane Database of Systematic Reviews,
+          2019 — 108 trials, 23,407 participants.
+        </p>
+        <p style={S.proofP}>
+          <strong>Coached, because coaching beats going it alone.</strong>{" "}
+          In studies of adults over 65, people who trained with a coach
+          watching gained more strength and balance than people training on
+          their own. So this program doesn&apos;t just hand you exercises —
+          you get filmed demos, self-checks, and the same cues Gavin uses
+          in his classes.
+        </p>
+        <p style={S.proofSrc}>
+          Lacroix et al., Sports Medicine, 2017.
+        </p>
+        <p style={S.proofP}>
+          <strong>Built to the national template for over-65s — and
+          screened before you start.</strong>{" "}
+          The national strength association&apos;s official guidance for
+          training over 65 calls for progressive resistance training, two
+          to three days a week, built around your level, with technique
+          taught properly. That is the template this program is built on.
+          And every plan here — even the free one — starts with a health
+          screening; we recommend you check with your doctor, and if the
+          screening flags chest pain, dizziness, or that you should only
+          exercise with medical supervision, you stop and get cleared
+          first.
+        </p>
+        <p style={S.proofSrc}>
+          Fragala et al., NSCA position statement, Journal of Strength and
+          Conditioning Research, 2019.
+        </p>
+        <p style={S.proofBridge}>
+          Then you test again — and your numbers, not ours, get the last
+          word.
         </p>
 
         {/* 5 — The pair: the default sell */}
@@ -245,6 +347,7 @@ export default function FlagshipLanding() {
               trial and your ${C.window_package_price} stays locked. Finish the
               trial and you get {C.lock_return_hours} hours to use it.
             </p>
+            <GuaranteeShortForm />
             <button style={S.btn} onClick={() => setState((s) => startTrial(s, now))}>
               Start the free trial — lock my ${C.window_package_price}
             </button>
@@ -272,6 +375,7 @@ export default function FlagshipLanding() {
               price is locked. The free trial still runs the real program —
               it just ends at the list-price choice screen.
             </p>
+            <GuaranteeShortForm />
             <button style={S.btn} onClick={() => setState((s) => startTrial(s, now))}>
               Start the free {C.trial_days / 7}-week trial
             </button>
@@ -298,6 +402,7 @@ export default function FlagshipLanding() {
             ) : (
               <p style={S.p}>This trial holds no locked price; it ends at the list-price choice screen.</p>
             )}
+            <GuaranteeShortForm />
             <button style={S.btn} onClick={() => setState((s) => buyPackage(s, now))}>
               Buy now — ${pkgPrice}
             </button>
@@ -318,6 +423,7 @@ export default function FlagshipLanding() {
               This is the price you claimed before you started, being honored
               — not a new sale.
             </p>
+            <GuaranteeShortForm />
             <button style={S.btn} onClick={() => setState((s) => buyPackage(s, now))}>
               Use my locked price — ${pkgPrice}
             </button>
@@ -337,6 +443,7 @@ export default function FlagshipLanding() {
               <strong>The choice screen.</strong> Your baseline carries over,
               and your Day {C.trial_retest_day} retest still stands. At list:
             </p>
+            <GuaranteeShortForm />
             <button style={S.btn} onClick={() => setState((s) => buyPackage(s, now))}>
               Package — ${pkgPrice}
             </button>
@@ -409,6 +516,7 @@ export default function FlagshipLanding() {
               <strong>You finished Starter.</strong> The completer price is
               yours, with no clock on it. {packagePriceReason(state, now)}
             </p>
+            <GuaranteeShortForm />
             <button style={S.btn} onClick={() => setState((s) => buyPackage(s, now))}>
               Buy the package — ${pkgPrice}
             </button>
