@@ -35,6 +35,7 @@ const TOPICS = [
     ids: [
       "what-equipment-and-space-do-i-need-at-home",
       "if-nobody-is-watching-me-online-how-do-i-know-my-form-is-right",
+      "how-often-should-i-do-balance-exercises",
       "farmer-carries-every-class",
     ],
   },
