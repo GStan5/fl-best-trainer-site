@@ -12,6 +12,7 @@ const TOPICS = [
     blurb:
       "New to lifting, or coming back after years off. Start here.",
     ids: [
+      "should-seniors-lift-heavy-weights",
       "how-much-weight-should-i-start-with",
       "do-i-need-my-doctors-ok-before-i-start",
       "do-i-need-to-get-in-shape-before-i-start",
