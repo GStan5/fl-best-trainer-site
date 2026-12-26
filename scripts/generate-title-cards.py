@@ -64,6 +64,7 @@ CARD_CATEGORIES = {
     "dose": "HOW OFTEN",
     "independence_problem": "STAYING INDEPENDENT",
     "setting_trust": "FORM FIRST",
+    "proof_continuation": "SEEING PROGRESS",
 }
 
 # Design geometry, in CSS px at the 1200-wide design scale (the layout
