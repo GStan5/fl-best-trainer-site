@@ -47,7 +47,8 @@ export default function OverhaulHome() {
               and the frames every page will be built from. Light and calm,
               with black and white doing the clean, professional work.
             </p>
-            <p className={`${typeClass.l4} mt-2`}>
+            {/* Captions on Bone are Ink-Black, never Stone (Colour Usage Standard). */}
+            <p className="mt-2 text-[length:var(--fl-type-l4)] leading-relaxed text-[color:var(--fl-color-ink-black)]">
               Effect lines sit at body size, muted — never smaller (type
               ladder, L4).
             </p>
@@ -98,12 +99,50 @@ export default function OverhaulHome() {
             buttonLabel="Continue"
             errorText="Sample error: this field is empty — type your name to continue."
           />
-          <p className={`${typeClass.l4} mt-3`}>
+          {/* Captions on Bone are Ink-Black, never Stone (Colour Usage Standard). */}
+          <p className="mt-3 text-[length:var(--fl-type-l4)] leading-relaxed text-[color:var(--fl-color-ink-black)]">
             A sample only — this form sends nothing. It shows the standard
             shape: white field, stone border, door-blue focus ring, and an
             error in rust with the fix written beside it.
           </p>
         </div>
+      </Band>
+
+      {/* Wave 1 — the tracker. Plain links, not cards: this band is a
+          signpost to the new pages, and the card row above keeps its
+          three frames. */}
+      <Band tone="white">
+        <h2 className={typeClass.l1}>The tracker (Wave 1)</h2>
+        <p className={`${typeClass.l3} mt-3`}>
+          The workout logger, her page, and the entries ledger — built on
+          the Strength for Life Method, with seeded sample data.
+        </p>
+        <ul className="mt-4 space-y-1">
+          <li>
+            <a
+              href="/overhaul/today"
+              className="inline-flex min-h-[44px] items-center font-bold text-[color:var(--fl-color-door)]"
+            >
+              Your page — today's workout and your numbers
+            </a>
+          </li>
+          <li>
+            <a
+              href="/overhaul/workout"
+              className="inline-flex min-h-[44px] items-center font-bold text-[color:var(--fl-color-door)]"
+            >
+              The workout logger — taps only, no typing
+            </a>
+          </li>
+          <li>
+            <a
+              href="/overhaul/entries"
+              className="inline-flex min-h-[44px] items-center font-bold text-[color:var(--fl-color-door)]"
+            >
+              Your entries — one system, counted
+            </a>
+          </li>
+        </ul>
       </Band>
     </Shell>
   );

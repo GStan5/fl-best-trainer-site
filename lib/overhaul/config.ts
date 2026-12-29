@@ -13,6 +13,9 @@ export const overhaulConfig = {
     clientHours: 845,
     clientHoursSource: "PR-20 counted 2026-12-26",
     clientHoursMethod: "Minutes counted from real class records, divided by 60, rounded down. Nothing is estimated.",
+    // F-12 (STUB): a finished workout is "one in the books" — the working
+    // completion phrase; the name candidates Strong Days / Marks stay parked.
+    completionPhrase: "One in the books.",
   },
   flagship: {
     // A-12: no Flagship start date or cap is set; both live here, never code.
@@ -31,6 +34,127 @@ export const overhaulConfig = {
       core: "Keep Showing Up",
       top: "Never Miss a Block",
       founding: "Founding Member",
+    },
+  },
+  tracker: {
+    // F-03: logging a finished workout is the central action of the whole
+    // business; the build target is 3 taps or fewer.
+    logMaxTaps: 3,
+    // The tap-only logger (Strength for Life Method spec, 2026-12-29):
+    // weight moves in taps of this many pounds; nobody types a number.
+    weightStepLb: 5,
+    // The feedback system (method spec, corrected 2026-12-29): the exercise
+    // rating is perceived effort at that weight — one tap, these three words.
+    effortOptions: ["Easy", "Medium", "Hard"],
+  },
+  method: {
+    // The Strength for Life Method rep loop (dictated by Gavin, 2026-12-29;
+    // ~/workspace/stan/strength-for-life-method-2026-12-29.md). The recap
+    // strip shows these on screen at all times during a workout. Wording
+    // standard: as specific as possible, as simple as possible.
+    steps: [
+      { name: "Stretch", cue: "Get a good stretch in the muscle." },
+      {
+        name: "Initiate",
+        cue: "Fix your posture. Focus on the muscle named on the card.",
+      },
+      {
+        name: "Squeeze",
+        cue: "Squeeze the muscle. Hold at the end of the movement.",
+      },
+      {
+        name: "Stretch back out",
+        cue: "Slow. Stay in control. Pause at the stretch.",
+      },
+    ],
+    // The principle under the loop: control the whole time.
+    controlLine: "You are in control of the weight the whole time.",
+  },
+  progression: {
+    // Method spec (2026-12-29): the intake quiz sets her lane. The form
+    // lane NEVER gets a "go heavier" cue; 3 sets of 8 is the heavier lane,
+    // only past form-learning.
+    formLane: { sets: 3, repsMin: 10, repsMax: 12 },
+    heavierLane: { sets: 3, reps: 8 },
+  },
+  entries: {
+    // L-01: ONE entry system only — never a second currency.
+    // L-02: entries per finished workout — free 1 (max 3/week) · member 3 ·
+    // premium 5. L-03: earners (Show Your Work) ride at the premium rate.
+    rates: { free: 1, member: 3, premium: 5 },
+    freeWeeklyCap: 3,
+    earnerRate: "premium",
+    // L-06: giveaway entry is FREE for everyone.
+    giveawayEntryFree: true,
+  },
+  loyalty: {
+    // F-08: her loyalty view is one line — her tier + distance to the next
+    // tier on her best track only, never three bars.
+    // L-09 lines (STUB): books / reps / pounds, tier 1..5. L-13/L-14 tier
+    // names (STUB — team lean, parked for the naming pass).
+    lines: {
+      books: [25, 75, 150, 300, 500],
+      reps: [7500, 22500, 45000, 90000, 150000],
+      pounds: [100000, 350000, 675000, 1350000, 2250000],
+    },
+    tierNames: [
+      "First Light",
+      "Daybreak",
+      "Sunrise",
+      "Full Morning",
+      "Longboat Light",
+    ],
+  },
+  /**
+   * PAGE RULES — the surface laws the visual gate enforces (Gavin,
+   * 2026-12-29). The gate reads these values out of this file — data, not
+   * code (Principle 25) — and fails the build when a page breaks one.
+   * Sources: the approved Colour Usage Standard (its published ratios set
+   * the contrast floor: every body-text pair it lists is at or above
+   * 4.5:1), the Q-08 plain-words law (nothing above a 3rd-grade reading
+   * level), and the claim fences in Stan's proof-claim-registry.md §7
+   * (the X-rules) + U-08 (no competitor names) for the banned list.
+   */
+  pageRules: {
+    /** Body text below this contrast ratio against its ground fails. */
+    minTextContrast: 4.5,
+    /** Flesch-Kincaid grade ceiling for visible page copy (Q-08). */
+    maxReadingGrade: 3,
+    bannedWords: {
+      /** The class title retired by the 2026-12-29 rename to Strength for Life. */
+      legacyTitles: ["Intro Weight Lifting"],
+      /**
+       * Competitor names named in Stan's own studies: SilverSneakers is
+       * the competitor in external study EXT-002 / SOL-020. The fence
+       * docs (U-08) state the no-competitor-names rule without naming
+       * other brands, so no other names are listed; this list grows only
+       * from the docs, never from memory.
+       */
+      competitors: ["SilverSneakers"],
+      /**
+       * Fenced claim forms, from proof-claim-registry.md §7: X-2
+       * "prevents injuries", X-3 "prevents falls", X-6 "best program",
+       * X-7 "no getting hurt", X-8 weight-loss / fat-burning forms,
+       * X-9 "expert-designed" / "trust the expert", the PR-20 fences
+       * "unlike other trainers" and "100% true", and the registry's
+       * banned "certified by" / "endorsed by" wording.
+       */
+      fencedClaims: [
+        "prevents injuries",
+        "prevents falls",
+        "best program",
+        "no getting hurt",
+        "weight loss",
+        "lose weight",
+        "fat-burning",
+        "burn fat",
+        "expert-designed",
+        "trust the expert",
+        "certified by",
+        "endorsed by",
+        "unlike other trainers",
+        "100% true",
+      ],
     },
   },
 } as const;

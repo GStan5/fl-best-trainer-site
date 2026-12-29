@@ -1,0 +1,111 @@
+// SEEDED PREVIEW DATA for the Wave 1 tracker UI — sample data only, clearly
+// labelled on every page that shows it. It exists to prove the UI before
+// the real exercise library and member data arrive (Gavin's working order,
+// 2026-12-29: UI first, gate-proven; the exercise library comes later).
+// Nothing here is a claim about the business or a real member, and nothing
+// here touches the live database (V-14: preview only, seeded data only).
+
+import { overhaulConfig } from "./config.ts";
+import type { Plan } from "./tracker.ts";
+
+export interface SeedSet {
+  /** Last session's weight for this set — the greyed-out ghost value. */
+  lastWeightLb: number;
+  /** Last session's reps for this set. */
+  lastReps: number;
+}
+
+export interface SeedExercise {
+  id: string;
+  name: string;
+  /** How to do the motion, in the method's words. */
+  howTo: string;
+  /** The muscle she IS trying to work (the program always names it). */
+  targetMuscle: string;
+  /** The muscles to keep OUT of it (method spec: know the muscle, both ways). */
+  keepOut: string;
+  /** Reps she aims for each set (her lane's target; pre-fills the logger). */
+  targetReps: number;
+  sets: SeedSet[];
+}
+
+export interface SeedWorkout {
+  title: string;
+  /** The weekly cue slot (exercise card, item 1). Form lane: a form cue —
+   *  never a "go heavier" cue (progression rule, method spec). */
+  weeklyCue: string;
+  exercises: SeedExercise[];
+}
+
+const { formLane } = overhaulConfig.progression;
+
+/** Gavin's own example from the dictation: the lat pulldown. */
+export const seedWorkout: SeedWorkout = {
+  title: "Today's workout",
+  weeklyCue:
+    "This week: focus on the stretch. Get the full stretch on every rep before you initiate.",
+  exercises: [
+    {
+      id: "lat-pulldown",
+      name: "Lat Pulldown",
+      howTo:
+        "Sit tall and reach up. Stretch: let your arms rise until you feel a good stretch in your lats. Initiate: fix your posture — chest up, shoulders down — and focus on your lats. Squeeze: pull the bar down to your chest, squeezing your lats, and hold at the end of the movement. Stretch back out: let the bar rise back up slow, under control, until your lats are fully stretched again.",
+      targetMuscle: "Your lats — the big muscles down the sides of your back.",
+      keepOut:
+        "Keep out: your arms doing the pulling, and your shoulders shrugging up to your ears.",
+      targetReps: formLane.repsMin,
+      sets: [
+        { lastWeightLb: 40, lastReps: 10 },
+        { lastWeightLb: 40, lastReps: 10 },
+        { lastWeightLb: 40, lastReps: 9 },
+      ],
+    },
+    {
+      id: "goblet-squat",
+      name: "Goblet Squat",
+      howTo:
+        "Stand tall, feet under your hips, one weight held at your chest. Stretch back out: sit your hips back and down, slow, until your thighs are level. Initiate: fix your posture — chest up, back flat — and focus on your legs. Squeeze: push the floor away with your whole foot and squeeze your legs to stand, and hold at the end of the movement. Lower back down slow, under control.",
+      targetMuscle: "Your legs — the fronts of your thighs and your seat.",
+      keepOut: "Keep out: your lower back rounding, and your knees caving in.",
+      targetReps: formLane.repsMax,
+      sets: [
+        { lastWeightLb: 25, lastReps: 12 },
+        { lastWeightLb: 25, lastReps: 11 },
+        { lastWeightLb: 25, lastReps: 10 },
+      ],
+    },
+  ],
+};
+
+export interface SeedMember {
+  plan: Plan;
+  planLabel: string;
+  /** Her own counted numbers (F-08: her page shows her pounds and her
+   *  finished workouts). Sample figures — labelled as preview data. */
+  totals: { books: number; reps: number; pounds: number };
+}
+
+export const seedMember: SeedMember = {
+  plan: "member",
+  planLabel: "Member",
+  totals: { books: 18, reps: 5400, pounds: 87600 },
+};
+
+export interface SeedLedgerLine {
+  when: string;
+  label: string;
+  entries: number;
+}
+
+/** The entries ledger (L-01/L-02): one system, display only. The balance
+ *  shown anywhere is the sum of these lines plus what she earns today. */
+export const seedLedger: SeedLedgerLine[] = [
+  { when: "Tue, Dec 22", label: "Finished workout", entries: 3 },
+  { when: "Thu, Dec 24", label: "Finished workout", entries: 3 },
+  { when: "Sat, Dec 26", label: "Finished workout", entries: 3 },
+];
+
+export const seedEntriesBalance = seedLedger.reduce(
+  (sum, line) => sum + line.entries,
+  0
+);

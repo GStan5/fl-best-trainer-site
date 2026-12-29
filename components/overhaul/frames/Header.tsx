@@ -7,6 +7,7 @@ import { typeClass } from "../../../lib/overhaul/tokens";
 
 const NAV = [
   { label: "Home", href: "/overhaul" },
+  { label: "Today", href: "/overhaul/today" },
   { label: "Blog", href: "/blog" },
   { label: "Free Guide", href: "/guide" },
   { label: "About", href: "/about" },
