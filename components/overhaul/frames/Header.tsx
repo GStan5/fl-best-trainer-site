@@ -35,7 +35,7 @@ export default function Header() {
             <a
               key={item.href + item.label}
               href={item.href}
-              className="text-[color:var(--fl-color-white)] underline-offset-4 hover:underline"
+              className="inline-flex min-h-[40px] items-center px-1 text-[color:var(--fl-color-white)] underline-offset-4 hover:underline"
             >
               {item.label}
             </a>

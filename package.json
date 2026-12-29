@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "test": "node --test lib/ladder.test.ts lib/flagship.test.ts lib/email-tracking/core.test.ts lib/overhaul/overhaul.test.ts",
-    "test:email-tracking-store": "node -r sucrase/register --test lib/email-tracking/store.test.ts"
+    "test:email-tracking-store": "node -r sucrase/register --test lib/email-tracking/store.test.ts",
+    "test:visual": "node tests/visual/gate.cjs"
   },
   "dependencies": {
     "@clerk/clerk-react": "^5.31.4",
@@ -56,6 +57,7 @@
     "@types/react-dom": "^19.1.9",
     "@types/signature_pad": "^2.3.6",
     "autoprefixer": "^10.4.0",
+    "playwright": "^1.66.1",
     "postcss": "^8.4.0",
     "tailwindcss": "^3.0.0",
     "typescript": "^4.5.4"
