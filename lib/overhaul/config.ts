@@ -120,6 +120,20 @@ export const overhaulConfig = {
     minTextContrast: 4.5,
     /** Flesch-Kincaid grade ceiling for visible page copy (Q-08). */
     maxReadingGrade: 3,
+    /**
+     * Route prefixes the reading-grade check does not score. The check
+     * scopes to CUSTOMER-FACING routes only — Gavin's ruling, 2026-12-29
+     * (TEAM pick). /internal/* pages are our own working surfaces: the
+     * stub-map mirrors the decision register's own wording, and
+     * rewriting it to grade 3 would falsify the record it exists to
+     * mirror. The exclusion is data here, named in the open; the gate
+     * still measures and prints the grade on excluded routes, marked
+     * out of scope — never a silent exemption. No other check is
+     * scoped: colour lock, colour roles, contrast, counter honesty and
+     * banned words bind internal pages exactly as they bind customer
+     * pages.
+     */
+    readingGradeExcludes: ["/internal"],
     bannedWords: {
       /** The class title retired by the 2026-12-29 rename to Strength for Life. */
       legacyTitles: ["Intro Weight Lifting"],

@@ -82,6 +82,17 @@
  *       is on the record. The hardest words (>= 3 syllables) are listed
  *       verbatim in the report either way — a legitimate word that
  *       trips the check is reported, never silently exempted.
+ *       SCOPE (Gavin's ruling, 2026-12-29, TEAM pick): this check binds
+ *       CUSTOMER-FACING routes only. Routes under a prefix listed in
+ *       config pageRules.readingGradeExcludes ("/internal") are not
+ *       scored: the stub-map is an internal working surface whose text
+ *       mirrors the decision register's own wording, and rewriting it
+ *       to grade 3 would falsify the record. On an excluded route the
+ *       gate still measures and prints the grade, recorded as WARN /
+ *       out of scope with the ruling named — the exclusion is Gavin's,
+ *       documented here and in config, never a silent exemption. No
+ *       other check is scoped: every other check binds internal routes
+ *       exactly as it binds customer routes.
  *   (p) PRICES IN CONFIG ONLY: overhaul page/component/seed sources are
  *       scanned for $ price literals; any price typed outside
  *       lib/overhaul/config.ts FAILs, listed verbatim with file:line.
@@ -170,6 +181,11 @@ const PAGES = [
     },
   },
   {
+    // Internal working surface — its text mirrors the decision
+    // register's own wording. The reading-grade check does not score
+    // it (customer-facing routes only; Gavin's ruling, 2026-12-29 —
+    // see check (o) and config pageRules.readingGradeExcludes). Every
+    // other check binds it in full.
     path: "/internal/stub-map",
     slug: "stub-map",
     elements: [
@@ -333,7 +349,12 @@ function loadPageRules() {
   if (banned.length < 10) {
     throw new Error(`page rules: banned list parsed only ${banned.length} entries — refusing to run a scan that cannot read its list`);
   }
-  return { minTextContrast: num("minTextContrast"), maxReadingGrade: num("maxReadingGrade"), banned };
+  return {
+    minTextContrast: num("minTextContrast"),
+    maxReadingGrade: num("maxReadingGrade"),
+    readingGradeExcludes: arr("readingGradeExcludes"),
+    banned,
+  };
 }
 
 /* Flesch-Kincaid grade of a page's visible text (check o). */
@@ -1034,11 +1055,28 @@ async function runVisual(browser, pg, vp, results, allowedColours, pageRules, pa
         : bannedHits.join(" | ")
     );
     const g = readingGrade(rules.text);
-    record(
-      `reading grade (Flesch-Kincaid <= ${pageRules.maxReadingGrade})`,
-      g.grade <= pageRules.maxReadingGrade ? "PASS" : "FAIL",
-      `grade ${g.grade} over ${g.words} words / ${g.sentences} sentences; hardest words (>= 3 syllables), verbatim: ${g.hardWords.length ? g.hardWords.join(", ") : "none"}`
+    const gradeDetail = `grade ${g.grade} over ${g.words} words / ${g.sentences} sentences; hardest words (>= 3 syllables), verbatim: ${g.hardWords.length ? g.hardWords.join(", ") : "none"}`;
+    /* Scope (Gavin's ruling, 2026-12-29): the 3rd-grade check binds
+       customer-facing routes only. Routes under a prefix in config's
+       readingGradeExcludes (/internal/*) are not scored — the measured
+       grade still prints below, marked out of scope, so the exclusion
+       is on the record and never a silent exemption. */
+    const gradeExcluded = (pageRules.readingGradeExcludes || []).some((prefix) =>
+      pg.path.startsWith(prefix)
     );
+    if (gradeExcluded) {
+      record(
+        `reading grade (Flesch-Kincaid <= ${pageRules.maxReadingGrade}) — out of scope for this route`,
+        "WARN",
+        `not scored on ${pg.path}: the 3rd-grade check scopes to customer-facing routes only; routes under ${pageRules.readingGradeExcludes.join(", ")} are excluded by Gavin's ruling, 2026-12-29 (this page mirrors the decision register's own wording). Measured grade, printed for the record: ${gradeDetail}`
+      );
+    } else {
+      record(
+        `reading grade (Flesch-Kincaid <= ${pageRules.maxReadingGrade})`,
+        g.grade <= pageRules.maxReadingGrade ? "PASS" : "FAIL",
+        gradeDetail
+      );
+    }
   } catch (e) {
     record("page rules (roles/contrast/counter/banned/grade)", "FAIL", `sampling threw: ${e.message}`);
   }
@@ -1509,7 +1547,7 @@ async function main() {
     "- Colour-lock rule (Gavin's fence, 2026-12-29): the overhaul uses ONLY the approved palette. Per route and viewport, rendered computed colours (backgrounds, text, borders with a visible width/style, box-shadows) are sampled from the live DOM; any colour outside the 12 token colours parsed from lib/overhaul/tokens.ts FAILs and is listed verbatim. Fully transparent values are ignored; box-shadows may be black-alpha only."
   );
   lines.push(
-    "- Page-rules set (Gavin, 2026-12-29; thresholds and the banned list are read from lib/overhaul/config.ts pageRules — data, not code): colour roles (pastel never carries text; gold only on the ink-black band and only on counted numbers; door blue only on tappables, reserved colours never on tappables; stone is captions on white only); contrast floor (every rendered text element measured against its effective ground, opacity blended; below 4.5:1 FAILs); counter honesty (a gold number must share its band with its how-we-count line); banned-words scan (legacy class title, competitor names from Stan's studies, fenced claim forms from the proof-claim registry's X-rules — hits listed verbatim); reading grade (Flesch-Kincaid of the visible text must be <= 3; a sentence unit is a punctuated sentence or a text-block line, and the word/sentence counts print with the grade; the hardest words are listed verbatim either way, never silently exempted); prices in config only (overhaul page/component/seed sources scanned for $ literals — any price typed outside lib/overhaul/config.ts FAILs with file:line)."
+    "- Page-rules set (Gavin, 2026-12-29; thresholds and the banned list are read from lib/overhaul/config.ts pageRules — data, not code): colour roles (pastel never carries text; gold only on the ink-black band and only on counted numbers; door blue only on tappables, reserved colours never on tappables; stone is captions on white only); contrast floor (every rendered text element measured against its effective ground, opacity blended; below 4.5:1 FAILs); counter honesty (a gold number must share its band with its how-we-count line); banned-words scan (legacy class title, competitor names from Stan's studies, fenced claim forms from the proof-claim registry's X-rules — hits listed verbatim); reading grade (Flesch-Kincaid of the visible text must be <= 3; a sentence unit is a punctuated sentence or a text-block line, and the word/sentence counts print with the grade; the hardest words are listed verbatim either way, never silently exempted; scope — customer-facing routes only: routes under the prefixes in config pageRules.readingGradeExcludes (/internal) are excluded by Gavin's ruling, 2026-12-29, and on those routes the measured grade prints as WARN / out of scope with the ruling named, never silently exempted; no other check is scoped); prices in config only (overhaul page/component/seed sources scanned for $ literals — any price typed outside lib/overhaul/config.ts FAILs with file:line)."
   );
   lines.push(
     `- Totals: ${pass} PASS · ${fail} FAIL · ${warn} WARN — **${
