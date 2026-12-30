@@ -11,8 +11,11 @@ import { overhaulConfig } from "../../../lib/overhaul/config";
 // only colour that means "touch me"). Every main destination is one tap
 // from the header. NO badge or logo mark rides in the header — Gavin
 // retired the rope badge 2026-12-30 ("quit using that logo"); the
-// wordmark is plain text: the name, with Longboat Key, Florida under it
-// in the wide lockup on the home page and in the footer.
+// header's logo is the plain-text wordmark. Logo placement (Gavin's
+// ruling, 2026-12-30): the header keeps its logo and the footer keeps
+// the wide lockup ("FL Best Trainer — Longboat Key, Florida") — the
+// wide lockup appears once per page, in the footer; the hero carries
+// the display headline only, no lockup line.
 // Look Bible LB-12: on phone, Menu opens a full-screen Bone overlay under
 // the fixed header (the button becomes Close) — links in the display face
 // at 30px/33px, Slate, in 53px rows divided by Line hairlines, the

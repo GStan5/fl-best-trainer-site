@@ -21,10 +21,11 @@ export function HeroBand({ asPageHeadline = false }: { asPageHeadline?: boolean 
       {/* Surface-table review (2026-12-30): Pastel SHOWS as a fill
           shape with no words on it, so the brand colour is seen. */}
       <div aria-hidden="true" className="h-3 w-24 bg-[var(--fl-color-pastel)]" />
-      <p className={`${typeClass.l2} mt-4 text-[color:var(--fl-color-slate)]`}>
-        FL Best Trainer — {hero.lockup}
-      </p>
-      <HeadlineTag className={`${displayClass} mt-3 text-[color:var(--fl-color-slate)]`}>
+      {/* No wide lockup in the hero (Gavin's ruling, 2026-12-30): the
+          header keeps its logo and the footer keeps the wide lockup —
+          the lockup appears once per page, in the footer. The hero
+          already carries the display headline. */}
+      <HeadlineTag className={`${displayClass} mt-4 text-[color:var(--fl-color-slate)]`}>
         {hero.headline}
       </HeadlineTag>
       <p className={`${typeClass.l3} mt-4 max-w-xl`}>{hero.lead}</p>
