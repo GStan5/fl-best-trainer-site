@@ -13,6 +13,60 @@ export const overhaulConfig = {
     clientHours: 845,
     clientHoursSource: "PR-20 counted 2026-12-26",
     clientHoursMethod: "Minutes counted from real class records, divided by 60, rounded down. Nothing is estimated.",
+    // The 845's provenance, as data (F-06 / PR-20; hours-trained-stat-
+    // design-2026-12-26.md §2): the number is NOT a typed-in constant
+    // with no source — it is this counted record, and the hours logic
+    // in lib/overhaul/counter.ts recomputes the floored total from it
+    // (recordedMinutes / 60, floored). 845 attendances (bookings marked
+    // completed, class date before the count date) across 306 classes,
+    // each attendance contributing its class's recorded 60 minutes:
+    // 50,700 recorded minutes in all. Canonical source: the scoreboard's
+    // repeatable production-DB query (completed bookings joined to
+    // classes), cross-checked 2026-12-26 against scoreboard pull run
+    // 20261226114123-000028 — identical figures.
+    hoursRecord: {
+      attendances: 845,
+      classesDelivered: 306,
+      recordedMinutes: 50700,
+      minutesPerAttendance: 60,
+      countedThrough: "2026-12-26",
+      source:
+        "proof-claim-registry.md PR-20; hours-trained-stat-design-2026-12-26.md §2 (production booking records, read-only count 2026-12-26; scoreboard pull 20261226114123-000028)",
+    },
+    // F-04: the counter's first line — a live total of pounds lifted by
+    // all members, always climbing, shown only while fresh. It is fed
+    // ONLY by counted records: workouts actually logged through the
+    // overhaul logger (lib/overhaul/counter.ts). The seeded sample
+    // member on her page is labelled preview sample data and NEVER
+    // feeds this total. Freshness (PR-20 update rule): a snapshot
+    // renders only within the daily pull's cadence — stale drops.
+    poundsMethod:
+      "Pounds count only from workouts logged here, set by set: weight times reps, added up. A workout that was not logged counts for nothing.",
+    freshWithinDays: 1,
+    // F-09: the PT lane of the hours stat enters at 0 until a PT session
+    // log exists — no estimate, no back-fill, ever. The lane's counted
+    // hours are computed from the PT session log records themselves
+    // (lib/overhaul/counter.ts); this config entry names the rule and
+    // the reason the lane reads 0 today.
+    ptLane: {
+      entersAtHours: 0,
+      source:
+        "hours-trained-stat-design-2026-12-26.md §2: no PT records exist in the production system (no PT table, no session log); PT hours accrue only from a PT session log's first day forward",
+    },
+    // F-10: online sessions count at their designed duration from
+    // config per program; a started-but-never-logged session counts
+    // nothing. A real logged duration, where a log carries one, takes
+    // precedence over the designed duration (design §1). Keys are
+    // program/session types; the Flagship's designed lengths are its
+    // ruled 30/60 toggle. A program with no key here counts 0 — no
+    // duration is ever invented for it.
+    sessionDurationByProgramMinutes: {
+      "flagship-30": 30,
+      "flagship-60": 60,
+    } as Record<string, number>,
+    // F-07: the average-member-age line publishes only at 20+ members.
+    // Below the line the counter carries no age line at all.
+    ageMinMembers: 20,
     // F-12 (STUB): a finished workout is "one in the books" — the working
     // completion phrase; the name candidates Strong Days / Marks stay parked.
     completionPhrase: "One in the books.",

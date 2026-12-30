@@ -13,9 +13,14 @@ export interface Stat {
 export default function StatStrip({
   stats,
   method,
+  notes,
 }: {
   stats: Stat[];
   method?: string;
+  /** Extra counted lines that ride on the same band, under the method
+   *  line (e.g. the F-07 average-age line, present only when its rule
+   *  allows it to publish). */
+  notes?: string[];
 }) {
   return (
     <section className="bg-[var(--fl-color-ink-black)]">
@@ -39,6 +44,11 @@ export default function StatStrip({
         {method ? (
           <p className="w-full text-[color:var(--fl-color-white)]">{method}</p>
         ) : null}
+        {notes?.map((n) => (
+          <p key={n} className="w-full text-[color:var(--fl-color-white)]">
+            {n}
+          </p>
+        ))}
       </div>
     </section>
   );

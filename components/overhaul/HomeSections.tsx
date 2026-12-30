@@ -4,6 +4,12 @@ import FormBlock from "./frames/FormBlock";
 import StatStrip from "./frames/StatStrip";
 import { typeClass, displayClass } from "../../lib/overhaul/tokens";
 import { overhaulConfig } from "../../lib/overhaul/config";
+import {
+  averageAgeLine,
+  clientHoursByLane,
+  countedMemberWorkouts,
+  totalMemberPounds,
+} from "../../lib/overhaul/counter";
 import { homeCopy } from "../../lib/overhaul/gallery";
 
 // The home page's sections, built ONCE from the shared frames and the
@@ -76,15 +82,31 @@ export function GuideFormBand({ withError = false, fieldId }: { withError?: bool
 
 export function ProofBand() {
   const { counter } = overhaulConfig;
+  // F-04: the pounds total is computed from the counted record set
+  // alone (lib/overhaul/counter.ts) — no member workouts have been
+  // logged in the preview data, so the counted truth it shows is 0.
+  // F-06/F-09/F-10: the hours lanes are counted the same way, each
+  // from its own records — class 845 (the PR-20 record in config),
+  // PT 0 (no PT session log exists), online 0 (no sessions logged).
+  const pounds = totalMemberPounds(countedMemberWorkouts);
+  const hours = clientHoursByLane({ ptSessionLog: [], onlineSessionLog: [] });
+  // F-07: the age line publishes only at 20+ members — with no counted
+  // members in the preview data it is absent, by the rule itself.
+  const ageLine = averageAgeLine([]);
   return (
     <StatStrip
       stats={[
         {
-          value: counter.clientHours.toLocaleString("en-US"),
+          value: pounds.toLocaleString("en-US"),
+          label: "pounds lifted by all members",
+        },
+        {
+          value: hours.totalHours.toLocaleString("en-US"),
           label: "client-hours trained, counted in class",
         },
       ]}
-      method={`How we count: ${counter.clientHoursMethod} (${counter.clientHoursSource}.)`}
+      method={`How we count: ${counter.poundsMethod} ${counter.clientHoursMethod} One-to-one hours: ${hours.ptHours} — no log yet, so none are added. Online hours count logged sessions only, at the set length for the program. 100% counted, 0% estimated. (${counter.clientHoursSource}.)`}
+      notes={ageLine ? [ageLine] : undefined}
     />
   );
 }

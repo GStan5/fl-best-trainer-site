@@ -181,6 +181,12 @@ const PAGES = [
         count: 1,
       },
       {
+        name: "counter band showing member pounds counted (F-04)",
+        selector: "section",
+        textIncludes: "pounds lifted by all members",
+        count: 1,
+      },
+      {
         name: "element zone heading",
         selector: "h2",
         textIncludes: "Real words zone",
@@ -221,6 +227,12 @@ const PAGES = [
         name: "counter band showing the counted number (845)",
         selector: "section",
         textIncludes: "845",
+        count: 1,
+      },
+      {
+        name: "counter band showing member pounds counted (F-04)",
+        selector: "section",
+        textIncludes: "pounds lifted by all members",
         count: 1,
       },
       { name: "point cards", selector: "article", count: 3 },
