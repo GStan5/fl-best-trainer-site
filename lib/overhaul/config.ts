@@ -68,6 +68,46 @@ export const overhaulConfig = {
     // Pastel still never carries words, prices, or buttons.
     pastelShowsAs: "fill shape or wash, no words on it",
   },
+  platform: {
+    // V-07 (SETTLED, Wave 0): the platform is mobile web + an installable
+    // PWA. No download before first value: the install offer may show only
+    // after first value on this device (the free guide in hand, or a first
+    // workout logged — the same first-value record the legacy PWA gate in
+    // lib/pwa/installPrompt.ts keeps), and a dismissal silences it for the
+    // re-ask window. A native app is built ONLY when ALL THREE thresholds
+    // below are met at once — the row's stated thresholds, as data.
+    form: "mobile-web-pwa",
+    manifest: {
+      name: "FL Best Trainer",
+      shortName: "FL Trainer",
+      // The installed app opens on the pilot home — a first-value surface
+      // (her page, her numbers, the free guide door), never a sign-in or
+      // account wall. Value first, account later.
+      startUrl: "/overhaul/home",
+      display: "standalone",
+      // Token names from lib/overhaul/tokens.ts — the manifest builder in
+      // lib/overhaul/platform.ts resolves them to hexes, so no colour is
+      // ever typed twice (Principle 25 / V-05).
+      themeColorToken: "inkBlack",
+      backgroundColorToken: "bone",
+    },
+    install: {
+      // Device-local storage keys (shared with lib/pwa — one first-value
+      // record per device, whichever surface earned it).
+      firstValueStorageKey: "flbt.pwa.firstValueAt",
+      dismissalStorageKey: "flbt.pwa.installDismissedAt",
+      // After a dismissal the offer stays away this long (the standing
+      // default from lib/pwa/config.ts, carried here as the overhaul's
+      // one config home).
+      reaskDays: 30,
+    },
+    nativeThresholds: {
+      // ALL three must hold at once before native is even quoted.
+      minPayingMembers: 500,
+      requiresMeasuredWebLimitationCostingRetention: true,
+      requiresNativeCostBelowRevenueAtRisk: true,
+    },
+  },
   tracker: {
     // F-03: logging a finished workout is the central action of the whole
     // business; the build target is 3 taps or fewer.

@@ -14,6 +14,11 @@ import {
   tokenCssVars,
 } from "./tokens.ts";
 import { overhaulConfig } from "./config.ts";
+import {
+  buildManifest,
+  nativeThresholdsMet,
+  shouldOfferInstall,
+} from "./platform.ts";
 import { STUB_ITEMS, FENCED_ITEMS } from "./stub-map-data.ts";
 
 test("tokens carry exactly the 12 colours of the usage standard, with its hexes", () => {
@@ -140,4 +145,78 @@ test("the retired rope badge appears in no overhaul page or component (Gavin, 20
     const src = fs.readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");
     assert.ok(!/badge-(winner|reversed|onecolour|mark)/.test(src), `${f} still references the retired badge`);
   }
+});
+
+test("V-07: platform form is mobile web + installable PWA, in config only", () => {
+  assert.equal(overhaulConfig.platform.form, "mobile-web-pwa");
+  assert.equal(overhaulConfig.platform.manifest.display, "standalone");
+  assert.equal(overhaulConfig.platform.install.reaskDays, 30);
+});
+
+test("V-07: the built manifest matches the served public/manifest.json, colours are tokens, start is a first-value surface", () => {
+  const built = buildManifest();
+  const served = JSON.parse(
+    fs.readFileSync(new URL("../../public/manifest.json", import.meta.url), "utf8")
+  );
+  assert.equal(served.name, built.name);
+  assert.equal(served.short_name, built.short_name);
+  assert.equal(served.start_url, built.start_url);
+  assert.equal(served.display, built.display);
+  assert.equal(served.theme_color, built.theme_color);
+  assert.equal(served.background_color, built.background_color);
+  assert.deepEqual(
+    served.icons.map((i: { src: string }) => i.src),
+    built.icons.map((i) => i.src)
+  );
+  const tokenHexes = new Set(Object.values(colors).map((c) => c.hex));
+  assert.ok(tokenHexes.has(served.theme_color), "manifest theme_color is a palette token");
+  assert.ok(tokenHexes.has(served.background_color), "manifest background_color is a palette token");
+  assert.ok(!served.start_url.startsWith("/account"), "installed app never opens on the account wall — value first");
+});
+
+test("V-07: the offline shell and the document head carry palette colours only", () => {
+  const offline = fs.readFileSync(new URL("../../public/offline.html", import.meta.url), "utf8");
+  const hexes = offline.match(/#[0-9a-fA-F]{6}/g) || [];
+  assert.ok(hexes.length > 0);
+  const tokenHexes = new Set(Object.values(colors).map((c) => c.hex.toLowerCase()));
+  for (const h of hexes) {
+    assert.ok(tokenHexes.has(h.toLowerCase()), `offline.html uses non-palette colour ${h}`);
+  }
+  const doc = fs.readFileSync(new URL("../../pages/_document.js", import.meta.url), "utf8");
+  assert.ok(doc.includes(`content="${colors.inkBlack.hex}"`), "_document theme-color is the Ink-Black token");
+  assert.ok(!doc.includes("#1a2d80"), "the legacy off-palette navy is gone from _document");
+  assert.ok(!offline.includes("#1a2d80"), "the legacy off-palette navy is gone from offline.html");
+});
+
+test("V-07: native is considered only when ALL THREE thresholds hold at once", () => {
+  const t = overhaulConfig.platform.nativeThresholds;
+  assert.equal(t.minPayingMembers, 500);
+  assert.equal(
+    nativeThresholdsMet({ payingMembers: 500, measuredWebLimitationCostingRetention: true, nativeCostBelowRevenueAtRisk: true }),
+    true
+  );
+  assert.equal(
+    nativeThresholdsMet({ payingMembers: 499, measuredWebLimitationCostingRetention: true, nativeCostBelowRevenueAtRisk: true }),
+    false
+  );
+  assert.equal(
+    nativeThresholdsMet({ payingMembers: 900, measuredWebLimitationCostingRetention: false, nativeCostBelowRevenueAtRisk: true }),
+    false
+  );
+  assert.equal(
+    nativeThresholdsMet({ payingMembers: 900, measuredWebLimitationCostingRetention: true, nativeCostBelowRevenueAtRisk: false }),
+    false
+  );
+});
+
+test("V-07: no install offer before first value, none when installed, none inside the re-ask window", () => {
+  const now = 100 * 86_400_000;
+  assert.equal(shouldOfferInstall({ firstValueAt: null, dismissedAt: null, isStandalone: false, now }), false);
+  assert.equal(shouldOfferInstall({ firstValueAt: now - 1000, dismissedAt: null, isStandalone: true, now }), false);
+  assert.equal(shouldOfferInstall({ firstValueAt: now - 1000, dismissedAt: now - 1000, isStandalone: false, now }), false);
+  assert.equal(
+    shouldOfferInstall({ firstValueAt: now - 1000, dismissedAt: now - 31 * 86_400_000, isStandalone: false, now }),
+    true
+  );
+  assert.equal(shouldOfferInstall({ firstValueAt: now - 1000, dismissedAt: null, isStandalone: false, now }), true);
 });

@@ -1,5 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
+import Head from "next/head";
 import Header from "./frames/Header";
+import InstallOffer from "./InstallOffer";
 import { tokenCssVars, typeClass } from "../../lib/overhaul/tokens";
 import { overhaulConfig } from "../../lib/overhaul/config";
 
@@ -24,8 +26,22 @@ export default function Shell({ children }: { children: ReactNode }) {
       style={tokenCssVars() as CSSProperties}
       className="fl-shell min-h-screen bg-[var(--fl-color-white)] text-[color:var(--fl-color-ink-black)]"
     >
+      <Head>
+        {/* V-07: the overhaul is an installable PWA. The manifest values
+            come from lib/overhaul/platform.ts (config + tokens); the
+            theme colour is the Ink-Black token, never a legacy hex. */}
+        <link rel="manifest" href="/manifest.json" />
+        <meta name="theme-color" content="#1E2A30" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta
+          name="apple-mobile-web-app-status-bar-style"
+          content="default"
+        />
+      </Head>
       <Header />
       <main className="pt-16">{children}</main>
+      <InstallOffer />
       <footer className="bg-[var(--fl-color-bone)] p-3">
         <div className="bg-[var(--fl-color-ink-black)] text-[color:var(--fl-color-white)]">
           <div

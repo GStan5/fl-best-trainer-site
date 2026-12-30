@@ -256,8 +256,8 @@ export default function Document() {
           href="/favicon-16x16.png"
         />
         <link rel="manifest" href="/manifest.json" />
-        <meta name="msapplication-TileColor" content="#1a2d80" />
-        <meta name="theme-color" content="#1a2d80" />
+        <meta name="msapplication-TileColor" content="#1E2A30" />
+        <meta name="theme-color" content="#1E2A30" />
       </Head>
       <body>
         <Main />

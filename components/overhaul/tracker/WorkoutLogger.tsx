@@ -8,6 +8,7 @@ import {
   seedWorkout,
 } from "../../../lib/overhaul/seed";
 import { entriesPerWorkout } from "../../../lib/overhaul/tracker";
+import { recordFirstValue } from "../../../lib/pwa/installPrompt";
 import { typeClass } from "../../../lib/overhaul/tokens";
 import EffortChips, { type Effort } from "./EffortChips";
 import ExerciseCard from "./ExerciseCard";
@@ -68,7 +69,16 @@ export default function WorkoutLogger() {
         <div className="mt-6">
           <button
             type="button"
-            onClick={() => setPhase("done")}
+            onClick={() => {
+              // V-07: a first logged workout is first value — it unlocks
+              // the install offer on this device (never before it).
+              try {
+                recordFirstValue(window.localStorage);
+              } catch {
+                // storage unavailable — the offer simply stays away
+              }
+              setPhase("done");
+            }}
             className={primaryButtonClass}
           >
             Done
