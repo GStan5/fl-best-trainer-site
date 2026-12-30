@@ -6,7 +6,7 @@ import { overhaulConfig } from "../../../lib/overhaul/config";
 // corrected 2026-12-29): perceived effort, Easy / Medium / Hard, from
 // config. Always optional: nothing is selected until she taps, and the
 // workout never waits on it. Selected = Door fill (Door is the colour
-// that means "touch me"); unselected = White with a Stone hairline.
+// that means "touch me"); unselected = White with a Line hairline (LB-08).
 
 export type Effort = (typeof overhaulConfig.tracker.effortOptions)[number];
 
@@ -31,10 +31,10 @@ export default function EffortChips({
               type="button"
               aria-pressed={selected}
               onClick={() => onPick(option)}
-              className={`min-h-[44px] rounded-[var(--fl-radius-md)] px-4 font-bold ${
+              className={`min-h-[44px] rounded-[var(--fl-radius-sm)] px-4 font-bold ${
                 selected
                   ? "bg-[var(--fl-color-door)] text-[color:var(--fl-color-white)]"
-                  : "border border-[color:var(--fl-color-stone)] bg-[var(--fl-color-white)] text-[color:var(--fl-color-ink-black)]"
+                  : "border border-[color:var(--fl-color-line)] bg-[var(--fl-color-white)] text-[color:var(--fl-color-ink-black)]"
               }`}
             >
               {option}

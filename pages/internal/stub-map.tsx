@@ -37,16 +37,16 @@ function ItemTable({ items }: { items: StubItem[] }) {
         <tbody>
           {items.map((item) => (
             <tr key={item.id} className="align-top">
-              <td className="border-b border-[color:var(--fl-color-stone)] px-2 py-2 font-bold">
+              <td className="border-b border-[color:var(--fl-color-line)] px-2 py-2 font-bold">
                 {item.id}
               </td>
-              <td className="border-b border-[color:var(--fl-color-stone)] px-2 py-2">
+              <td className="border-b border-[color:var(--fl-color-line)] px-2 py-2">
                 {item.decision}
               </td>
-              <td className="border-b border-[color:var(--fl-color-stone)] px-2 py-2">
+              <td className="border-b border-[color:var(--fl-color-line)] px-2 py-2">
                 {item.wave}
               </td>
-              <td className="border-b border-[color:var(--fl-color-stone)] px-2 py-2">
+              <td className="border-b border-[color:var(--fl-color-line)] px-2 py-2">
                 {item.unlocks}
               </td>
             </tr>

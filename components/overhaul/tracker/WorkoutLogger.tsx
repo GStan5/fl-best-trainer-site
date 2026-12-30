@@ -23,9 +23,9 @@ import ExerciseCard from "./ExerciseCard";
 type Phase = "logging" | "feedback" | "done";
 
 const primaryButtonClass =
-  "inline-flex min-h-[48px] items-center rounded-[var(--fl-radius-md)] bg-[var(--fl-color-ink-black)] px-5 font-bold text-[color:var(--fl-color-white)]";
+  "inline-flex min-h-[56px] items-center rounded-[var(--fl-radius-sm)] bg-[var(--fl-color-ink-black)] px-5 font-bold text-[color:var(--fl-color-white)]";
 const secondaryButtonClass =
-  "inline-flex min-h-[48px] items-center rounded-[var(--fl-radius-md)] border border-[color:var(--fl-color-slate)] bg-[var(--fl-color-white)] px-5 font-bold text-[color:var(--fl-color-slate)]";
+  "inline-flex min-h-[48px] items-center rounded-[var(--fl-radius-sm)] border border-[color:var(--fl-color-slate)] bg-[var(--fl-color-white)] px-5 font-bold text-[color:var(--fl-color-slate)]";
 
 export default function WorkoutLogger() {
   const [phase, setPhase] = useState<Phase>("logging");
@@ -37,7 +37,7 @@ export default function WorkoutLogger() {
 
   if (phase === "feedback") {
     return (
-      <div className="rounded-[var(--fl-radius-lg)] border border-[color:var(--fl-color-stone)] bg-[var(--fl-color-white)] p-6">
+      <div className="rounded-[var(--fl-radius-none)] border border-[color:var(--fl-color-line)] bg-[var(--fl-color-white)] p-6">
         <h2 className={`${typeClass.l1} text-[color:var(--fl-color-slate)]`}>
           Before you go — how was that workout?
         </h2>
@@ -62,7 +62,7 @@ export default function WorkoutLogger() {
             onChange={(e) => setComment(e.target.value)}
             rows={3}
             placeholder="How it felt, what hurt, what felt strong — anything"
-            className="mt-2 w-full rounded-[var(--fl-radius-md)] border border-[color:var(--fl-color-stone)] bg-[var(--fl-color-white)] px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[var(--fl-color-door)]"
+            className="mt-2 min-h-[44px] w-full rounded-[var(--fl-radius-sm)] border border-[color:var(--fl-color-line)] bg-[var(--fl-color-white)] px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[var(--fl-color-door)]"
           />
         </div>
         <div className="mt-6">
@@ -80,7 +80,7 @@ export default function WorkoutLogger() {
 
   if (phase === "done") {
     return (
-      <div className="rounded-[var(--fl-radius-lg)] border border-[color:var(--fl-color-stone)] bg-[var(--fl-color-white)] p-6">
+      <div className="rounded-[var(--fl-radius-none)] border border-[color:var(--fl-color-line)] bg-[var(--fl-color-white)] p-6">
         <p
           className={`${typeClass.l1} text-[color:var(--fl-color-sage)]`}
           role="status"

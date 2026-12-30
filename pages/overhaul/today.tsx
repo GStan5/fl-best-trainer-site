@@ -41,7 +41,7 @@ export default function OverhaulToday() {
       </Band>
 
       <Band tone="white">
-        <div className="rounded-[var(--fl-radius-lg)] border border-[color:var(--fl-color-stone)] bg-[var(--fl-color-bone)] p-6">
+        <div className="rounded-[var(--fl-radius-none)] border border-[color:var(--fl-color-line)] bg-[var(--fl-color-bone)] p-6">
           <h2 className={typeClass.l1}>{seedWorkout.title}</h2>
           <p className={`${typeClass.l3} mt-2`}>
             {seedWorkout.exercises.map((e) => e.name).join(" · ")} — slow,
@@ -49,7 +49,7 @@ export default function OverhaulToday() {
           </p>
           <a
             href="/overhaul/workout"
-            className="mt-4 inline-flex min-h-[48px] items-center rounded-[var(--fl-radius-md)] bg-[var(--fl-color-ink-black)] px-5 font-bold text-[color:var(--fl-color-white)]"
+            className="mt-4 inline-flex min-h-[56px] items-center rounded-[var(--fl-radius-sm)] bg-[var(--fl-color-ink-black)] px-5 font-bold text-[color:var(--fl-color-white)]"
           >
             Start today's workout
           </a>

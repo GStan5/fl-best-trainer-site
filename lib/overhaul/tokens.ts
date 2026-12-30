@@ -26,8 +26,11 @@ export const colors = {
   inkBlack: { hex: "#1E2A30", role: "ink" },
   /** Calm fills and washes. NEVER words, prices, or buttons. */
   pastel: { hex: "#A9C6D4", role: "fill" },
-  /** Illustration line work. */
-  line: { hex: "#8CA6BE", role: "illustration" },
+  /** Illustration line work — and, since Gavin's ruling FLQ-01
+   *  (2026-12-29), the shell's structural hairlines: rows, panels, and
+   *  sections are separated by 1px hairlines in this colour (Look Bible
+   *  LB-08). One colour, both named jobs, on the record. */
+  line: { hex: "#8CA6BE", role: "illustration + hairline" },
   /** Headlines and brand voice. Never body copy. Bands with white words. */
   slate: { hex: "#2E4A5F", role: "headline" },
   /** The only colour that means "touch me" — links and tappable text. */
@@ -83,13 +86,27 @@ export const typeSizeRem: Record<TypeLevel, string> = {
   l4: pxToRem(typeBasePx * typeLadder.l4.scale),
 };
 
-/** Tailwind class strings per level — components use these, never raw sizes. */
+/** Tailwind class strings per level — components use these, never raw sizes.
+ *  Look Bible LB-03: headlines set in the display face (Montserrat,
+ *  Tailwind's font-heading); body, UI, buttons, and labels set in the text
+ *  face (Inter, the inherited default). LB-04: body and UI text breathe at
+ *  line-height >= 1.5 — L2 labels included; only display type runs tight. */
 export const typeClass: Record<TypeLevel, string> = {
-  l1: "text-[length:var(--fl-type-l1)] font-bold leading-snug",
-  l2: "text-[length:var(--fl-type-l2)] font-bold",
+  l1: "font-heading text-[length:var(--fl-type-l1)] font-bold leading-snug",
+  l2: "text-[length:var(--fl-type-l2)] font-bold leading-relaxed",
   l3: "text-[length:var(--fl-type-l3)] leading-relaxed",
   l4: "text-[length:var(--fl-type-l4)] leading-relaxed text-[color:var(--fl-color-stone)]",
 };
+
+/** The display headline (Look Bible LB-02): all caps, tight leading
+ *  (≈0.95), ≈5.5x body (≈99px) on desktop and ≈2.75x (≈50px) on phone, in
+ *  the display face. One per page, at the top, Bone on the Ink-Black band
+ *  or Slate on Bone — Gold never sets a headline. The clamp carries both
+ *  measured ends; nothing else on a page uses this size. */
+export const typeDisplayClamp = "clamp(3.125rem, 9vw, 6.1875rem)";
+
+export const displayClass =
+  "font-heading font-bold uppercase leading-[0.95] text-[length:var(--fl-type-display)]";
 
 // ---------------------------------------------------------------------------
 // Spacing + radii scales. Components step on these, never raw pixel values.
@@ -147,5 +164,6 @@ export function tokenCssVars(): Record<string, string> {
   }
   vars["--fl-content-max"] = contentMaxWidthRem;
   vars["--fl-counter-number"] = counterNumberRem;
+  vars["--fl-type-display"] = typeDisplayClamp;
   return vars;
 }

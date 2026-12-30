@@ -1,26 +1,46 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/router";
 import { typeClass } from "../../../lib/overhaul/tokens";
+import { overhaulConfig } from "../../../lib/overhaul/config";
 
 // Header frame — the top band of every overhaul page.
-// Usage standard: bands are Ink-Black with White words. The badge rides here
-// in its one-colour reversed form (inventory P-08: the rope badge is the
-// business's seal; beside the header it stays one-colour and quiet, P-09).
+// Look Bible LB-11: the header is FIXED, 64px, Ink-Black, at every size —
+// Bone wordmark left, few links, and the header's one action in Door (the
+// only colour that means "touch me"). Every main destination is one tap
+// from the header. The badge rides in its one-colour reversed form
+// (inventory P-08/P-09: beside the header it stays one-colour and quiet).
+// Look Bible LB-12: on phone, Menu opens a full-screen Bone overlay under
+// the fixed header (the button becomes Close) — links in the display face
+// at 30px/33px, Slate, in 53px rows divided by Line hairlines, the
+// current page underlined; below the links, the practical lines in two
+// short columns, then search (LB-28: the placeholder names real things).
 
 const NAV = [
   { label: "Home", href: "/overhaul" },
   { label: "Today", href: "/overhaul/today" },
   { label: "Blog", href: "/blog" },
-  { label: "Free Guide", href: "/guide" },
   { label: "About", href: "/about" },
 ];
 
 export default function Header() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { pathname } = useRouter();
+  const { headerAction, whereLines, hoursLines } = overhaulConfig.site;
+
+  const isCurrent = (href: string) =>
+    href === "/overhaul"
+      ? pathname === "/overhaul"
+      : pathname === href || (pathname || "").startsWith(`${href}/`);
+
   return (
-    <header className="bg-[var(--fl-color-ink-black)] text-[color:var(--fl-color-white)]">
+    <header className="fixed inset-x-0 top-0 z-40 h-16 bg-[var(--fl-color-ink-black)] text-[color:var(--fl-color-white)]">
       <div
-        className="mx-auto flex flex-wrap items-center gap-4 px-4 py-3"
+        className="mx-auto flex h-16 items-center gap-4 px-4"
         style={{ maxWidth: "var(--fl-content-max)" }}
       >
-        <a href="/overhaul" className="flex items-center gap-3">
+        <a href="/overhaul" className="flex min-h-[44px] items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/overhaul/badge-reversed.png"
@@ -29,20 +49,103 @@ export default function Header() {
             height={44}
             className="h-11 w-11 object-contain"
           />
-          <span className={typeClass.l2}>FL Best Trainer</span>
+          <span
+            className={`${typeClass.l2} text-[color:var(--fl-color-bone)]`}
+          >
+            FL Best Trainer
+          </span>
         </a>
-        <nav className="ml-auto flex flex-wrap gap-5" aria-label="Main">
+
+        <nav
+          className="ml-auto hidden items-center gap-5 md:flex"
+          aria-label="Main"
+        >
           {NAV.map((item) => (
             <a
               key={item.href + item.label}
               href={item.href}
-              className="inline-flex min-h-[40px] items-center px-1 text-[color:var(--fl-color-white)] underline-offset-4 hover:underline"
+              aria-current={isCurrent(item.href) ? "page" : undefined}
+              className={`inline-flex min-h-[44px] items-center px-1 text-[color:var(--fl-color-white)] underline-offset-4 hover:underline ${
+                isCurrent(item.href) ? "underline" : ""
+              }`}
             >
               {item.label}
             </a>
           ))}
+          {/* The header's one action — Door, and only Door (LB-11). */}
+          <a
+            href={headerAction.href}
+            className="inline-flex min-h-[44px] items-center rounded-[var(--fl-radius-sm)] bg-[var(--fl-color-door)] px-4 font-bold text-[color:var(--fl-color-white)]"
+          >
+            {headerAction.label}
+          </a>
         </nav>
+
+        <button
+          type="button"
+          onClick={() => setMenuOpen((open) => !open)}
+          aria-expanded={menuOpen}
+          className="ml-auto inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-3 font-bold text-[color:var(--fl-color-bone)] md:hidden"
+        >
+          {menuOpen ? "Close" : "Menu"}
+        </button>
       </div>
+
+      {menuOpen ? (
+        <div className="fixed inset-x-0 bottom-0 top-16 z-30 overflow-y-auto bg-[var(--fl-color-bone)] text-[color:var(--fl-color-ink-black)] md:hidden">
+          <nav aria-label="Menu">
+            {NAV.map((item) => (
+              <a
+                key={item.href + item.label}
+                href={item.href}
+                aria-current={isCurrent(item.href) ? "page" : undefined}
+                className={`flex min-h-[53px] items-center border-b border-[color:var(--fl-color-line)] px-4 font-heading text-[30px] leading-[33px] text-[color:var(--fl-color-slate)] ${
+                  isCurrent(item.href) ? "underline underline-offset-4" : ""
+                }`}
+              >
+                {item.label}
+              </a>
+            ))}
+            <a
+              href={headerAction.href}
+              className="mx-4 mt-5 flex min-h-[53px] items-center justify-center rounded-[var(--fl-radius-sm)] bg-[var(--fl-color-door)] px-4 font-bold text-[color:var(--fl-color-white)]"
+            >
+              {headerAction.label}
+            </a>
+          </nav>
+
+          <div className="grid grid-cols-2 gap-4 px-4 py-6">
+            <div>
+              <p className={typeClass.l2}>Where</p>
+              {whereLines.map((line) => (
+                <p key={line} className={typeClass.l3}>
+                  {line}
+                </p>
+              ))}
+            </div>
+            <div>
+              <p className={typeClass.l2}>Hours</p>
+              {hoursLines.map((line) => (
+                <p key={line} className={typeClass.l3}>
+                  {line}
+                </p>
+              ))}
+            </div>
+          </div>
+
+          <div className="px-4 pb-8">
+            <label htmlFor="fl-menu-search" className={typeClass.l2}>
+              Search
+            </label>
+            <input
+              id="fl-menu-search"
+              type="search"
+              placeholder="Search guides, classes…"
+              className="mt-2 min-h-[44px] w-full rounded-[var(--fl-radius-sm)] border border-[color:var(--fl-color-stone)] bg-[var(--fl-color-white)] px-3 text-[color:var(--fl-color-ink-black)]"
+            />
+          </div>
+        </div>
+      ) : null}
     </header>
   );
 }

@@ -13,7 +13,7 @@ export default function SystemRecapStrip() {
   return (
     <aside
       aria-label="The system — every rep"
-      className="fixed inset-x-0 bottom-0 z-30 bg-[var(--fl-color-ink-black)] text-[color:var(--fl-color-white)] shadow-[0_-2px_12px_rgba(0,0,0,0.35)]"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-[color:var(--fl-color-line)] bg-[var(--fl-color-ink-black)] text-[color:var(--fl-color-white)]"
     >
       <div
         className="mx-auto px-4 py-3"

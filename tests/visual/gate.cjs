@@ -26,7 +26,11 @@
  *       platform scripts — `/_vercel/*`, served by Vercel when deployed and
  *       404 under a local `next start` — are reported verbatim as WARN,
  *       never silently dropped; same-origin page errors FAIL)
- *   (f) on mobile viewports, every measurable tap target is >= 40x40px
+ *   (f) on mobile viewports, every measurable tap target is >= 44x44px
+ *       (the FL law, Look Bible LB-25 — the gate opened at 40px, which
+ *       was Plúr's measured stepper width, not FL's floor; the shell
+ *       restyle of 2026-12-30 raised it: inventory Q-03, the
+ *       older-reader floor wins over the baseline)
  *
  * FUNCTIONAL LAYER — per route, at 390x844 and 1366x768:
  *   (g) every tappable element (links, buttons, inputs, controls) is
@@ -96,6 +100,20 @@
  *   (p) PRICES IN CONFIG ONLY: overhaul page/component/seed sources are
  *       scanned for $ price literals; any price typed outside
  *       lib/overhaul/config.ts FAILs, listed verbatim with file:line.
+ *   (q) LOAD ORDER (Look Bible LB-23, added in the shell restyle,
+ *       2026-12-30): the main act arrives in the first HTML. Per route,
+ *       the raw server-rendered document is fetched (no browser, no
+ *       script runs), script/style bodies are stripped, and the page
+ *       heading plus every manifest element's named text must be
+ *       present in that first HTML. An act that only appears after
+ *       client script runs FAILs, named verbatim.
+ *   (r) RESERVED BOXES (Look Bible LB-24, added in the shell restyle,
+ *       2026-12-30): every image ships with its space reserved. Per
+ *       route, per viewport, every <img>/<video> must carry width +
+ *       height attributes or a CSS aspect-ratio, so late media cannot
+ *       shift the page under the reader (the audit's finding was a
+ *       story page shifting at CLS 0.199 despite consistent ratios —
+ *       the box must be reserved, not just consistent).
  *
  * EXTENDING THE MANIFEST: when a wave adds a page, add one entry to PAGES
  * with its path, its named elements, and (if it has a form) a formTest.
@@ -141,7 +159,7 @@ const FUNCTIONAL_VIEWPORTS = [
   { name: "1366x768", width: 1366, height: 768, mobile: false },
 ];
 
-const MIN_TAP_PX = 40;
+const MIN_TAP_PX = 44;
 
 /**
  * ROUTE MANIFEST — one entry per overhaul route. `elements` are the named
@@ -993,6 +1011,54 @@ async function runVisual(browser, pg, vp, results, allowedColours, pageRules, pa
     );
   }
 
+  /* (r) reserved boxes (LB-24): every image/film ships with its space
+     reserved — width+height attributes or a CSS aspect-ratio — so late
+     media cannot shift the page under the reader. */
+  try {
+    const media = await page.evaluate(() => {
+      const out = [];
+      for (const el of document.querySelectorAll("img, video")) {
+        const cs = window.getComputedStyle(el);
+        const hasAttrs = el.hasAttribute("width") && el.hasAttribute("height");
+        const hasRatio = !!cs.aspectRatio && cs.aspectRatio !== "auto";
+        out.push({
+          tag: el.tagName.toLowerCase(),
+          src: (el.getAttribute("src") || "").slice(0, 60),
+          reserved: hasAttrs || hasRatio,
+          how: hasAttrs
+            ? "width+height attributes"
+            : hasRatio
+              ? `aspect-ratio ${cs.aspectRatio}`
+              : "nothing",
+        });
+      }
+      return out;
+    });
+    const unreserved = media.filter((m) => !m.reserved);
+    record(
+      "reserved boxes (LB-24: every image ships with its space reserved)",
+      unreserved.length === 0 ? "PASS" : "FAIL",
+      media.length === 0
+        ? "no <img> or <video> elements on this page"
+        : unreserved.length === 0
+          ? `${media.length} image/film element(s), every one with its space reserved (${[
+              ...new Set(media.map((m) => m.how)),
+            ].join(" ; ")})`
+          : unreserved
+              .map(
+                (m) =>
+                  `<${m.tag} src="${m.src}"> reserves no space (no width+height attributes, no aspect-ratio)`
+              )
+              .join(" | ")
+    );
+  } catch (e) {
+    record(
+      "reserved boxes (LB-24: every image ships with its space reserved)",
+      "FAIL",
+      `sampling threw: ${e.message}`
+    );
+  }
+
   /* (j) colour lock — approved palette only (Gavin's fence, 2026-12-29) */
   try {
     const offenders = await sampleColours(page, allowedColours);
@@ -1087,6 +1153,72 @@ async function runVisual(browser, pg, vp, results, allowedColours, pageRules, pa
     `[gate] visual ${pg.path} @ ${vp.name}: ${checks.length - failCount}/${checks.length} passed${failCount ? ` — ${failCount} FAIL` : ""}`
   );
   await context.close();
+}
+
+/* ------------------------------------------------------------------ */
+/* Load order (LB-23)                                                  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * LOAD ORDER (check q): fetch the route's raw server-rendered document —
+ * no browser, no script runs — strip script/style bodies (their text is
+ * code, not the act), decode the entities React escapes, and require the
+ * page heading plus every manifest element's named text to be present in
+ * that first HTML. Media and scripts may trail after; the act may not.
+ */
+async function runLoadOrder(pg, results) {
+  const checks = [];
+  const record = (name, status, detail) =>
+    checks.push({ name, status, detail: detail || "" });
+  try {
+    const res = await fetch(`${BASE}${pg.path}`);
+    const status = res.status;
+    const raw = await res.text();
+    record(
+      "load order (LB-23): the page document arrives (HTTP 200)",
+      status === 200 ? "PASS" : "FAIL",
+      `HTTP ${status} for the raw document at ${pg.path}`
+    );
+    const noCode = raw
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ");
+    const decoded = noCode
+      .replace(/&#x27;|&#39;/g, "'")
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">");
+    const textOnly = decoded.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    const h1 = decoded.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+    const h1Text = h1
+      ? h1[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()
+      : "";
+    record(
+      "load order (LB-23): the page heading is in the first HTML",
+      h1Text ? "PASS" : "FAIL",
+      h1Text
+        ? `h1 in the server-rendered document: "${h1Text.slice(0, 60)}"`
+        : "no <h1> with text in the first HTML — the heading would wait on client script"
+    );
+    for (const el of pg.elements) {
+      if (!el.textIncludes) continue;
+      const found = textOnly.includes(el.textIncludes);
+      record(
+        `load order (LB-23): "${el.name}" is in the first HTML`,
+        found ? "PASS" : "FAIL",
+        found
+          ? `"${el.textIncludes}" present in the server-rendered document, before any script runs`
+          : `"${el.textIncludes}" NOT in the first HTML — it arrives only after client script runs`
+      );
+    }
+  } catch (e) {
+    record("load order (LB-23)", "FAIL", `fetch threw: ${e.message}`);
+  }
+  results.push({ page: `${pg.path} — load order (LB-23)`, viewport: "—", checks });
+  const failCount = checks.filter((c) => c.status === "FAIL").length;
+  console.log(
+    `[gate] load order ${pg.path}: ${checks.length - failCount}/${checks.length} passed${failCount ? ` — ${failCount} FAIL` : ""}`
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -1475,6 +1607,11 @@ async function main() {
       `[gate] price scan: ${priceScan.files} files, ${priceScan.hits.length} literal(s) outside config`
     );
 
+    /* 4c — (q) load order (LB-23): the main act is in the first HTML. */
+    for (const pg of PAGES) {
+      await runLoadOrder(pg, results);
+    }
+
     /* 5 — functional layer: every route at phone + desktop sizes. */
     for (const pg of PAGES) {
       for (const vp of FUNCTIONAL_VIEWPORTS) {
@@ -1548,6 +1685,9 @@ async function main() {
   );
   lines.push(
     "- Page-rules set (Gavin, 2026-12-29; thresholds and the banned list are read from lib/overhaul/config.ts pageRules — data, not code): colour roles (pastel never carries text; gold only on the ink-black band and only on counted numbers; door blue only on tappables, reserved colours never on tappables; stone is captions on white only); contrast floor (every rendered text element measured against its effective ground, opacity blended; below 4.5:1 FAILs); counter honesty (a gold number must share its band with its how-we-count line); banned-words scan (legacy class title, competitor names from Stan's studies, fenced claim forms from the proof-claim registry's X-rules — hits listed verbatim); reading grade (Flesch-Kincaid of the visible text must be <= 3; a sentence unit is a punctuated sentence or a text-block line, and the word/sentence counts print with the grade; the hardest words are listed verbatim either way, never silently exempted; scope — customer-facing routes only: routes under the prefixes in config pageRules.readingGradeExcludes (/internal) are excluded by Gavin's ruling, 2026-12-29, and on those routes the measured grade prints as WARN / out of scope with the ruling named, never silently exempted; no other check is scoped); prices in config only (overhaul page/component/seed sources scanned for $ literals — any price typed outside lib/overhaul/config.ts FAILs with file:line)."
+  );
+  lines.push(
+    "- Tap floor + Look Bible checks (shell restyle, 2026-12-30): the mobile tap-target floor is 44px (the FL law, Look Bible LB-25 — it replaces the 40px floor the gate opened with, which was Plúr's measured stepper width, not FL's floor; inventory Q-03: the older-reader floor wins over the baseline, and both numbers are recorded in the Look Bible). LB-23 load order: per route, the raw server-rendered document is fetched with no script run, and the heading plus every manifest element's named text must be present in the first HTML. LB-24 reserved boxes: per route and viewport, every <img>/<video> must carry width+height attributes or a CSS aspect-ratio, so its space is reserved before it loads."
   );
   lines.push(
     `- Totals: ${pass} PASS · ${fail} FAIL · ${warn} WARN — **${

@@ -28,7 +28,7 @@ interface SetState {
 }
 
 const stepperClass =
-  "min-h-[48px] min-w-[48px] rounded-[var(--fl-radius-md)] border border-[color:var(--fl-color-slate)] bg-[var(--fl-color-white)] px-2 font-bold text-[color:var(--fl-color-slate)]";
+  "min-h-[48px] min-w-[48px] rounded-[var(--fl-radius-sm)] border border-[color:var(--fl-color-slate)] bg-[var(--fl-color-white)] px-2 font-bold text-[color:var(--fl-color-slate)]";
 
 export default function ExerciseCard({
   exercise,
@@ -65,7 +65,7 @@ export default function ExerciseCard({
   };
 
   return (
-    <article className="rounded-[var(--fl-radius-lg)] border border-[color:var(--fl-color-stone)] bg-[var(--fl-color-white)] p-6">
+    <article className="rounded-[var(--fl-radius-none)] border border-[color:var(--fl-color-line)] bg-[var(--fl-color-white)] p-6">
       <h2 className={`${typeClass.l1} text-[color:var(--fl-color-slate)]`}>
         {exercise.name}
       </h2>
@@ -76,7 +76,7 @@ export default function ExerciseCard({
         — form first
       </p>
       {weeklyCue ? (
-        <p className="mt-3 rounded-[var(--fl-radius-md)] bg-[var(--fl-color-bone)] px-4 py-3">
+        <p className="mt-3 rounded-[var(--fl-radius-none)] bg-[var(--fl-color-bone)] px-4 py-3">
           {weeklyCue}
         </p>
       ) : null}
@@ -99,7 +99,7 @@ export default function ExerciseCard({
           return (
             <div
               key={idx}
-              className="border-t border-[color:var(--fl-color-stone)] pt-4"
+              className="border-t border-[color:var(--fl-color-line)] pt-4"
             >
               <div className="flex flex-wrap items-center gap-3">
                 <p className={`${typeClass.l2} min-w-16`}>Set {idx + 1}</p>
@@ -126,7 +126,7 @@ export default function ExerciseCard({
                     onClick={() =>
                       updateSet(idx, { weightLb: ghost.lastWeightLb })
                     }
-                    className="min-h-[48px] rounded-[var(--fl-radius-md)] border border-dashed border-[color:var(--fl-color-stone)] bg-[var(--fl-color-white)] px-4"
+                    className="min-h-[48px] rounded-[var(--fl-radius-sm)] border border-dashed border-[color:var(--fl-color-line)] bg-[var(--fl-color-white)] px-4"
                   >
                     <span className="text-[color:var(--fl-color-ink-black)] opacity-70">
                       {ghost.lastWeightLb} lb
@@ -219,7 +219,7 @@ export default function ExerciseCard({
       </p>
 
       {/* Optional per-exercise effort — the one-tap rating (method spec). */}
-      <div className="mt-4 border-t border-[color:var(--fl-color-stone)] pt-4">
+      <div className="mt-4 border-t border-[color:var(--fl-color-line)] pt-4">
         <EffortChips
           label="How hard did this exercise feel at that weight? (you can skip this)"
           value={effort}
@@ -243,7 +243,7 @@ export default function ExerciseCard({
               onChange={(e) => setNote(e.target.value)}
               rows={2}
               placeholder="Anything you want to remember about this one"
-              className="mt-2 w-full rounded-[var(--fl-radius-md)] border border-[color:var(--fl-color-stone)] bg-[var(--fl-color-white)] px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[var(--fl-color-door)]"
+              className="mt-2 min-h-[44px] w-full rounded-[var(--fl-radius-sm)] border border-[color:var(--fl-color-line)] bg-[var(--fl-color-white)] px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[var(--fl-color-door)]"
             />
           </div>
         ) : (

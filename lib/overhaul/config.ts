@@ -36,6 +36,17 @@ export const overhaulConfig = {
       founding: "Founding Member",
     },
   },
+  site: {
+    // The shell's furniture (Look Bible LB-11/LB-12/LB-13): the header's
+    // one action rides in Door, the only colour that means "touch me";
+    // the phone menu and the footer carry the practical lines — where
+    // the classes meet and when. Class facts as recorded in Stan's
+    // memory (two sets, six sessions a week, Bayfront Park).
+    headerAction: { label: "Get the free guide", href: "/guide" },
+    whereLines: ["Bayfront Park", "Longboat Key, Florida"],
+    hoursLines: ["Tue and Thu — 6:30 and 7:30 AM", "Sat — 7:00 and 8:00 AM"],
+    legalLine: "© FL Best Trainer. All rights reserved.",
+  },
   tracker: {
     // F-03: logging a finished workout is the central action of the whole
     // business; the build target is 3 taps or fewer.

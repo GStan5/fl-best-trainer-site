@@ -1,13 +1,14 @@
 # Visual + Functional Gate Report — FL Best Trainer overhaul preview
 
-- Run: 2026-12-29T16:10:57.268Z
-- Build commit: ff32a1b (branch grim/overhaul-preview)
+- Run: 2026-12-30T14:21:31.236Z
+- Build commit: 30a0f27 (branch grim/overhaul-preview)
 - Engine: Playwright + headless Chromium, production build (`next build` + `next start`), dummy env values only — no production database.
 - Routes in manifest: /overhaul, /internal/stub-map, /overhaul/today, /overhaul/workout, /overhaul/entries · Visual viewports: 360x800, 390x844, 768x1024, 1366x768, 1920x1080 · Functional viewports: 390x844, 1366x768
 - Console-error rule: same-origin page errors FAIL. Cross-origin analytics errors and Vercel platform scripts (`/_vercel/*` — served by Vercel when deployed, 404 under a local `next start`) are printed verbatim as WARN. Link destinations: HTTP 404 FAILs always; HTTP >= 500 or console errors FAIL on manifest routes and are WARN (verbatim) on legacy routes, which this gate reaches only one hop from an overhaul link and cannot prove under dummy env.
 - Colour-lock rule (Gavin's fence, 2026-12-29): the overhaul uses ONLY the approved palette. Per route and viewport, rendered computed colours (backgrounds, text, borders with a visible width/style, box-shadows) are sampled from the live DOM; any colour outside the 12 token colours parsed from lib/overhaul/tokens.ts FAILs and is listed verbatim. Fully transparent values are ignored; box-shadows may be black-alpha only.
 - Page-rules set (Gavin, 2026-12-29; thresholds and the banned list are read from lib/overhaul/config.ts pageRules — data, not code): colour roles (pastel never carries text; gold only on the ink-black band and only on counted numbers; door blue only on tappables, reserved colours never on tappables; stone is captions on white only); contrast floor (every rendered text element measured against its effective ground, opacity blended; below 4.5:1 FAILs); counter honesty (a gold number must share its band with its how-we-count line); banned-words scan (legacy class title, competitor names from Stan's studies, fenced claim forms from the proof-claim registry's X-rules — hits listed verbatim); reading grade (Flesch-Kincaid of the visible text must be <= 3; a sentence unit is a punctuated sentence or a text-block line, and the word/sentence counts print with the grade; the hardest words are listed verbatim either way, never silently exempted; scope — customer-facing routes only: routes under the prefixes in config pageRules.readingGradeExcludes (/internal) are excluded by Gavin's ruling, 2026-12-29, and on those routes the measured grade prints as WARN / out of scope with the ruling named, never silently exempted; no other check is scoped); prices in config only (overhaul page/component/seed sources scanned for $ literals — any price typed outside lib/overhaul/config.ts FAILs with file:line).
-- Totals: 660 PASS · 0 FAIL · 30 WARN — **GATE GREEN**
+- Tap floor + Look Bible checks (shell restyle, 2026-12-30): the mobile tap-target floor is 44px (the FL law, Look Bible LB-25 — it replaces the 40px floor the gate opened with, which was Plúr's measured stepper width, not FL's floor; inventory Q-03: the older-reader floor wins over the baseline, and both numbers are recorded in the Look Bible). LB-23 load order: per route, the raw server-rendered document is fetched with no script run, and the heading plus every manifest element's named text must be present in the first HTML. LB-24 reserved boxes: per route and viewport, every <img>/<video> must carry width+height attributes or a CSS aspect-ratio, so its space is reserved before it loads.
+- Totals: 667 PASS · 0 FAIL · 30 WARN — **GATE GREEN**
 
 ## /overhaul @ 360x800
 
@@ -24,14 +25,15 @@
 | element: page heading (h1) | PASS | selector "h1" — expected exactly 1, found 1 |
 | no failed image loads | PASS | 2 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) |
-| tap targets >= 40px (mobile) | PASS | 12 measurable tap target(s), all >= 40x40px |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) |
+| tap targets >= 44px (mobile) | PASS | 8 measurable tap target(s), all >= 44x44px |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 2 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.4 over 286 words / 38 sentences; hardest words (>= 3 syllables), verbatim: every ×2, continue ×2, professional ×1, estimated ×1, florida ×1, density ×1 |
+| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.29 over 310 words / 42 sentences; hardest words (>= 3 syllables), verbatim: every ×2, continue ×2, florida ×2, professional ×1, estimated ×1, density ×1 |
 
 ## /overhaul @ 390x844
 
@@ -48,14 +50,15 @@
 | element: page heading (h1) | PASS | selector "h1" — expected exactly 1, found 1 |
 | no failed image loads | PASS | 2 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) |
-| tap targets >= 40px (mobile) | PASS | 12 measurable tap target(s), all >= 40x40px |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) |
+| tap targets >= 44px (mobile) | PASS | 8 measurable tap target(s), all >= 44x44px |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 2 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.4 over 286 words / 38 sentences; hardest words (>= 3 syllables), verbatim: every ×2, continue ×2, professional ×1, estimated ×1, florida ×1, density ×1 |
+| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.29 over 310 words / 42 sentences; hardest words (>= 3 syllables), verbatim: every ×2, continue ×2, florida ×2, professional ×1, estimated ×1, density ×1 |
 
 ## /overhaul @ 768x1024
 
@@ -72,13 +75,14 @@
 | element: page heading (h1) | PASS | selector "h1" — expected exactly 1, found 1 |
 | no failed image loads | PASS | 2 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 2 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.4 over 286 words / 38 sentences; hardest words (>= 3 syllables), verbatim: every ×2, continue ×2, professional ×1, estimated ×1, florida ×1, density ×1 |
+| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.06 over 317 words / 46 sentences; hardest words (>= 3 syllables), verbatim: every ×2, continue ×2, florida ×2, professional ×1, estimated ×1, density ×1 |
 
 ## /overhaul @ 1366x768
 
@@ -95,13 +99,14 @@
 | element: page heading (h1) | PASS | selector "h1" — expected exactly 1, found 1 |
 | no failed image loads | PASS | 2 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 2 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.4 over 286 words / 38 sentences; hardest words (>= 3 syllables), verbatim: every ×2, continue ×2, professional ×1, estimated ×1, florida ×1, density ×1 |
+| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.06 over 317 words / 46 sentences; hardest words (>= 3 syllables), verbatim: every ×2, continue ×2, florida ×2, professional ×1, estimated ×1, density ×1 |
 
 ## /overhaul @ 1920x1080
 
@@ -118,13 +123,14 @@
 | element: page heading (h1) | PASS | selector "h1" — expected exactly 1, found 1 |
 | no failed image loads | PASS | 2 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 2 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.4 over 286 words / 38 sentences; hardest words (>= 3 syllables), verbatim: every ×2, continue ×2, professional ×1, estimated ×1, florida ×1, density ×1 |
+| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.06 over 317 words / 46 sentences; hardest words (>= 3 syllables), verbatim: every ×2, continue ×2, florida ×2, professional ×1, estimated ×1, density ×1 |
 
 ## /internal/stub-map @ 360x800
 
@@ -139,14 +145,15 @@
 | element: stub + fenced tables | PASS | selector "table" — expected exactly 2, found 2 |
 | no failed image loads | PASS | 1 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) |
-| tap targets >= 40px (mobile) | PASS | 6 measurable tap target(s), all >= 40x40px |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) |
+| tap targets >= 44px (mobile) | PASS | 2 measurable tap target(s), all >= 44x44px |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 1 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) — out of scope for this route | WARN | not scored on /internal/stub-map: the 3rd-grade check scopes to customer-facing routes only; routes under /internal are excluded by Gavin's ruling, 2026-12-29 (this page mirrors the decision register's own wording). Measured grade, printed for the record: grade 13.43 over 5475 words / 172 sentences; hardest words (>= 3 syllables), verbatim: decision ×69, register ×63, candidate ×41, charity ×13, every ×10, guarantee ×8, membership ×8, completion ×7, referral ×7, verified ×7, community ×4, baseline ×4 |
+| reading grade (Flesch-Kincaid <= 3) — out of scope for this route | WARN | not scored on /internal/stub-map: the 3rd-grade check scopes to customer-facing routes only; routes under /internal are excluded by Gavin's ruling, 2026-12-29 (this page mirrors the decision register's own wording). Measured grade, printed for the record: grade 13.19 over 5499 words / 176 sentences; hardest words (>= 3 syllables), verbatim: decision ×69, register ×63, candidate ×41, charity ×13, every ×10, guarantee ×8, membership ×8, completion ×7, referral ×7, verified ×7, community ×4, baseline ×4 |
 
 ## /internal/stub-map @ 390x844
 
@@ -161,14 +168,15 @@
 | element: stub + fenced tables | PASS | selector "table" — expected exactly 2, found 2 |
 | no failed image loads | PASS | 1 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) |
-| tap targets >= 40px (mobile) | PASS | 6 measurable tap target(s), all >= 40x40px |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) |
+| tap targets >= 44px (mobile) | PASS | 2 measurable tap target(s), all >= 44x44px |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 1 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) — out of scope for this route | WARN | not scored on /internal/stub-map: the 3rd-grade check scopes to customer-facing routes only; routes under /internal are excluded by Gavin's ruling, 2026-12-29 (this page mirrors the decision register's own wording). Measured grade, printed for the record: grade 13.43 over 5475 words / 172 sentences; hardest words (>= 3 syllables), verbatim: decision ×69, register ×63, candidate ×41, charity ×13, every ×10, guarantee ×8, membership ×8, completion ×7, referral ×7, verified ×7, community ×4, baseline ×4 |
+| reading grade (Flesch-Kincaid <= 3) — out of scope for this route | WARN | not scored on /internal/stub-map: the 3rd-grade check scopes to customer-facing routes only; routes under /internal are excluded by Gavin's ruling, 2026-12-29 (this page mirrors the decision register's own wording). Measured grade, printed for the record: grade 13.19 over 5499 words / 176 sentences; hardest words (>= 3 syllables), verbatim: decision ×69, register ×63, candidate ×41, charity ×13, every ×10, guarantee ×8, membership ×8, completion ×7, referral ×7, verified ×7, community ×4, baseline ×4 |
 
 ## /internal/stub-map @ 768x1024
 
@@ -183,13 +191,14 @@
 | element: stub + fenced tables | PASS | selector "table" — expected exactly 2, found 2 |
 | no failed image loads | PASS | 1 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 1 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) — out of scope for this route | WARN | not scored on /internal/stub-map: the 3rd-grade check scopes to customer-facing routes only; routes under /internal are excluded by Gavin's ruling, 2026-12-29 (this page mirrors the decision register's own wording). Measured grade, printed for the record: grade 13.43 over 5475 words / 172 sentences; hardest words (>= 3 syllables), verbatim: decision ×69, register ×63, candidate ×41, charity ×13, every ×10, guarantee ×8, membership ×8, completion ×7, referral ×7, verified ×7, community ×4, baseline ×4 |
+| reading grade (Flesch-Kincaid <= 3) — out of scope for this route | WARN | not scored on /internal/stub-map: the 3rd-grade check scopes to customer-facing routes only; routes under /internal are excluded by Gavin's ruling, 2026-12-29 (this page mirrors the decision register's own wording). Measured grade, printed for the record: grade 12.93 over 5506 words / 180 sentences; hardest words (>= 3 syllables), verbatim: decision ×69, register ×63, candidate ×41, charity ×13, every ×10, guarantee ×8, membership ×8, completion ×7, referral ×7, verified ×7, community ×4, baseline ×4 |
 
 ## /internal/stub-map @ 1366x768
 
@@ -204,13 +213,14 @@
 | element: stub + fenced tables | PASS | selector "table" — expected exactly 2, found 2 |
 | no failed image loads | PASS | 1 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 1 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) — out of scope for this route | WARN | not scored on /internal/stub-map: the 3rd-grade check scopes to customer-facing routes only; routes under /internal are excluded by Gavin's ruling, 2026-12-29 (this page mirrors the decision register's own wording). Measured grade, printed for the record: grade 13.43 over 5475 words / 172 sentences; hardest words (>= 3 syllables), verbatim: decision ×69, register ×63, candidate ×41, charity ×13, every ×10, guarantee ×8, membership ×8, completion ×7, referral ×7, verified ×7, community ×4, baseline ×4 |
+| reading grade (Flesch-Kincaid <= 3) — out of scope for this route | WARN | not scored on /internal/stub-map: the 3rd-grade check scopes to customer-facing routes only; routes under /internal are excluded by Gavin's ruling, 2026-12-29 (this page mirrors the decision register's own wording). Measured grade, printed for the record: grade 12.93 over 5506 words / 180 sentences; hardest words (>= 3 syllables), verbatim: decision ×69, register ×63, candidate ×41, charity ×13, every ×10, guarantee ×8, membership ×8, completion ×7, referral ×7, verified ×7, community ×4, baseline ×4 |
 
 ## /internal/stub-map @ 1920x1080
 
@@ -225,13 +235,14 @@
 | element: stub + fenced tables | PASS | selector "table" — expected exactly 2, found 2 |
 | no failed image loads | PASS | 1 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 1 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) — out of scope for this route | WARN | not scored on /internal/stub-map: the 3rd-grade check scopes to customer-facing routes only; routes under /internal are excluded by Gavin's ruling, 2026-12-29 (this page mirrors the decision register's own wording). Measured grade, printed for the record: grade 13.43 over 5475 words / 172 sentences; hardest words (>= 3 syllables), verbatim: decision ×69, register ×63, candidate ×41, charity ×13, every ×10, guarantee ×8, membership ×8, completion ×7, referral ×7, verified ×7, community ×4, baseline ×4 |
+| reading grade (Flesch-Kincaid <= 3) — out of scope for this route | WARN | not scored on /internal/stub-map: the 3rd-grade check scopes to customer-facing routes only; routes under /internal are excluded by Gavin's ruling, 2026-12-29 (this page mirrors the decision register's own wording). Measured grade, printed for the record: grade 12.93 over 5506 words / 180 sentences; hardest words (>= 3 syllables), verbatim: decision ×69, register ×63, candidate ×41, charity ×13, every ×10, guarantee ×8, membership ×8, completion ×7, referral ×7, verified ×7, community ×4, baseline ×4 |
 
 ## /overhaul/today @ 360x800
 
@@ -247,14 +258,15 @@
 | element: loyalty one line (F-08) | PASS | selector "p" with text "to go to First Light" — expected exactly 1, found 1 |
 | no failed image loads | PASS | 1 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) |
-| tap targets >= 40px (mobile) | PASS | 8 measurable tap target(s), all >= 40x40px |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) |
+| tap targets >= 44px (mobile) | PASS | 4 measurable tap target(s), all >= 44x44px |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 1 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.35 over 118 words / 25 sentences; hardest words (>= 3 syllables), verbatim: everything ×1, estimated ×1, florida ×1, density ×1 |
+| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.11 over 142 words / 29 sentences; hardest words (>= 3 syllables), verbatim: florida ×2, everything ×1, estimated ×1, density ×1 |
 
 ## /overhaul/today @ 390x844
 
@@ -270,14 +282,15 @@
 | element: loyalty one line (F-08) | PASS | selector "p" with text "to go to First Light" — expected exactly 1, found 1 |
 | no failed image loads | PASS | 1 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) |
-| tap targets >= 40px (mobile) | PASS | 8 measurable tap target(s), all >= 40x40px |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) |
+| tap targets >= 44px (mobile) | PASS | 4 measurable tap target(s), all >= 44x44px |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 1 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.35 over 118 words / 25 sentences; hardest words (>= 3 syllables), verbatim: everything ×1, estimated ×1, florida ×1, density ×1 |
+| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.11 over 142 words / 29 sentences; hardest words (>= 3 syllables), verbatim: florida ×2, everything ×1, estimated ×1, density ×1 |
 
 ## /overhaul/today @ 768x1024
 
@@ -293,13 +306,14 @@
 | element: loyalty one line (F-08) | PASS | selector "p" with text "to go to First Light" — expected exactly 1, found 1 |
 | no failed image loads | PASS | 1 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 1 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.35 over 118 words / 25 sentences; hardest words (>= 3 syllables), verbatim: everything ×1, estimated ×1, florida ×1, density ×1 |
+| reading grade (Flesch-Kincaid <= 3) | PASS | grade 1.85 over 149 words / 33 sentences; hardest words (>= 3 syllables), verbatim: florida ×2, everything ×1, estimated ×1, density ×1 |
 
 ## /overhaul/today @ 1366x768
 
@@ -315,13 +329,14 @@
 | element: loyalty one line (F-08) | PASS | selector "p" with text "to go to First Light" — expected exactly 1, found 1 |
 | no failed image loads | PASS | 1 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 1 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.35 over 118 words / 25 sentences; hardest words (>= 3 syllables), verbatim: everything ×1, estimated ×1, florida ×1, density ×1 |
+| reading grade (Flesch-Kincaid <= 3) | PASS | grade 1.85 over 149 words / 33 sentences; hardest words (>= 3 syllables), verbatim: florida ×2, everything ×1, estimated ×1, density ×1 |
 
 ## /overhaul/today @ 1920x1080
 
@@ -337,13 +352,14 @@
 | element: loyalty one line (F-08) | PASS | selector "p" with text "to go to First Light" — expected exactly 1, found 1 |
 | no failed image loads | PASS | 1 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 1 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.35 over 118 words / 25 sentences; hardest words (>= 3 syllables), verbatim: everything ×1, estimated ×1, florida ×1, density ×1 |
+| reading grade (Flesch-Kincaid <= 3) | PASS | grade 1.85 over 149 words / 33 sentences; hardest words (>= 3 syllables), verbatim: florida ×2, everything ×1, estimated ×1, density ×1 |
 
 ## /overhaul/workout @ 360x800
 
@@ -360,14 +376,15 @@
 | element: ghost weight buttons (last session, tap to confirm) | PASS | selector "button" with text "Tap if the same" — expected exactly 6, found 6 |
 | no failed image loads | PASS | 1 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) |
-| tap targets >= 40px (mobile) | PASS | 51 measurable tap target(s), all >= 40x40px |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) |
+| tap targets >= 44px (mobile) | PASS | 47 measurable tap target(s), all >= 44x44px |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 1 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) | PASS | grade 0.2 over 579 words / 121 sentences; hardest words (>= 3 syllables), verbatim: initiate ×4, exercise ×3, movement ×2, exercises ×1, library ×1, every ×1, florida ×1, density ×1 |
+| reading grade (Flesch-Kincaid <= 3) | PASS | grade 0.22 over 603 words / 125 sentences; hardest words (>= 3 syllables), verbatim: initiate ×4, exercise ×3, movement ×2, florida ×2, exercises ×1, library ×1, every ×1, density ×1 |
 
 ## /overhaul/workout @ 390x844
 
@@ -384,14 +401,15 @@
 | element: ghost weight buttons (last session, tap to confirm) | PASS | selector "button" with text "Tap if the same" — expected exactly 6, found 6 |
 | no failed image loads | PASS | 1 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) |
-| tap targets >= 40px (mobile) | PASS | 51 measurable tap target(s), all >= 40x40px |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) |
+| tap targets >= 44px (mobile) | PASS | 47 measurable tap target(s), all >= 44x44px |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 1 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) | PASS | grade 0.2 over 579 words / 121 sentences; hardest words (>= 3 syllables), verbatim: initiate ×4, exercise ×3, movement ×2, exercises ×1, library ×1, every ×1, florida ×1, density ×1 |
+| reading grade (Flesch-Kincaid <= 3) | PASS | grade 0.22 over 603 words / 125 sentences; hardest words (>= 3 syllables), verbatim: initiate ×4, exercise ×3, movement ×2, florida ×2, exercises ×1, library ×1, every ×1, density ×1 |
 
 ## /overhaul/workout @ 768x1024
 
@@ -408,13 +426,14 @@
 | element: ghost weight buttons (last session, tap to confirm) | PASS | selector "button" with text "Tap if the same" — expected exactly 6, found 6 |
 | no failed image loads | PASS | 1 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 1 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) | PASS | grade 0.2 over 579 words / 121 sentences; hardest words (>= 3 syllables), verbatim: initiate ×4, exercise ×3, movement ×2, exercises ×1, library ×1, every ×1, florida ×1, density ×1 |
+| reading grade (Flesch-Kincaid <= 3) | PASS | grade 0.18 over 610 words / 129 sentences; hardest words (>= 3 syllables), verbatim: initiate ×4, exercise ×3, movement ×2, florida ×2, exercises ×1, library ×1, every ×1, density ×1 |
 
 ## /overhaul/workout @ 1366x768
 
@@ -431,13 +450,14 @@
 | element: ghost weight buttons (last session, tap to confirm) | PASS | selector "button" with text "Tap if the same" — expected exactly 6, found 6 |
 | no failed image loads | PASS | 1 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 1 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) | PASS | grade 0.2 over 579 words / 121 sentences; hardest words (>= 3 syllables), verbatim: initiate ×4, exercise ×3, movement ×2, exercises ×1, library ×1, every ×1, florida ×1, density ×1 |
+| reading grade (Flesch-Kincaid <= 3) | PASS | grade 0.18 over 610 words / 129 sentences; hardest words (>= 3 syllables), verbatim: initiate ×4, exercise ×3, movement ×2, florida ×2, exercises ×1, library ×1, every ×1, density ×1 |
 
 ## /overhaul/workout @ 1920x1080
 
@@ -454,13 +474,14 @@
 | element: ghost weight buttons (last session, tap to confirm) | PASS | selector "button" with text "Tap if the same" — expected exactly 6, found 6 |
 | no failed image loads | PASS | 1 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 1 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) | PASS | grade 0.2 over 579 words / 121 sentences; hardest words (>= 3 syllables), verbatim: initiate ×4, exercise ×3, movement ×2, exercises ×1, library ×1, every ×1, florida ×1, density ×1 |
+| reading grade (Flesch-Kincaid <= 3) | PASS | grade 0.18 over 610 words / 129 sentences; hardest words (>= 3 syllables), verbatim: initiate ×4, exercise ×3, movement ×2, florida ×2, exercises ×1, library ×1, every ×1, density ×1 |
 
 ## /overhaul/entries @ 360x800
 
@@ -477,14 +498,15 @@
 | element: entries ledger table | PASS | selector "table" — expected exactly 1, found 1 |
 | no failed image loads | PASS | 1 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) |
-| tap targets >= 40px (mobile) | PASS | 6 measurable tap target(s), all >= 40x40px |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) |
+| tap targets >= 44px (mobile) | PASS | 2 measurable tap target(s), all >= 44x44px |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 1 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.79 over 160 words / 28 sentences; hardest words (>= 3 syllables), verbatim: giveaway ×1, florida ×1, density ×1 |
+| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.56 over 184 words / 32 sentences; hardest words (>= 3 syllables), verbatim: florida ×2, giveaway ×1, density ×1 |
 
 ## /overhaul/entries @ 390x844
 
@@ -501,14 +523,15 @@
 | element: entries ledger table | PASS | selector "table" — expected exactly 1, found 1 |
 | no failed image loads | PASS | 1 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) |
-| tap targets >= 40px (mobile) | PASS | 6 measurable tap target(s), all >= 40x40px |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) |
+| tap targets >= 44px (mobile) | PASS | 2 measurable tap target(s), all >= 44x44px |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 1 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.79 over 160 words / 28 sentences; hardest words (>= 3 syllables), verbatim: giveaway ×1, florida ×1, density ×1 |
+| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.56 over 184 words / 32 sentences; hardest words (>= 3 syllables), verbatim: florida ×2, giveaway ×1, density ×1 |
 
 ## /overhaul/entries @ 768x1024
 
@@ -525,13 +548,14 @@
 | element: entries ledger table | PASS | selector "table" — expected exactly 1, found 1 |
 | no failed image loads | PASS | 1 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 1 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.79 over 160 words / 28 sentences; hardest words (>= 3 syllables), verbatim: giveaway ×1, florida ×1, density ×1 |
+| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.29 over 191 words / 36 sentences; hardest words (>= 3 syllables), verbatim: florida ×2, giveaway ×1, density ×1 |
 
 ## /overhaul/entries @ 1366x768
 
@@ -548,13 +572,14 @@
 | element: entries ledger table | PASS | selector "table" — expected exactly 1, found 1 |
 | no failed image loads | PASS | 1 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 1 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.79 over 160 words / 28 sentences; hardest words (>= 3 syllables), verbatim: giveaway ×1, florida ×1, density ×1 |
+| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.29 over 191 words / 36 sentences; hardest words (>= 3 syllables), verbatim: florida ×2, giveaway ×1, density ×1 |
 
 ## /overhaul/entries @ 1920x1080
 
@@ -571,13 +596,14 @@
 | element: entries ledger table | PASS | selector "table" — expected exactly 1, found 1 |
 | no failed image loads | PASS | 1 <img> element(s), all loaded |
 | no page console errors | PASS | no same-origin page errors (external/platform noise listed separately) |
-| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) |
+| external/platform console noise (not page code) | WARN | Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: the server responded with a status of 404 (Not Found) [at http://127.0.0.1:3217/_vercel/speed-insights/script.js] (Vercel platform script (served by Vercel when deployed; 404 under local next start)) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.googletagmanager.com/gtag/js?id=G-G1B5Z6XR42] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://connect.facebook.net/en_US/fbevents.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://s.pinimg.com/ct/core.js] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://www.clarity.ms/tag/zqfysc4m3g] (external service) \| Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED [at https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=DCCO9DJC77U24IQ6H4VG&lib=ttq] (external service) |
+| reserved boxes (LB-24: every image ships with its space reserved) | PASS | 1 image/film element(s), every one with its space reserved (width+height attributes) |
 | colour lock (approved palette only) | PASS | every rendered background/text/border/shadow colour is one of the 12 token colours |
 | colour roles (pastel / gold / door / stone jobs) | PASS | pastel carries no text; gold sits only on ink-black and only on numbers; door blue sits only on tappables; stone is captions on white only |
 | contrast floor (text >= 4.5:1) | PASS | every rendered text element measures at or above 4.5:1 against its ground |
 | counter honesty (gold number + how-we-count line) | PASS | every gold number shares its band with its how-we-count line |
 | banned words scan (legacy title / competitors / fenced claims) | PASS | none of the 16 banned words/phrases from lib/overhaul/config.ts appear in the visible text |
-| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.79 over 160 words / 28 sentences; hardest words (>= 3 syllables), verbatim: giveaway ×1, florida ×1, density ×1 |
+| reading grade (Flesch-Kincaid <= 3) | PASS | grade 2.29 over 191 words / 36 sentences; hardest words (>= 3 syllables), verbatim: florida ×2, giveaway ×1, density ×1 |
 
 ## SOURCE SCAN — prices in config only @ —
 
@@ -585,17 +611,59 @@
 |---|---|---|
 | no $ price literals outside lib/overhaul/config.ts | PASS | scanned 16 overhaul page/component/seed source files; no $ price literal outside lib/overhaul/config.ts |
 
+## /overhaul — load order (LB-23) @ —
+
+| Check | Result | Detail |
+|---|---|---|
+| load order (LB-23): the page document arrives (HTTP 200) | PASS | HTTP 200 for the raw document at /overhaul |
+| load order (LB-23): the page heading is in the first HTML | PASS | h1 in the server-rendered document: "The new FL Best Trainer home — preview shell" |
+| load order (LB-23): "counter band showing the counted number (845)" is in the first HTML | PASS | "845" present in the server-rendered document, before any script runs |
+| load order (LB-23): "card row heading" is in the first HTML | PASS | "The frames" present in the server-rendered document, before any script runs |
+
+## /internal/stub-map — load order (LB-23) @ —
+
+| Check | Result | Detail |
+|---|---|---|
+| load order (LB-23): the page document arrives (HTTP 200) | PASS | HTTP 200 for the raw document at /internal/stub-map |
+| load order (LB-23): the page heading is in the first HTML | PASS | h1 in the server-rendered document: "Stub map — internal" |
+
+## /overhaul/today — load order (LB-23) @ —
+
+| Check | Result | Detail |
+|---|---|---|
+| load order (LB-23): the page document arrives (HTTP 200) | PASS | HTTP 200 for the raw document at /overhaul/today |
+| load order (LB-23): the page heading is in the first HTML | PASS | h1 in the server-rendered document: "Your page" |
+| load order (LB-23): "start today's workout link" is in the first HTML | PASS | "Start today's workout" present in the server-rendered document, before any script runs |
+| load order (LB-23): "her pounds line (F-08)" is in the first HTML | PASS | "Pounds you have lifted" present in the server-rendered document, before any script runs |
+| load order (LB-23): "loyalty one line (F-08)" is in the first HTML | PASS | "to go to First Light" present in the server-rendered document, before any script runs |
+
+## /overhaul/workout — load order (LB-23) @ —
+
+| Check | Result | Detail |
+|---|---|---|
+| load order (LB-23): the page document arrives (HTTP 200) | PASS | HTTP 200 for the raw document at /overhaul/workout |
+| load order (LB-23): the page heading is in the first HTML | PASS | h1 in the server-rendered document: "Today's workout" |
+| load order (LB-23): "system recap strip (the method, always on screen)" is in the first HTML | PASS | "Initiate" present in the server-rendered document, before any script runs |
+| load order (LB-23): "finish workout button" is in the first HTML | PASS | "Finish workout" present in the server-rendered document, before any script runs |
+| load order (LB-23): "ghost weight buttons (last session, tap to confirm)" is in the first HTML | PASS | "Tap if the same" present in the server-rendered document, before any script runs |
+
+## /overhaul/entries — load order (LB-23) @ —
+
+| Check | Result | Detail |
+|---|---|---|
+| load order (LB-23): the page document arrives (HTTP 200) | PASS | HTTP 200 for the raw document at /overhaul/entries |
+| load order (LB-23): the page heading is in the first HTML | PASS | h1 in the server-rendered document: "Your entries" |
+| load order (LB-23): "entries balance line (L-01/L-02)" is in the first HTML | PASS | "entries in your balance" present in the server-rendered document, before any script runs |
+| load order (LB-23): "free rate line with the weekly cap (L-02)" is in the first HTML | PASS | "up to 3 a week" present in the server-rendered document, before any script runs |
+| load order (LB-23): "earner rate line (L-03)" is in the first HTML | PASS | "Show Your Work earners" present in the server-rendered document, before any script runs |
+
 ## /overhaul — functional @ 390x844
 
 | Check | Result | Detail |
 |---|---|---|
-| tappable elements found | PASS | 12 visible tappable element(s): <a> "FL Best Trainer" href=/overhaul ; <a> "Home" href=/overhaul ; <a> "Today" href=/overhaul/today ; <a> "Blog" href=/blog ; <a> "Free Guide" href=/guide ; <a> "About" href=/about ; <input type=text> "Type your name" ; <button type=submit> "Continue" ; <button type=button> "Not now" ; <a> "Your page — today's workout and your num" href=/overhaul/today ; <a> "The workout logger — taps only, no typin" href=/overhaul/workout ; <a> "Your entries — one system, counted" href=/overhaul/entries |
+| tappable elements found | PASS | 8 visible tappable element(s): <a> "FL Best Trainer" href=/overhaul ; <button type=button> "Menu" ; <input type=text> "Type your name" ; <button type=submit> "Continue" ; <button type=button> "Not now" ; <a> "Your page — today's workout and your num" href=/overhaul/today ; <a> "The workout logger — taps only, no typin" href=/overhaul/workout ; <a> "Your entries — one system, counted" href=/overhaul/entries |
 | click: <a> "FL Best Trainer" href=/overhaul | PASS | navigated to http://127.0.0.1:3217/overhaul — HTTP 200, no page errors |
-| click: <a> "Home" href=/overhaul | PASS | navigated to http://127.0.0.1:3217/overhaul — HTTP 200, no page errors |
-| click: <a> "Today" href=/overhaul/today | PASS | navigated to http://127.0.0.1:3217/overhaul/today — HTTP 200, no page errors |
-| click: <a> "Blog" href=/blog | PASS | navigated to http://127.0.0.1:3217/blog — HTTP 200, no page errors |
-| click: <a> "Free Guide" href=/guide | PASS | navigated to http://127.0.0.1:3217/guide — HTTP 200, no page errors |
-| click: <a> "About" href=/about | PASS | navigated to http://127.0.0.1:3217/about — HTTP 200, no page errors |
+| click: <button type=button> "Menu" | PASS | stayed on http://127.0.0.1:3217/overhaul, no page errors |
 | click: <input type=text> "Type your name" | PASS | stayed on http://127.0.0.1:3217/overhaul, no page errors |
 | click: <button type=submit> "Continue" | PASS | stayed on http://127.0.0.1:3217/overhaul, no page errors |
 | click: <button type=button> "Not now" | PASS | stayed on http://127.0.0.1:3217/overhaul, no page errors |
@@ -604,9 +672,6 @@
 | click: <a> "Your entries — one system, counted" href=/overhaul/entries | PASS | navigated to http://127.0.0.1:3217/overhaul/entries — HTTP 200, no page errors |
 | follow link: /overhaul | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /overhaul/today | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /blog | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /guide | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /about | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /overhaul/workout | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /overhaul/entries | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | form: field "Your first name" fills | PASS | filled with "Gate Test", field now holds "Gate Test" |
@@ -619,13 +684,13 @@
 
 | Check | Result | Detail |
 |---|---|---|
-| tappable elements found | PASS | 12 visible tappable element(s): <a> "FL Best Trainer" href=/overhaul ; <a> "Home" href=/overhaul ; <a> "Today" href=/overhaul/today ; <a> "Blog" href=/blog ; <a> "Free Guide" href=/guide ; <a> "About" href=/about ; <input type=text> "Type your name" ; <button type=submit> "Continue" ; <button type=button> "Not now" ; <a> "Your page — today's workout and your num" href=/overhaul/today ; <a> "The workout logger — taps only, no typin" href=/overhaul/workout ; <a> "Your entries — one system, counted" href=/overhaul/entries |
+| tappable elements found | PASS | 12 visible tappable element(s): <a> "FL Best Trainer" href=/overhaul ; <a> "Home" href=/overhaul ; <a> "Today" href=/overhaul/today ; <a> "Blog" href=/blog ; <a> "About" href=/about ; <a> "Get the free guide" href=/guide ; <input type=text> "Type your name" ; <button type=submit> "Continue" ; <button type=button> "Not now" ; <a> "Your page — today's workout and your num" href=/overhaul/today ; <a> "The workout logger — taps only, no typin" href=/overhaul/workout ; <a> "Your entries — one system, counted" href=/overhaul/entries |
 | click: <a> "FL Best Trainer" href=/overhaul | PASS | navigated to http://127.0.0.1:3217/overhaul — HTTP 200, no page errors |
 | click: <a> "Home" href=/overhaul | PASS | navigated to http://127.0.0.1:3217/overhaul — HTTP 200, no page errors |
 | click: <a> "Today" href=/overhaul/today | PASS | navigated to http://127.0.0.1:3217/overhaul/today — HTTP 200, no page errors |
 | click: <a> "Blog" href=/blog | PASS | navigated to http://127.0.0.1:3217/blog — HTTP 200, no page errors |
-| click: <a> "Free Guide" href=/guide | PASS | navigated to http://127.0.0.1:3217/guide — HTTP 200, no page errors |
 | click: <a> "About" href=/about | PASS | navigated to http://127.0.0.1:3217/about — HTTP 200, no page errors |
+| click: <a> "Get the free guide" href=/guide | PASS | navigated to http://127.0.0.1:3217/guide — HTTP 200, no page errors |
 | click: <input type=text> "Type your name" | PASS | stayed on http://127.0.0.1:3217/overhaul, no page errors |
 | click: <button type=submit> "Continue" | PASS | stayed on http://127.0.0.1:3217/overhaul, no page errors |
 | click: <button type=button> "Not now" | PASS | stayed on http://127.0.0.1:3217/overhaul, no page errors |
@@ -635,8 +700,8 @@
 | follow link: /overhaul | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /overhaul/today | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /blog | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /guide | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /about | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
+| follow link: /guide | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /overhaul/workout | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /overhaul/entries | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | form: field "Your first name" fills | PASS | filled with "Gate Test", field now holds "Gate Test" |
@@ -649,54 +714,38 @@
 
 | Check | Result | Detail |
 |---|---|---|
-| tappable elements found | PASS | 6 visible tappable element(s): <a> "FL Best Trainer" href=/overhaul ; <a> "Home" href=/overhaul ; <a> "Today" href=/overhaul/today ; <a> "Blog" href=/blog ; <a> "Free Guide" href=/guide ; <a> "About" href=/about |
+| tappable elements found | PASS | 2 visible tappable element(s): <a> "FL Best Trainer" href=/overhaul ; <button type=button> "Menu" |
 | click: <a> "FL Best Trainer" href=/overhaul | PASS | navigated to http://127.0.0.1:3217/overhaul — HTTP 200, no page errors |
-| click: <a> "Home" href=/overhaul | PASS | navigated to http://127.0.0.1:3217/overhaul — HTTP 200, no page errors |
-| click: <a> "Today" href=/overhaul/today | PASS | navigated to http://127.0.0.1:3217/overhaul/today — HTTP 200, no page errors |
-| click: <a> "Blog" href=/blog | PASS | navigated to http://127.0.0.1:3217/blog — HTTP 200, no page errors |
-| click: <a> "Free Guide" href=/guide | PASS | navigated to http://127.0.0.1:3217/guide — HTTP 200, no page errors |
-| click: <a> "About" href=/about | PASS | navigated to http://127.0.0.1:3217/about — HTTP 200, no page errors |
+| click: <button type=button> "Menu" | PASS | stayed on http://127.0.0.1:3217/internal/stub-map, no page errors |
 | follow link: /overhaul | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /overhaul/today | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /blog | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /guide | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /about | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 
 ## /internal/stub-map — functional @ 1366x768
 
 | Check | Result | Detail |
 |---|---|---|
-| tappable elements found | PASS | 6 visible tappable element(s): <a> "FL Best Trainer" href=/overhaul ; <a> "Home" href=/overhaul ; <a> "Today" href=/overhaul/today ; <a> "Blog" href=/blog ; <a> "Free Guide" href=/guide ; <a> "About" href=/about |
+| tappable elements found | PASS | 6 visible tappable element(s): <a> "FL Best Trainer" href=/overhaul ; <a> "Home" href=/overhaul ; <a> "Today" href=/overhaul/today ; <a> "Blog" href=/blog ; <a> "About" href=/about ; <a> "Get the free guide" href=/guide |
 | click: <a> "FL Best Trainer" href=/overhaul | PASS | navigated to http://127.0.0.1:3217/overhaul — HTTP 200, no page errors |
 | click: <a> "Home" href=/overhaul | PASS | navigated to http://127.0.0.1:3217/overhaul — HTTP 200, no page errors |
 | click: <a> "Today" href=/overhaul/today | PASS | navigated to http://127.0.0.1:3217/overhaul/today — HTTP 200, no page errors |
 | click: <a> "Blog" href=/blog | PASS | navigated to http://127.0.0.1:3217/blog — HTTP 200, no page errors |
-| click: <a> "Free Guide" href=/guide | PASS | navigated to http://127.0.0.1:3217/guide — HTTP 200, no page errors |
 | click: <a> "About" href=/about | PASS | navigated to http://127.0.0.1:3217/about — HTTP 200, no page errors |
+| click: <a> "Get the free guide" href=/guide | PASS | navigated to http://127.0.0.1:3217/guide — HTTP 200, no page errors |
 | follow link: /overhaul | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /overhaul/today | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /blog | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /guide | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /about | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
+| follow link: /guide | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 
 ## /overhaul/today — functional @ 390x844
 
 | Check | Result | Detail |
 |---|---|---|
-| tappable elements found | PASS | 8 visible tappable element(s): <a> "FL Best Trainer" href=/overhaul ; <a> "Home" href=/overhaul ; <a> "Today" href=/overhaul/today ; <a> "Blog" href=/blog ; <a> "Free Guide" href=/guide ; <a> "About" href=/about ; <a> "Start today's workout" href=/overhaul/workout ; <a> "See your entries" href=/overhaul/entries |
+| tappable elements found | PASS | 4 visible tappable element(s): <a> "FL Best Trainer" href=/overhaul ; <button type=button> "Menu" ; <a> "Start today's workout" href=/overhaul/workout ; <a> "See your entries" href=/overhaul/entries |
 | click: <a> "FL Best Trainer" href=/overhaul | PASS | navigated to http://127.0.0.1:3217/overhaul — HTTP 200, no page errors |
-| click: <a> "Home" href=/overhaul | PASS | navigated to http://127.0.0.1:3217/overhaul — HTTP 200, no page errors |
-| click: <a> "Today" href=/overhaul/today | PASS | navigated to http://127.0.0.1:3217/overhaul/today — HTTP 200, no page errors |
-| click: <a> "Blog" href=/blog | PASS | navigated to http://127.0.0.1:3217/blog — HTTP 200, no page errors |
-| click: <a> "Free Guide" href=/guide | PASS | navigated to http://127.0.0.1:3217/guide — HTTP 200, no page errors |
-| click: <a> "About" href=/about | PASS | navigated to http://127.0.0.1:3217/about — HTTP 200, no page errors |
+| click: <button type=button> "Menu" | PASS | stayed on http://127.0.0.1:3217/overhaul/today, no page errors |
 | click: <a> "Start today's workout" href=/overhaul/workout | PASS | navigated to http://127.0.0.1:3217/overhaul/workout — HTTP 200, no page errors |
 | click: <a> "See your entries" href=/overhaul/entries | PASS | navigated to http://127.0.0.1:3217/overhaul/entries — HTTP 200, no page errors |
 | follow link: /overhaul | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /overhaul/today | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /blog | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /guide | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /about | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /overhaul/workout | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /overhaul/entries | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 
@@ -704,20 +753,20 @@
 
 | Check | Result | Detail |
 |---|---|---|
-| tappable elements found | PASS | 8 visible tappable element(s): <a> "FL Best Trainer" href=/overhaul ; <a> "Home" href=/overhaul ; <a> "Today" href=/overhaul/today ; <a> "Blog" href=/blog ; <a> "Free Guide" href=/guide ; <a> "About" href=/about ; <a> "Start today's workout" href=/overhaul/workout ; <a> "See your entries" href=/overhaul/entries |
+| tappable elements found | PASS | 8 visible tappable element(s): <a> "FL Best Trainer" href=/overhaul ; <a> "Home" href=/overhaul ; <a> "Today" href=/overhaul/today ; <a> "Blog" href=/blog ; <a> "About" href=/about ; <a> "Get the free guide" href=/guide ; <a> "Start today's workout" href=/overhaul/workout ; <a> "See your entries" href=/overhaul/entries |
 | click: <a> "FL Best Trainer" href=/overhaul | PASS | navigated to http://127.0.0.1:3217/overhaul — HTTP 200, no page errors |
 | click: <a> "Home" href=/overhaul | PASS | navigated to http://127.0.0.1:3217/overhaul — HTTP 200, no page errors |
 | click: <a> "Today" href=/overhaul/today | PASS | navigated to http://127.0.0.1:3217/overhaul/today — HTTP 200, no page errors |
 | click: <a> "Blog" href=/blog | PASS | navigated to http://127.0.0.1:3217/blog — HTTP 200, no page errors |
-| click: <a> "Free Guide" href=/guide | PASS | navigated to http://127.0.0.1:3217/guide — HTTP 200, no page errors |
 | click: <a> "About" href=/about | PASS | navigated to http://127.0.0.1:3217/about — HTTP 200, no page errors |
+| click: <a> "Get the free guide" href=/guide | PASS | navigated to http://127.0.0.1:3217/guide — HTTP 200, no page errors |
 | click: <a> "Start today's workout" href=/overhaul/workout | PASS | navigated to http://127.0.0.1:3217/overhaul/workout — HTTP 200, no page errors |
 | click: <a> "See your entries" href=/overhaul/entries | PASS | navigated to http://127.0.0.1:3217/overhaul/entries — HTTP 200, no page errors |
 | follow link: /overhaul | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /overhaul/today | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /blog | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /guide | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /about | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
+| follow link: /guide | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /overhaul/workout | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /overhaul/entries | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 
@@ -725,13 +774,9 @@
 
 | Check | Result | Detail |
 |---|---|---|
-| tappable elements found | PASS | 51 visible tappable element(s): <a> "FL Best Trainer" href=/overhaul ; <a> "Home" href=/overhaul ; <a> "Today" href=/overhaul/today ; <a> "Blog" href=/blog ; <a> "Free Guide" href=/guide ; <a> "About" href=/about ; <button type=button> "40 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "40 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "40 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "Easy" ; <button type=button> "Medium" ; <button type=button> "Hard" ; <button type=button> "Add your own note (you can skip it)" ; <button type=button> "25 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "25 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "25 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "Easy" ; <button type=button> "Medium" ; <button type=button> "Hard" ; <button type=button> "Add your own note (you can skip it)" ; <button type=button> "Finish workout" |
+| tappable elements found | PASS | 47 visible tappable element(s): <a> "FL Best Trainer" href=/overhaul ; <button type=button> "Menu" ; <button type=button> "40 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "40 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "40 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "Easy" ; <button type=button> "Medium" ; <button type=button> "Hard" ; <button type=button> "Add your own note (you can skip it)" ; <button type=button> "25 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "25 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "25 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "Easy" ; <button type=button> "Medium" ; <button type=button> "Hard" ; <button type=button> "Add your own note (you can skip it)" ; <button type=button> "Finish workout" |
 | click: <a> "FL Best Trainer" href=/overhaul | PASS | navigated to http://127.0.0.1:3217/overhaul — HTTP 200, no page errors |
-| click: <a> "Home" href=/overhaul | PASS | navigated to http://127.0.0.1:3217/overhaul — HTTP 200, no page errors |
-| click: <a> "Today" href=/overhaul/today | PASS | navigated to http://127.0.0.1:3217/overhaul/today — HTTP 200, no page errors |
-| click: <a> "Blog" href=/blog | PASS | navigated to http://127.0.0.1:3217/blog — HTTP 200, no page errors |
-| click: <a> "Free Guide" href=/guide | PASS | navigated to http://127.0.0.1:3217/guide — HTTP 200, no page errors |
-| click: <a> "About" href=/about | PASS | navigated to http://127.0.0.1:3217/about — HTTP 200, no page errors |
+| click: <button type=button> "Menu" | PASS | stayed on http://127.0.0.1:3217/overhaul/workout, no page errors |
 | click: <button type=button> "40 lb Tap if the same" | PASS | stayed on http://127.0.0.1:3217/overhaul/workout, no page errors |
 | click: <button type=button> "−5" | PASS | stayed on http://127.0.0.1:3217/overhaul/workout, no page errors |
 | click: <button type=button> "+5" | PASS | stayed on http://127.0.0.1:3217/overhaul/workout, no page errors |
@@ -778,22 +823,18 @@
 | click: <button type=button> "Add your own note (you can skip it)" | PASS | stayed on http://127.0.0.1:3217/overhaul/workout, no page errors |
 | click: <button type=button> "Finish workout" | PASS | stayed on http://127.0.0.1:3217/overhaul/workout, no page errors |
 | follow link: /overhaul | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /overhaul/today | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /blog | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /guide | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /about | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 
 ## /overhaul/workout — functional @ 1366x768
 
 | Check | Result | Detail |
 |---|---|---|
-| tappable elements found | PASS | 51 visible tappable element(s): <a> "FL Best Trainer" href=/overhaul ; <a> "Home" href=/overhaul ; <a> "Today" href=/overhaul/today ; <a> "Blog" href=/blog ; <a> "Free Guide" href=/guide ; <a> "About" href=/about ; <button type=button> "40 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "40 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "40 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "Easy" ; <button type=button> "Medium" ; <button type=button> "Hard" ; <button type=button> "Add your own note (you can skip it)" ; <button type=button> "25 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "25 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "25 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "Easy" ; <button type=button> "Medium" ; <button type=button> "Hard" ; <button type=button> "Add your own note (you can skip it)" ; <button type=button> "Finish workout" |
+| tappable elements found | PASS | 51 visible tappable element(s): <a> "FL Best Trainer" href=/overhaul ; <a> "Home" href=/overhaul ; <a> "Today" href=/overhaul/today ; <a> "Blog" href=/blog ; <a> "About" href=/about ; <a> "Get the free guide" href=/guide ; <button type=button> "40 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "40 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "40 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "Easy" ; <button type=button> "Medium" ; <button type=button> "Hard" ; <button type=button> "Add your own note (you can skip it)" ; <button type=button> "25 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "25 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "25 lb Tap if the same" ; <button type=button> "−5" ; <button type=button> "+5" ; <button type=button> "−" ; <button type=button> "+" ; <button type=button> "Add effort for this set (you can skip it" ; <button type=button> "Easy" ; <button type=button> "Medium" ; <button type=button> "Hard" ; <button type=button> "Add your own note (you can skip it)" ; <button type=button> "Finish workout" |
 | click: <a> "FL Best Trainer" href=/overhaul | PASS | navigated to http://127.0.0.1:3217/overhaul — HTTP 200, no page errors |
 | click: <a> "Home" href=/overhaul | PASS | navigated to http://127.0.0.1:3217/overhaul — HTTP 200, no page errors |
 | click: <a> "Today" href=/overhaul/today | PASS | navigated to http://127.0.0.1:3217/overhaul/today — HTTP 200, no page errors |
 | click: <a> "Blog" href=/blog | PASS | navigated to http://127.0.0.1:3217/blog — HTTP 200, no page errors |
-| click: <a> "Free Guide" href=/guide | PASS | navigated to http://127.0.0.1:3217/guide — HTTP 200, no page errors |
 | click: <a> "About" href=/about | PASS | navigated to http://127.0.0.1:3217/about — HTTP 200, no page errors |
+| click: <a> "Get the free guide" href=/guide | PASS | navigated to http://127.0.0.1:3217/guide — HTTP 200, no page errors |
 | click: <button type=button> "40 lb Tap if the same" | PASS | stayed on http://127.0.0.1:3217/overhaul/workout, no page errors |
 | click: <button type=button> "−5" | PASS | stayed on http://127.0.0.1:3217/overhaul/workout, no page errors |
 | click: <button type=button> "+5" | PASS | stayed on http://127.0.0.1:3217/overhaul/workout, no page errors |
@@ -842,39 +883,31 @@
 | follow link: /overhaul | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /overhaul/today | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /blog | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /guide | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /about | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
+| follow link: /guide | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 
 ## /overhaul/entries — functional @ 390x844
 
 | Check | Result | Detail |
 |---|---|---|
-| tappable elements found | PASS | 6 visible tappable element(s): <a> "FL Best Trainer" href=/overhaul ; <a> "Home" href=/overhaul ; <a> "Today" href=/overhaul/today ; <a> "Blog" href=/blog ; <a> "Free Guide" href=/guide ; <a> "About" href=/about |
+| tappable elements found | PASS | 2 visible tappable element(s): <a> "FL Best Trainer" href=/overhaul ; <button type=button> "Menu" |
 | click: <a> "FL Best Trainer" href=/overhaul | PASS | navigated to http://127.0.0.1:3217/overhaul — HTTP 200, no page errors |
-| click: <a> "Home" href=/overhaul | PASS | navigated to http://127.0.0.1:3217/overhaul — HTTP 200, no page errors |
-| click: <a> "Today" href=/overhaul/today | PASS | navigated to http://127.0.0.1:3217/overhaul/today — HTTP 200, no page errors |
-| click: <a> "Blog" href=/blog | PASS | navigated to http://127.0.0.1:3217/blog — HTTP 200, no page errors |
-| click: <a> "Free Guide" href=/guide | PASS | navigated to http://127.0.0.1:3217/guide — HTTP 200, no page errors |
-| click: <a> "About" href=/about | PASS | navigated to http://127.0.0.1:3217/about — HTTP 200, no page errors |
+| click: <button type=button> "Menu" | PASS | stayed on http://127.0.0.1:3217/overhaul/entries, no page errors |
 | follow link: /overhaul | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /overhaul/today | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /blog | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /guide | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /about | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 
 ## /overhaul/entries — functional @ 1366x768
 
 | Check | Result | Detail |
 |---|---|---|
-| tappable elements found | PASS | 6 visible tappable element(s): <a> "FL Best Trainer" href=/overhaul ; <a> "Home" href=/overhaul ; <a> "Today" href=/overhaul/today ; <a> "Blog" href=/blog ; <a> "Free Guide" href=/guide ; <a> "About" href=/about |
+| tappable elements found | PASS | 6 visible tappable element(s): <a> "FL Best Trainer" href=/overhaul ; <a> "Home" href=/overhaul ; <a> "Today" href=/overhaul/today ; <a> "Blog" href=/blog ; <a> "About" href=/about ; <a> "Get the free guide" href=/guide |
 | click: <a> "FL Best Trainer" href=/overhaul | PASS | navigated to http://127.0.0.1:3217/overhaul — HTTP 200, no page errors |
 | click: <a> "Home" href=/overhaul | PASS | navigated to http://127.0.0.1:3217/overhaul — HTTP 200, no page errors |
 | click: <a> "Today" href=/overhaul/today | PASS | navigated to http://127.0.0.1:3217/overhaul/today — HTTP 200, no page errors |
 | click: <a> "Blog" href=/blog | PASS | navigated to http://127.0.0.1:3217/blog — HTTP 200, no page errors |
-| click: <a> "Free Guide" href=/guide | PASS | navigated to http://127.0.0.1:3217/guide — HTTP 200, no page errors |
 | click: <a> "About" href=/about | PASS | navigated to http://127.0.0.1:3217/about — HTTP 200, no page errors |
+| click: <a> "Get the free guide" href=/guide | PASS | navigated to http://127.0.0.1:3217/guide — HTTP 200, no page errors |
 | follow link: /overhaul | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /overhaul/today | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /blog | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
-| follow link: /guide | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
 | follow link: /about | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |
+| follow link: /guide | PASS | destination HTTP 200, no page console errors (external/platform noise: 7) |

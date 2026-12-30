@@ -46,6 +46,22 @@ html {
   outline: none;
 }
 
+/* Overhaul shell (preview restyle, 2026-12-30): inside the overhaul the
+   focus outline takes Door #40668A — the approved palette's one tappable
+   colour (Colour Usage Standard: focus ring Door) — never the legacy
+   --royal-light above. The --fl-color-door variable is set on the shell
+   root by lib/overhaul/tokens, so every overhaul surface inherits it.
+   Specificity (.fl-shell :focus) beats the global rule on overhaul pages
+   only; legacy pages keep their existing outline. */
+.fl-shell :focus {
+  outline: 2px solid var(--fl-color-door);
+  outline-offset: 2px;
+}
+
+.fl-shell :focus:not(:focus-visible) {
+  outline: none;
+}
+
 /* Better Image Rendering */
 img {
   image-rendering: -webkit-optimize-contrast;

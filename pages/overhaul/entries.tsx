@@ -61,7 +61,7 @@ export default function OverhaulEntries() {
         <div className="mt-3 overflow-x-auto">
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="border-b border-[color:var(--fl-color-stone)]">
+              <tr className="border-b border-[color:var(--fl-color-line)]">
                 <th className="py-2 pr-4">When</th>
                 <th className="py-2 pr-4">What</th>
                 <th className="py-2 pr-4">Entries</th>
@@ -74,7 +74,7 @@ export default function OverhaulEntries() {
                 return (
                   <tr
                     key={i}
-                    className="border-b border-[color:var(--fl-color-stone)]"
+                    className="border-b border-[color:var(--fl-color-line)]"
                   >
                     <td className="py-2 pr-4">{line.when}</td>
                     <td className="py-2 pr-4">{line.label}</td>

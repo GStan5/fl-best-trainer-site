@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { typeClass } from "../../../lib/overhaul/tokens";
 
-// Card frame. Usage standard: cards are White on Bone, or Bone on White,
-// with a Stone hairline border. Headline in Slate (brand voice) or Ink-Black;
-// body words are Ink-Black, always.
+// Card frame. Usage standard: cards are White on Bone, or Bone on White.
+// Look Bible LB-07: content surfaces are square-cornered — no radius, no
+// shadow. LB-08 (with Gavin's FLQ-01 ruling, 2026-12-29): structure is
+// drawn with 1px hairlines in Line — the card's border is that hairline.
+// Headline in Slate (brand voice) or Ink-Black; body words Ink-Black.
 
 export default function Card({
   on = "bone",
@@ -21,7 +23,7 @@ export default function Card({
       : "bg-[var(--fl-color-bone)]";
   return (
     <article
-      className={`${ground} rounded-[var(--fl-radius-lg)] border border-[color:var(--fl-color-stone)] p-6`}
+      className={`${ground} rounded-[var(--fl-radius-none)] border border-[color:var(--fl-color-line)] p-6`}
     >
       <h3 className={`${typeClass.l1} text-[color:var(--fl-color-slate)]`}>
         {title}

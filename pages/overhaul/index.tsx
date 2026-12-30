@@ -4,7 +4,7 @@ import Band from "../../components/overhaul/frames/Band";
 import Card from "../../components/overhaul/frames/Card";
 import StatStrip from "../../components/overhaul/frames/StatStrip";
 import FormBlock from "../../components/overhaul/frames/FormBlock";
-import { typeClass } from "../../lib/overhaul/tokens";
+import { typeClass, displayClass } from "../../lib/overhaul/tokens";
 import { overhaulConfig } from "../../lib/overhaul/config";
 
 // PREVIEW HOME — the Wave 0 shell proof for the overhaul (Two-Lane Build
@@ -39,7 +39,12 @@ export default function OverhaulHome() {
             className="h-28 w-28 object-contain"
           />
           <div className="min-w-64 flex-1">
-            <h1 className={typeClass.l1}>
+            {/* LB-02: the page's one display headline — caps, tight
+                leading, Slate on the Bone ground. Nothing else on the
+                page uses the display size. */}
+            <h1
+              className={`${displayClass} text-[color:var(--fl-color-slate)]`}
+            >
               The new FL Best Trainer home — preview shell
             </h1>
             <p className={`${typeClass.l3} mt-3`}>
@@ -55,18 +60,6 @@ export default function OverhaulHome() {
           </div>
         </div>
       </Band>
-
-      {/* The counter band — gold on ink-black, the only place gold lives.
-          The number is the real counted figure from config (PR-20). */}
-      <StatStrip
-        stats={[
-          {
-            value: counter.clientHours.toLocaleString("en-US"),
-            label: "client-hours trained, counted in class",
-          },
-        ]}
-        method={`How we count: ${counter.clientHoursMethod} (${counter.clientHoursSource}.)`}
-      />
 
       {/* Card row — white cards on the white working ground take bone;
           here they sit on bone inside a bone band's sibling white band. */}
@@ -107,6 +100,20 @@ export default function OverhaulHome() {
           </p>
         </div>
       </Band>
+
+      {/* LB-14: proof lives in ONE block, LOW on Home, and nowhere else.
+          The counter band — gold on ink-black, the only place gold
+          lives. The number is the real counted figure from config
+          (PR-20). */}
+      <StatStrip
+        stats={[
+          {
+            value: counter.clientHours.toLocaleString("en-US"),
+            label: "client-hours trained, counted in class",
+          },
+        ]}
+        method={`How we count: ${counter.clientHoursMethod} (${counter.clientHoursSource}.)`}
+      />
 
       {/* Wave 1 — the tracker. Plain links, not cards: this band is a
           signpost to the new pages, and the card row above keeps its
