@@ -16,12 +16,15 @@ export default function FormBlock({
   placeholder,
   buttonLabel,
   errorText,
+  fieldId = "fl-sample-field",
 }: {
   heading: string;
   label: string;
   placeholder: string;
   buttonLabel: string;
   errorText?: string;
+  /** Unique per instance — a page may show the form in two states. */
+  fieldId?: string;
 }) {
   return (
     <form
@@ -32,13 +35,13 @@ export default function FormBlock({
         {heading}
       </h3>
       <label
-        htmlFor="fl-sample-field"
+        htmlFor={fieldId}
         className={`${typeClass.l2} mt-4 block text-[color:var(--fl-color-ink-black)]`}
       >
         {label}
       </label>
       <input
-        id="fl-sample-field"
+        id={fieldId}
         type="text"
         placeholder={placeholder}
         aria-invalid={errorText ? true : undefined}

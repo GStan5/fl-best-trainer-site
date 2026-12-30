@@ -181,19 +181,52 @@ const PAGES = [
         count: 1,
       },
       {
-        name: "card row heading",
+        name: "element zone heading",
         selector: "h2",
-        textIncludes: "The frames",
+        textIncludes: "Real words zone",
         count: 1,
       },
-      { name: "cards in the card row", selector: "article", count: 3 },
-      { name: "sample form", selector: "form", count: 1 },
+      {
+        name: "cards (three points + card frame states)",
+        selector: "article",
+        count: 5,
+      },
+      {
+        name: "guide form in two states (default + error)",
+        selector: "form",
+        count: 2,
+      },
       { name: "page heading (h1)", selector: "h1", count: 1 },
     ],
     formTest: {
-      fieldLabel: "Your first name",
-      fillValue: "Gate Test",
-      submitLabel: "Continue",
+      fieldLabel: "Your email",
+      fillValue: "gate@example.com",
+      submitLabel: "Send my guide",
+      secondaryLabel: "Not now",
+      sendsNothing: true,
+    },
+  },
+  {
+    // Pilot graduation (DDA F6-1): the real home page assembled from
+    // the gallery's proven elements, same shared sections, real copy.
+    path: "/overhaul/home",
+    slug: "overhaul-home",
+    elements: [
+      { name: "site header", selector: "header", count: 1 },
+      {
+        name: "counter band showing the counted number (845)",
+        selector: "section",
+        textIncludes: "845",
+        count: 1,
+      },
+      { name: "point cards", selector: "article", count: 3 },
+      { name: "guide form", selector: "form", count: 1 },
+      { name: "page heading (h1)", selector: "h1", count: 1 },
+    ],
+    formTest: {
+      fieldLabel: "Your email",
+      fillValue: "gate@example.com",
+      submitLabel: "Send my guide",
       secondaryLabel: "Not now",
       sendsNothing: true,
     },
@@ -371,6 +404,7 @@ function loadPageRules() {
     minTextContrast: num("minTextContrast"),
     maxReadingGrade: num("maxReadingGrade"),
     readingGradeExcludes: arr("readingGradeExcludes"),
+    selfRef: arr("selfRefWords"),
     banned,
   };
 }
@@ -1120,6 +1154,29 @@ async function runVisual(browser, pg, vp, results, allowedColours, pageRules, pa
         ? `none of the ${pageRules.banned.length} banned words/phrases from lib/overhaul/config.ts appear in the visible text`
         : bannedHits.join(" | ")
     );
+    /* (r) SELF-REFERENTIAL COPY SCAN (showcase-first DDA F2, hybrid
+       ruling 2026-12-30): on the pilot home page — a real page built
+       only from element-zone copy — words that talk about the site
+       itself FAIL. The gallery's system zone may use these words; a
+       real page may not. List lives in config pageRules.selfRefWords. */
+    if (pg.path === "/overhaul/home") {
+      const selfRefHits = [];
+      for (const phrase of pageRules.selfRef || []) {
+        const idx = lowerText.indexOf(phrase.toLowerCase());
+        if (idx >= 0) {
+          selfRefHits.push(
+            `"${phrase}" — …${rules.text.slice(Math.max(0, idx - 30), idx + phrase.length + 30).replace(/\s+/g, " ")}…`
+          );
+        }
+      }
+      record(
+        "self-referential copy scan (DDA F2 — real pages never talk about the build)",
+        selfRefHits.length === 0 ? "PASS" : "FAIL",
+        selfRefHits.length === 0
+          ? `none of the ${(pageRules.selfRef || []).length} self-referential words/phrases from lib/overhaul/config.ts appear in the visible text`
+          : selfRefHits.join(" | ")
+      );
+    }
     const g = readingGrade(rules.text);
     const gradeDetail = `grade ${g.grade} over ${g.words} words / ${g.sentences} sentences; hardest words (>= 3 syllables), verbatim: ${g.hardWords.length ? g.hardWords.join(", ") : "none"}`;
     /* Scope (Gavin's ruling, 2026-12-29): the 3rd-grade check binds
@@ -1415,7 +1472,9 @@ async function runFunctional(browser, pg, vp, results) {
       );
 
       const urlBefore = page.url();
-      await page.getByRole("button", { name: ft.submitLabel }).click({ timeout: 5000 });
+      /* .first(): a gallery route may show the same form in two states
+         (the state matrix) — the exercise fills and submits the first. */
+      await page.getByRole("button", { name: ft.submitLabel }).first().click({ timeout: 5000 });
       await page.waitForTimeout(800);
       const errorsAfter = bucket.pageErrors.length + bucket.consoleErrors.filter((e) => isLocalUrl(e.url) && !isVercelPlatformUrl(e.url)).length;
 
@@ -1446,7 +1505,7 @@ async function runFunctional(browser, pg, vp, results) {
         try {
           await loadPage(p2, `${BASE}${pg.path}`);
           const u2 = p2.url();
-          await p2.getByRole("button", { name: ft.secondaryLabel }).click({ timeout: 5000 });
+          await p2.getByRole("button", { name: ft.secondaryLabel }).first().click({ timeout: 5000 });
           await p2.waitForTimeout(600);
           const ok = p2.url() === u2 && b2.pageErrors.length === 0;
           record(

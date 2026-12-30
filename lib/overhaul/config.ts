@@ -47,6 +47,27 @@ export const overhaulConfig = {
     hoursLines: ["Tue and Thu — 6:30 and 7:30 AM", "Sat — 7:00 and 8:00 AM"],
     legalLine: "© FL Best Trainer. All rights reserved.",
   },
+  gallery: {
+    // Showcase-first hybrid (DDA 2026-12-30, Q1–Q3 ruled by Gavin):
+    // the Flow Proof stage — flows prove on their real pages with
+    // seeded accounts, never on the gallery. Named here as data so the
+    // launch list reads them from one place.
+    flowProofs: [
+      "guide to signup",
+      "book a class",
+      "checkout in test mode",
+      "log a first workout",
+      "retest",
+    ],
+    // Colour surface-table review (queued with Gavin's 2026-12-30
+    // verdict; Schoger): the table stands, with ONE change of use —
+    // Pastel now SHOWS on brand surfaces as a fill shape or wash with
+    // no words on it (its lawful job), so the brand colour is seen on
+    // the home page and the gallery hero, not withheld to the point
+    // the page reads bland. Every other row of the table is unchanged:
+    // Pastel still never carries words, prices, or buttons.
+    pastelShowsAs: "fill shape or wash, no words on it",
+  },
   tracker: {
     // F-03: logging a finished workout is the central action of the whole
     // business; the build target is 3 taps or fewer.
@@ -145,6 +166,22 @@ export const overhaulConfig = {
      * pages.
      */
     readingGradeExcludes: ["/internal"],
+    /**
+     * Self-referential copy (showcase-first DDA F2, hybrid ruling
+     * 2026-12-30): words that talk about the site itself, not to her.
+     * The gate scans the pilot home page's rendered text for these and
+     * FAILs on a hit; the gallery's element zone carries the same list
+     * as a unit test. System-zone text may use these words — it talks
+     * about the frames, and it never counts as proof.
+     */
+    selfRefWords: [
+      "preview shell",
+      "this page proves",
+      "design system",
+      "sample form",
+      "the frames",
+      "placeholder",
+    ],
     bannedWords: {
       /** The class title retired by the 2026-12-29 rename to Strength for Life. */
       legacyTitles: ["Intro Weight Lifting"],

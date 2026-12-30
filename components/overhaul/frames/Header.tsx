@@ -9,8 +9,10 @@ import { overhaulConfig } from "../../../lib/overhaul/config";
 // Look Bible LB-11: the header is FIXED, 64px, Ink-Black, at every size —
 // Bone wordmark left, few links, and the header's one action in Door (the
 // only colour that means "touch me"). Every main destination is one tap
-// from the header. The badge rides in its one-colour reversed form
-// (inventory P-08/P-09: beside the header it stays one-colour and quiet).
+// from the header. NO badge or logo mark rides in the header — Gavin
+// retired the rope badge 2026-12-30 ("quit using that logo"); the
+// wordmark is plain text: the name, with Longboat Key, Florida under it
+// in the wide lockup on the home page and in the footer.
 // Look Bible LB-12: on phone, Menu opens a full-screen Bone overlay under
 // the fixed header (the button becomes Close) — links in the display face
 // at 30px/33px, Slate, in 53px rows divided by Line hairlines, the
@@ -41,14 +43,6 @@ export default function Header() {
         style={{ maxWidth: "var(--fl-content-max)" }}
       >
         <a href="/overhaul" className="flex min-h-[44px] items-center gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/overhaul/badge-reversed.png"
-            alt="FL Best Trainer rope badge"
-            width={44}
-            height={44}
-            className="h-11 w-11 object-contain"
-          />
           <span
             className={`${typeClass.l2} text-[color:var(--fl-color-bone)]`}
           >

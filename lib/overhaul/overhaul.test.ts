@@ -94,3 +94,50 @@ test("stub map lists the inventory's STUB and FENCED rows, each with an unlock",
   assert.match(byId.get("N-10")!.unlocks, /charity gate/);
   assert.match(byId.get("C-19")!.unlocks, /ships with its test/);
 });
+
+import { GALLERY_ELEMENTS, homeCopy } from "./gallery.ts";
+import * as fs from "node:fs";
+
+test("gallery registry: every element is named, zoned, and carries its graduation page (DDA fences)", () => {
+  const ids = new Set(GALLERY_ELEMENTS.map((e) => e.id));
+  assert.equal(ids.size, GALLERY_ELEMENTS.length, "no duplicate elements");
+  for (const el of GALLERY_ELEMENTS) {
+    assert.ok(el.name.length > 0, `${el.id} has a name`);
+    assert.ok(el.graduatesTo.length > 0, `${el.id} names its real page`);
+    assert.ok(el.states.length > 0, `${el.id} lists its states`);
+    assert.ok(fs.existsSync(new URL(`../../${el.component}`, import.meta.url)), `${el.id} component file exists: ${el.component}`);
+    if (el.selling) assert.equal(el.lane, "showcase", `${el.id}: selling pieces always prove on the showcase (Q3)`);
+  }
+});
+
+test("element-zone copy carries no self-referential words (DDA F2)", () => {
+  const values: string[] = [];
+  const collect = (v: unknown) => {
+    if (typeof v === "string") values.push(v);
+    else if (Array.isArray(v)) v.forEach(collect);
+    else if (v && typeof v === "object") Object.values(v).forEach(collect);
+  };
+  collect(homeCopy);
+  const copy = values.join(" ").toLowerCase();
+  for (const phrase of overhaulConfig.pageRules.selfRefWords) {
+    assert.ok(!copy.includes(phrase), `home copy must not contain "${phrase}"`);
+  }
+});
+
+test("the retired rope badge appears in no overhaul page or component (Gavin, 2026-12-30)", () => {
+  const roots = ["pages/overhaul", "components/overhaul"];
+  const files: string[] = [];
+  const walk = (rel: string) => {
+    for (const e of fs.readdirSync(new URL(`../../${rel}`, import.meta.url), { withFileTypes: true })) {
+      const p = `${rel}/${e.name}`;
+      if (e.isDirectory()) walk(p);
+      else if (/\.(ts|tsx)$/.test(e.name)) files.push(p);
+    }
+  };
+  roots.forEach(walk);
+  assert.ok(files.length > 0);
+  for (const f of files) {
+    const src = fs.readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");
+    assert.ok(!/badge-(winner|reversed|onecolour|mark)/.test(src), `${f} still references the retired badge`);
+  }
+});
