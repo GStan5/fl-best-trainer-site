@@ -59,7 +59,7 @@ export default function OverhaulEntries() {
 
         <h2 className={`${typeClass.l1} mt-8`}>Your entries so far</h2>
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full border-collapse text-left">
+          <table className={`${typeClass.l3} w-full border-collapse text-left`}>
             <thead>
               <tr className="border-b border-[color:var(--fl-color-line)]">
                 <th className="py-2 pr-4">When</th>

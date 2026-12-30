@@ -124,7 +124,7 @@ export default function OverhaulHome() {
           The workout logger, her page, and the entries ledger — built on
           the Strength for Life Method, with seeded sample data.
         </p>
-        <ul className="mt-4 space-y-1">
+        <ul className={`${typeClass.l3} mt-4 space-y-1`}>
           <li>
             <a
               href="/overhaul/today"

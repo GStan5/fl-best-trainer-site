@@ -2,6 +2,13 @@ module.exports = {
   content: [
     "./pages/**/*.{js,ts,jsx,tsx}",
     "./components/**/*.{js,ts,jsx,tsx}",
+    // The overhaul design system keeps its class strings in
+    // lib/overhaul/tokens.ts (typeClass / displayClass — "components use
+    // these, never raw sizes"). Without lib in the scan, Tailwind never
+    // generated the type-ladder utilities and every overhaul heading
+    // silently fell back to 16px (found by the human looks pass,
+    // 2026-12-30). Lib must stay in the scan.
+    "./lib/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
     extend: {
