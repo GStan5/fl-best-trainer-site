@@ -187,9 +187,13 @@ const PAGES = [
         count: 1,
       },
       {
+        // 3 three-points cards + 3 card-frame state cards. Was 5 until
+        // 2026-12-30: Lane A F1 — the registry claims card-frame states
+        // "on bone, on white" but only two on-bone cards rendered; the
+        // on-white card now renders, so the pin moves 5 → 6.
         name: "cards (three points + card frame states)",
         selector: "article",
-        count: 5,
+        count: 6,
       },
       {
         name: "guide form in two states (default + error)",

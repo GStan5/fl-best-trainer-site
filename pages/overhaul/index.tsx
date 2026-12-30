@@ -1,5 +1,6 @@
 import Head from "next/head";
 import Shell from "../../components/overhaul/Shell";
+import Header from "../../components/overhaul/frames/Header";
 import Band from "../../components/overhaul/frames/Band";
 import Card from "../../components/overhaul/frames/Card";
 import FormBlock from "../../components/overhaul/frames/FormBlock";
@@ -32,7 +33,7 @@ import {
 // craft-only sections graduate on team scores. This page is always
 // labelled a showcase — never a finished page.
 
-function ElementLabel({ el }: { el: GalleryElement }) {
+function ElementLabel({ el, state }: { el: GalleryElement; state?: string }) {
   return (
     <div className="border-b border-[color:var(--fl-color-line)] bg-[var(--fl-color-white)] px-4 py-3">
       <div className="mx-auto" style={{ maxWidth: "var(--fl-content-max)" }}>
@@ -41,7 +42,7 @@ function ElementLabel({ el }: { el: GalleryElement }) {
         </p>
         <p className={typeClass.l3}>
           {el.selling ? "Selling part. " : "Craft part. "}
-          States: {el.states.join(", ")}.
+          {state ? `State: ${state}.` : `States: ${el.states.join(", ")}.`}
         </p>
       </div>
     </div>
@@ -90,9 +91,9 @@ export default function OverhaulGallery() {
       <ElementLabel el={byId("guide-form")} />
       <div data-element="guide-form" data-zone="element">
         <GuideFormBand fieldId="fl-gallery-guide-email" />
+        <ElementLabel el={byId("guide-form")} state="error" />
         <Band tone="white">
-          <p className={typeClass.l2}>Guide form — state: error</p>
-          <div className="mt-4 max-w-xl">
+          <div className="max-w-xl">
             <FormBlock
               heading={homeCopy.form.heading}
               label={homeCopy.form.label}
@@ -127,6 +128,18 @@ export default function OverhaulGallery() {
         <p className={typeClass.l3}>
           The header sits at the top of this page. It is fixed. It holds the name, the links, and one action.
         </p>
+        <p className={`${typeClass.l3} mt-4`}>
+          Phone menu, open — the real header, shown at phone width:
+        </p>
+        {/* The frame's transform makes the header's fixed bands anchor
+            to the frame, so the open menu renders inside it (Lane A F2). */}
+        <div
+          data-element-state="site-header: phone menu open"
+          className="relative mt-3 w-full max-w-[390px] overflow-hidden border border-[color:var(--fl-color-line)]"
+          style={{ height: "620px", transform: "translateZ(0)" }}
+        >
+          <Header demoPhoneMenuOpen />
+        </div>
       </Band>
 
       <ElementLabel el={byId("band-frame")} />
@@ -149,6 +162,13 @@ export default function OverhaulGallery() {
           </Card>
           <Card on="bone" title="Card frame">
             Square edge. No shade. One line edge all round.
+          </Card>
+        </div>
+      </Band>
+      <Band tone="white">
+        <div className="grid gap-6 md:grid-cols-2">
+          <Card on="white" title="Card on white">
+            Bone card. Line edge. Slate head. Ink words.
           </Card>
         </div>
       </Band>

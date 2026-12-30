@@ -26,8 +26,21 @@ const NAV = [
   { label: "About", href: "/about" },
 ];
 
-export default function Header() {
-  const [menuOpen, setMenuOpen] = useState(false);
+export default function Header({
+  demoPhoneMenuOpen = false,
+}: {
+  /**
+   * Gallery demo instance (showcase only): renders THIS component with
+   * the phone menu open, in phone presentation, inside a phone-width
+   * frame on /overhaul — the state shown, not described (Lane A F2,
+   * 2026-12-30). Phone presentation is forced because the breakpoints
+   * are viewport-driven and would otherwise hide the phone state at
+   * desktop widths. The root renders as a <div>, not a <header>, so a
+   * page carrying the demo still has exactly one real header.
+   */
+  demoPhoneMenuOpen?: boolean;
+}) {
+  const [menuOpen, setMenuOpen] = useState(demoPhoneMenuOpen);
   const { pathname } = useRouter();
   const { headerAction, whereLines, hoursLines } = overhaulConfig.site;
 
@@ -36,8 +49,10 @@ export default function Header() {
       ? pathname === "/overhaul"
       : pathname === href || (pathname || "").startsWith(`${href}/`);
 
+  const RootTag = demoPhoneMenuOpen ? "div" : "header";
+
   return (
-    <header className="fixed inset-x-0 top-0 z-40 h-16 bg-[var(--fl-color-ink-black)] text-[color:var(--fl-color-white)]">
+    <RootTag className="fixed inset-x-0 top-0 z-40 h-16 bg-[var(--fl-color-ink-black)] text-[color:var(--fl-color-white)]">
       <div
         className="mx-auto flex h-16 items-center gap-4 px-4"
         style={{ maxWidth: "var(--fl-content-max)" }}
@@ -51,7 +66,11 @@ export default function Header() {
         </a>
 
         <nav
-          className="ml-auto hidden items-center gap-5 md:flex"
+          className={
+            demoPhoneMenuOpen
+              ? "ml-auto hidden items-center gap-5"
+              : "ml-auto hidden items-center gap-5 md:flex"
+          }
           aria-label="Main"
         >
           {NAV.map((item) => (
@@ -79,14 +98,16 @@ export default function Header() {
           type="button"
           onClick={() => setMenuOpen((open) => !open)}
           aria-expanded={menuOpen}
-          className="ml-auto inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-3 font-bold text-[color:var(--fl-color-bone)] md:hidden"
+          className={`ml-auto inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-3 font-bold text-[color:var(--fl-color-bone)]${demoPhoneMenuOpen ? "" : " md:hidden"}`}
         >
           {menuOpen ? "Close" : "Menu"}
         </button>
       </div>
 
       {menuOpen ? (
-        <div className="fixed inset-x-0 bottom-0 top-16 z-30 overflow-y-auto bg-[var(--fl-color-bone)] text-[color:var(--fl-color-ink-black)] md:hidden">
+        <div
+          className={`fixed inset-x-0 bottom-0 top-16 z-30 overflow-y-auto bg-[var(--fl-color-bone)] text-[color:var(--fl-color-ink-black)]${demoPhoneMenuOpen ? "" : " md:hidden"}`}
+        >
           <nav aria-label="Menu">
             {NAV.map((item) => (
               <a
@@ -140,6 +161,6 @@ export default function Header() {
           </div>
         </div>
       ) : null}
-    </header>
+    </RootTag>
   );
 }
