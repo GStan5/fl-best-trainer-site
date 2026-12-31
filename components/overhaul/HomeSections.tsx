@@ -61,6 +61,26 @@ import { homeCopy } from "../../lib/overhaul/gallery";
 // keep the first screen's human elements). The program door
 // (PLAN-029) and both photographs (Gavin) stay fenced, unbuilt,
 // with no slot rendered.
+//
+// Plan A loop 5 ("Compose the wide screen", pass set #4's top-ranked
+// plan, built 2026-12-31) is applied in these same shared sections:
+// TPR-F17 — on desktop the hero and the coach band no longer end at
+// the measure's midpoint. The hero composes across the full measure
+// (headline spanning both columns; lead and sub in the left column;
+// the teacher line, the review excerpt, and the door in the right),
+// and the coach band sets its credential-and-review column against
+// its counted sentence and full-count disclosure — the guide band's
+// two-column treatment is the in-page precedent. Type, spacing, and
+// the sections' real content only: no new element, no image, no
+// statistic, no decoration fills the measure, and below the md
+// breakpoint the grid is off — the phone composition is the stack
+// it was, untouched. The composition leaves the photographs' places
+// honestly: the hero's right column is where the coaching photo
+// will stand when Gavin supplies it (TPR-F8), and nothing here
+// depends on that space staying empty. The Avatar Fit PASS is
+// protected — the first screen's human elements remain, and no
+// display numeral, counter band, or member tour returns. The
+// program door (PLAN-029) stays fenced, unbuilt.
 
 export function HeroBand({ asPageHeadline = false }: { asPageHeadline?: boolean }) {
   const { hero, coach } = homeCopy;
@@ -72,32 +92,57 @@ export function HeroBand({ asPageHeadline = false }: { asPageHeadline?: boolean 
           the lockup appears once per page, in the footer. The hero
           already carries the display headline. The unexplained pastel
           tick that opened this band is removed (TPR-F9). */}
-      <HeadlineTag className={`${displayClass} text-[color:var(--fl-color-slate)]`}>
-        {hero.headline}
-      </HeadlineTag>
-      <p className={`${typeClass.l3} mt-4 max-w-xl`}>{hero.lead}</p>
-      <p className={`${typeClass.l3} mt-2 max-w-xl`}>{hero.sub}</p>
-      {/* TPR-F14 (Plan A round 2, step 1): the first screen carries a
-          person — the named-teacher line in the support lines, and
-          the verified review line as the second human element. No
-          photo slot is rendered: the coaching photograph stays
-          fenced on Gavin (TPR-F8).
-          TPR-F16 (Plan A loop 4, "One proof, spoken once"): the
-          hero's line is now the SHORT EXCERPT of the review, cut in
-          code from the one coach copy source — the full review is
-          read once, in the coach band below, with its listing link
-          and rating. The excerpt keeps the first screen's second
-          human element; nothing else in the hero changes. */}
-      <p className={`${typeClass.l3} mt-2 max-w-xl`}>{hero.teacherLine}</p>
-      <p className={`${typeClass.l3} mt-2 max-w-xl`}>
-        “{coach.quoteExcerpt}…” — {coach.credit}
-      </p>
-      <a
-        href={hero.actionHref}
-        className="mt-5 inline-flex min-h-[56px] items-center rounded-[var(--fl-radius-sm)] bg-[var(--fl-color-ink-black)] px-5 font-bold text-[color:var(--fl-color-white)]"
-      >
-        {hero.actionLabel}
-      </a>
+      {/* TPR-F17 (Plan A loop 5, "Compose the wide screen"): at the
+          md breakpoint and up, the hero composes across the full
+          measure in two columns — the guide band's two-column
+          treatment is the in-page precedent. The headline spans
+          both columns; the lead and the sub stand in the left
+          column; the support lines and the door stand in the right.
+          Type and spacing only — no new element, no image, no
+          apparatus fills the measure. Below md the grid is off and
+          the phone composition is exactly the stack it was: the DOM
+          order is unchanged, so the phone reads headline, lead,
+          sub, teacher line, excerpt, door, as before. The right
+          column is where the coaching photograph will stand when
+          Gavin supplies it (TPR-F8): the composition does not
+          depend on that space staying empty, and no slot is
+          rendered meanwhile. */}
+      <div className="md:grid md:grid-cols-2 md:gap-x-10">
+        <HeadlineTag
+          className={`${displayClass} text-[color:var(--fl-color-slate)] md:col-span-2`}
+        >
+          {hero.headline}
+        </HeadlineTag>
+        <div>
+          <p className={`${typeClass.l3} mt-4 max-w-xl`}>{hero.lead}</p>
+          <p className={`${typeClass.l3} mt-2 max-w-xl`}>{hero.sub}</p>
+        </div>
+        <div>
+          {/* TPR-F14 (Plan A round 2, step 1): the first screen carries a
+              person — the named-teacher line in the support lines, and
+              the verified review line as the second human element. No
+              photo slot is rendered: the coaching photograph stays
+              fenced on Gavin (TPR-F8).
+              TPR-F16 (Plan A loop 4, "One proof, spoken once"): the
+              hero's line is now the SHORT EXCERPT of the review, cut in
+              code from the one coach copy source — the full review is
+              read once, in the coach band below, with its listing link
+              and rating. The excerpt keeps the first screen's second
+              human element; nothing else in the hero changes. */}
+          <p className={`${typeClass.l3} mt-2 max-w-xl md:mt-4`}>
+            {hero.teacherLine}
+          </p>
+          <p className={`${typeClass.l3} mt-2 max-w-xl`}>
+            “{coach.quoteExcerpt}…” — {coach.credit}
+          </p>
+          <a
+            href={hero.actionHref}
+            className="mt-5 inline-flex min-h-[56px] items-center rounded-[var(--fl-radius-sm)] bg-[var(--fl-color-ink-black)] px-5 font-bold text-[color:var(--fl-color-white)]"
+          >
+            {hero.actionLabel}
+          </a>
+        </div>
+      </div>
     </Band>
   );
 }
@@ -223,42 +268,58 @@ export function CoachBand() {
   return (
     <Band tone="white">
       <h2 className={typeClass.l1}>{coach.heading}</h2>
-      <p className={`${typeClass.l2} mt-4 text-[color:var(--fl-color-ink-black)]`}>
-        {coach.nameLine}
-      </p>
-      <p className={`${typeClass.l3} mt-2`}>{coach.line}</p>
-      {/* TPR-F16 (Plan A loop 4): the FULL review stands here, whole —
-          this band is its one home on the page; the hero carries the
-          short excerpt only, so the proof is spoken once. */}
-      <blockquote className="mt-5 max-w-xl">
-        <p className={typeClass.l3}>“{coach.quote}”</p>
-        <p className="mt-2">
-          <a
-            href={coach.creditHref}
-            className="inline-flex min-h-[44px] items-center font-bold text-[color:var(--fl-color-door)]"
-          >
-            {coach.credit}
-          </a>
-        </p>
-        <p className={typeClass.l3}>{coach.ratingLine}</p>
-      </blockquote>
-      <p className={`${typeClass.l3} mt-5 max-w-xl`}>
-        {hours.totalHours.toLocaleString("en-US")} {coach.hoursSentence}
-      </p>
-      <p className={`${typeClass.l3} mt-2 max-w-xl`}>{counter.methodShort}</p>
-      <details className="mt-2 max-w-xl">
-        {/* The disclosure's label is Ink-Black, not Door: on the
-            white coach band the summary is a text disclosure, and
-            Door is reserved for the tappable doors proper (the
-            colour-role rule the gate enforces). On the ink-black
-            stat band the same label rides in White (StatStrip). */}
-        <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-bold text-[color:var(--fl-color-ink-black)]">
-          {counter.fullCountLabel}
-        </summary>
-        <p className={`${typeClass.l3} mt-1`}>
-          {`How we count: ${counter.poundsMethod} ${counter.clientHoursMethod} One-to-one hours: ${hours.ptHours} — no log yet, so none are added. Online hours count logged sessions only, at the set length for the program. 100% counted, 0% estimated. (${counter.clientHoursSource}.)`}
-        </p>
-      </details>
+      {/* TPR-F17 (Plan A loop 5, "Compose the wide screen"): at the
+          md breakpoint and up, the band composes across the full
+          measure in two columns — the credential-and-review column
+          (name, line, the full review) set against the counted
+          sentence and the full-count disclosure, the guide band's
+          two-column treatment being the in-page precedent. The
+          section's real content only: no statistic, counter, or
+          decoration fills the measure. Below md the grid is off
+          and the phone composition is exactly the stack it was —
+          the DOM order is unchanged. */}
+      <div className="md:grid md:grid-cols-2 md:gap-x-10">
+        <div>
+          <p className={`${typeClass.l2} mt-4 text-[color:var(--fl-color-ink-black)]`}>
+            {coach.nameLine}
+          </p>
+          <p className={`${typeClass.l3} mt-2`}>{coach.line}</p>
+          {/* TPR-F16 (Plan A loop 4): the FULL review stands here, whole —
+              this band is its one home on the page; the hero carries the
+              short excerpt only, so the proof is spoken once. */}
+          <blockquote className="mt-5 max-w-xl">
+            <p className={typeClass.l3}>“{coach.quote}”</p>
+            <p className="mt-2">
+              <a
+                href={coach.creditHref}
+                className="inline-flex min-h-[44px] items-center font-bold text-[color:var(--fl-color-door)]"
+              >
+                {coach.credit}
+              </a>
+            </p>
+            <p className={typeClass.l3}>{coach.ratingLine}</p>
+          </blockquote>
+        </div>
+        <div>
+          <p className={`${typeClass.l3} mt-5 max-w-xl md:mt-4`}>
+            {hours.totalHours.toLocaleString("en-US")} {coach.hoursSentence}
+          </p>
+          <p className={`${typeClass.l3} mt-2 max-w-xl`}>{counter.methodShort}</p>
+          <details className="mt-2 max-w-xl">
+            {/* The disclosure's label is Ink-Black, not Door: on the
+                white coach band the summary is a text disclosure, and
+                Door is reserved for the tappable doors proper (the
+                colour-role rule the gate enforces). On the ink-black
+                stat band the same label rides in White (StatStrip). */}
+            <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-bold text-[color:var(--fl-color-ink-black)]">
+              {counter.fullCountLabel}
+            </summary>
+            <p className={`${typeClass.l3} mt-1`}>
+              {`How we count: ${counter.poundsMethod} ${counter.clientHoursMethod} One-to-one hours: ${hours.ptHours} — no log yet, so none are added. Online hours count logged sessions only, at the set length for the program. 100% counted, 0% estimated. (${counter.clientHoursSource}.)`}
+            </p>
+          </details>
+        </div>
+      </div>
     </Band>
   );
 }

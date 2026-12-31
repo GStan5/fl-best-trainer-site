@@ -36,6 +36,21 @@ import {
 // program door stays fenced to PLAN-029; both photographs stay
 // fenced on Gavin, with no slot rendered.
 //
+// Team page-review Plan A loop 5 (pass set #4's top-ranked plan,
+// built 2026-12-31): "Compose the wide screen" — TPR-F17: on
+// desktop the hero and the coach band now compose across the full
+// measure from the page's own material (the hero's headline spans
+// both columns, its support lines and door in the right column;
+// the coach band's credential-and-review column set against its
+// counted sentence and full-count disclosure), following the guide
+// band's two-column precedent. No photograph substitute, statistic,
+// or decoration fills the measure; the phone composition is
+// untouched, and the first screen's human elements remain, so set
+// #4's Avatar Fit PASS is protected. This build is committed to
+// the holding branch (grim/overhaul-loop) and is NOT pushed to the
+// preview: under Gavin's PERFECT-before-preview rule (2026-12-30
+// ~22:06) the push waits on a pass set scoring this build PERFECT.
+//
 // Team page-review Plan A (built 2026-12-31): the guide form is wired
 // to the business's live guide delivery route (/api/guide-signup —
 // the route the live /guide form uses), with its designed states;
