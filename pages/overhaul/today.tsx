@@ -17,11 +17,45 @@ import { loyaltyLine } from "../../lib/overhaul/tracker";
 // and analytics is the paywall (D-09/F-02), so this page shows her own
 // counted numbers only — no stats or trends. Seeded sample data,
 // preview only (V-14).
+//
+// THE LOOK-OVER, pass set #1 Plan A — "Met first, counted second"
+// (2026-12-30; built on grim/overhaul-loop, PUSH HELD under the
+// PERFECT-before-preview rule, spec Part 3b):
+// TPR-T1 — her coach meets her in the header band: her name and a short
+// word from Gavin, words only. The photograph is Gavin's gated step —
+// unrendered, no slot — until he supplies one.
+// TPR-T2 — the two display-numeral counter cards are gone. Her counts
+// stand as sentences in one quiet story block: tracked everything,
+// shown lightly. The counting underneath is untouched.
+// TPR-T3 — the story block closes with the log door: "See your log"
+// leads to the entries ledger, the page that holds the counted lines
+// the counters are counted from.
+// TPR-T4 — the loyalty line leads with her progress (what she has
+// done), and one more plain line explains First Light. Her surface
+// says "light", never "tier" (Loyalty DDA #74).
+// TPR-T5 — the entries line says what entries are for, and its door
+// reads as a door.
+// TPR-T6 — the wide workout card is composed from its own material:
+// the week's cue and each lift's target muscle take the right-hand
+// measure on desktop.
+// TPR-T7 — every card on the page is the Card frame; the workout
+// card's hand-rolled border (the page's second card language) is gone.
+// TPR-T8 — identity (the page reading the real member it serves) stays
+// FENCED to the member-data build: named here, not built. The seeded
+// sample + its disclosure is the honest stand-in until then.
 
 export default function OverhaulToday() {
   const { totals } = seedMember;
   const loyalty = loyaltyLine(totals);
   const fmt = (n: number) => n.toLocaleString("en-US");
+
+  // TPR-T4: the loyalty line leads with what she has DONE on her best
+  // track, in that track's own words.
+  const progressByTrack = {
+    books: `You have finished ${fmt(totals.books)} workouts so far.`,
+    reps: `You have done ${fmt(totals.reps)} reps so far.`,
+    pounds: `You have lifted ${fmt(totals.pounds)} pounds so far.`,
+  } as const;
 
   return (
     <Shell>
@@ -31,6 +65,13 @@ export default function OverhaulToday() {
 
       <Band tone="bone">
         <h1 className={typeClass.l1}>Your page</h1>
+        {/* TPR-T1: a person meets her in the first screen — her name,
+            and a short word from Gavin in his voice. Words only. */}
+        <p className={`${typeClass.l3} mt-2`}>
+          Hello, {seedMember.firstName} — Gavin here. One workout at a
+          time: go slow, keep your form, and come back for the next one.
+          I am proud of the work you are putting in.
+        </p>
         <p className={`${typeClass.l3} mt-2`}>
           Everything you have done, counted. Nothing estimated.
         </p>
@@ -41,54 +82,81 @@ export default function OverhaulToday() {
       </Band>
 
       <Band tone="white">
-        <div className="rounded-[var(--fl-radius-none)] border border-[color:var(--fl-color-line)] bg-[var(--fl-color-bone)] p-6">
-          <h2 className={typeClass.l1}>{seedWorkout.title}</h2>
-          <p className={`${typeClass.l3} mt-2`}>
-            {seedWorkout.exercises.map((e) => e.name).join(" · ")} — slow,
-            form first, in control the whole time.
-          </p>
-          <a
-            href="/overhaul/workout"
-            className="mt-4 inline-flex min-h-[56px] items-center rounded-[var(--fl-radius-sm)] bg-[var(--fl-color-ink-black)] px-5 font-bold text-[color:var(--fl-color-white)]"
-          >
-            Start today's workout
-          </a>
+        {/* TPR-T6 + TPR-T7: the workout card is the Card frame now, and
+            on desktop its own material — the week's cue and each lift's
+            target muscle — composes the right-hand measure. */}
+        <Card on="white" title={seedWorkout.title} titleLevel={2}>
+          <div className="grid gap-6 md:grid-cols-2">
+            <div>
+              <p>
+                {seedWorkout.exercises.map((e) => e.name).join(" · ")} —
+                slow, form first, in control the whole time.
+              </p>
+              <a
+                href="/overhaul/workout"
+                className="mt-4 inline-flex min-h-[56px] items-center rounded-[var(--fl-radius-sm)] bg-[var(--fl-color-ink-black)] px-5 font-bold text-[color:var(--fl-color-white)]"
+              >
+                Start today's workout
+              </a>
+            </div>
+            <div>
+              <p>{seedWorkout.weeklyCue}</p>
+              <ul className="mt-3 space-y-2">
+                {seedWorkout.exercises.map((e) => (
+                  <li key={e.id}>
+                    <strong>{e.name}:</strong>{" "}
+                    {e.targetMuscle.charAt(0).toLowerCase() +
+                      e.targetMuscle.slice(1)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </Card>
+
+        {/* TPR-T2 + TPR-T3: her counts as sentences in one quiet block —
+            no display numerals, no dashboard — closing with the door to
+            the log they are counted from. */}
+        <div className="mt-6">
+          <Card on="white" title="Your story so far">
+            <p>
+              You have finished {fmt(totals.books)} workouts. You have
+              lifted {fmt(totals.pounds)} pounds — every one counted from
+              your log.
+            </p>
+            <p className="mt-2">
+              <a
+                href="/overhaul/entries"
+                className="inline-flex min-h-[44px] items-center font-bold text-[color:var(--fl-color-door)]"
+              >
+                See your log
+              </a>
+            </p>
+          </Card>
         </div>
 
-        <div className="mt-6 grid gap-6 md:grid-cols-2">
-          <Card on="white" title="Workouts finished">
-            <p
-              className="font-bold leading-none"
-              style={{ fontSize: "var(--fl-counter-number)" }}
-            >
-              {fmt(totals.books)}
-            </p>
-            <p className="mt-2">Finished workouts, counted from your log.</p>
-          </Card>
-          <Card on="white" title="Pounds lifted">
-            <p
-              className="font-bold leading-none"
-              style={{ fontSize: "var(--fl-counter-number)" }}
-            >
-              {fmt(totals.pounds)}
-            </p>
-            <p className="mt-2">Pounds you have lifted, counted from your log.</p>
-          </Card>
-        </div>
-
-        {/* F-08: the loyalty view is one line — never three bars. */}
+        {/* F-08: the loyalty view is one line — never three bars.
+            TPR-T4: it leads with her progress; the line under it
+            explains the next light in plain words. */}
         <p className={`${typeClass.l3} mt-6`}>
           <strong>Loyalty:</strong>{" "}
-          {loyalty.tierName
-            ? `You are at ${loyalty.tierName}. `
-            : "Your first tier is ahead of you. "}
-          {fmt(loyalty.remaining)} {loyalty.unit} to go to{" "}
-          {loyalty.nextTierName} — your best track is {loyalty.bestTrack}.
+          {loyalty.tierName ? `You are at ${loyalty.tierName}. ` : ""}
+          {progressByTrack[loyalty.bestTrack]} {fmt(loyalty.remaining)}{" "}
+          {loyalty.unit} to go to {loyalty.nextTierName} — your best
+          track.
+        </p>
+        <p className={`${typeClass.l3} mt-2`}>
+          {loyalty.nextTierName} is a light you earn with your counted
+          work. When you reach it, you choose a free reward — and the
+          light stays yours for life.
         </p>
 
+        {/* TPR-T5: the entries line says what entries are for, and the
+            door reads as a door. */}
         <p className={`${typeClass.l3} mt-4`}>
-          <strong>Entries:</strong> {seedEntriesBalance} entries in your
-          balance.{" "}
+          <strong>Entries:</strong> Entries are how you join giveaways —
+          each workout you finish earns them. You have{" "}
+          {seedEntriesBalance} entries in your balance.{" "}
           <a
             href="/overhaul/entries"
             className="inline-flex min-h-[44px] items-center font-bold text-[color:var(--fl-color-door)]"

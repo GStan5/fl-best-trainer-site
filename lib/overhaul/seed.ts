@@ -80,6 +80,11 @@ export const seedWorkout: SeedWorkout = {
 export interface SeedMember {
   plan: Plan;
   planLabel: string;
+  /** Her first name, for the greeting on her page (TPR-T1). A sample
+   *  name for the seeded sample member — TPR-T8's member-data build
+   *  replaces the whole seed identity with the real member the page
+   *  serves; until then the sample disclosure covers it. */
+  firstName: string;
   /** Her own counted numbers (F-08: her page shows her pounds and her
    *  finished workouts). Sample figures — labelled as preview data. */
   totals: { books: number; reps: number; pounds: number };
@@ -88,6 +93,7 @@ export interface SeedMember {
 export const seedMember: SeedMember = {
   plan: "member",
   planLabel: "Member",
+  firstName: "Eleanor",
   totals: { books: 18, reps: 5400, pounds: 87600 },
 };
 

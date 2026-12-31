@@ -16,23 +16,30 @@ import { typeClass } from "../../../lib/overhaul/tokens";
 export default function Card({
   on = "bone",
   title,
+  titleLevel = 3,
   children,
 }: {
   /** The ground the card sits on — the card takes the other ground. */
   on?: "bone" | "white";
   title: string;
+  /** Heading level for the title — h3 by default (every existing use
+   *  is unchanged). A page's lead card may carry the page's h2:
+   *  /overhaul/today's workout card kept the h2 it always had when it
+   *  moved into this frame (TPR-T7, Look-Over Plan A on /today). */
+  titleLevel?: 2 | 3;
   children: ReactNode;
 }) {
   const ground =
     on === "bone"
       ? "bg-[var(--fl-color-white)]"
       : "bg-[var(--fl-color-bone)]";
+  const Title = titleLevel === 2 ? "h2" : "h3";
   return (
     <article className={`${ground} rounded-[var(--fl-radius-none)] p-6`}>
 
-      <h3 className={`${typeClass.l1} text-[color:var(--fl-color-slate)]`}>
+      <Title className={`${typeClass.l1} text-[color:var(--fl-color-slate)]`}>
         {title}
-      </h3>
+      </Title>
       <div className={`${typeClass.l3} mt-2 text-[color:var(--fl-color-ink-black)]`}>
         {children}
       </div>

@@ -361,9 +361,38 @@ const PAGES = [
         count: 1,
       },
       {
-        name: "her pounds line (F-08)",
+        // TPR-T1 (Look-Over Plan A on /overhaul/today, pass set #1):
+        // a person meets her in the first screen — her name and a word
+        // from Gavin, in the header band.
+        name: "coach greeting in the header band (TPR-T1)",
         selector: "p",
-        textIncludes: "Pounds you have lifted",
+        textIncludes: "Gavin here",
+        count: 1,
+      },
+      {
+        // TPR-T2 (same build): the display numerals are retired — her
+        // counts stand as sentences in the story block, so the pin now
+        // reads the sentence that carries them. Was "Pounds you have
+        // lifted" (the counter card's caption) until this build.
+        name: "her counts in sentence form (F-08, TPR-T2)",
+        selector: "p",
+        textIncludes: "counted from your log",
+        count: 1,
+      },
+      {
+        // TPR-T3 (same build): the story block closes with a real door
+        // to the log its counts are counted from.
+        name: "log door closing the story block (TPR-T3)",
+        selector: "a",
+        textIncludes: "See your log",
+        count: 1,
+      },
+      {
+        // TPR-T4 (same build): First Light is explained in one plain
+        // line — what the light is and what it gives her.
+        name: "First Light explained in one line (TPR-T4)",
+        selector: "p",
+        textIncludes: "you choose a free reward",
         count: 1,
       },
       {
