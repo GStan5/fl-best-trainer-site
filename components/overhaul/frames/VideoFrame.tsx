@@ -45,22 +45,22 @@ export default function VideoFrame({
     );
   }
   return (
-    <div
-      role="img"
-      aria-label={`${awaiting} — video to come`}
-      className="relative overflow-hidden border border-[color:var(--fl-color-line)] bg-[var(--fl-color-bone)] p-6"
-      style={{ aspectRatio: "16 / 9" }}
-    >
-      {/* The play mark: a pastel disc (fill only) with an ink triangle. */}
+    <div className="border border-[color:var(--fl-color-line)] bg-[var(--fl-color-bone)]">
+      {/* The slot's shape: a reserved 16/9 area holding the play
+          mark (a pastel disc — fill only — with an ink triangle).
+          The words stand below it in normal flow, so no label can
+          clip at phone size (pack 20261231-110727 finding: the
+          awaiting line clipped inside the aspect box). */}
       <div
         aria-hidden="true"
-        className="absolute left-6 top-6 flex h-16 w-16 items-center justify-center rounded-[var(--fl-radius-full)] bg-[var(--fl-color-pastel)]"
+        className="relative flex items-center justify-center overflow-hidden bg-[var(--fl-color-bone)]"
+        style={{ aspectRatio: "16 / 9" }}
       >
-        <div
-          className="ml-1 h-0 w-0 border-y-[10px] border-l-[16px] border-y-transparent border-l-[color:var(--fl-color-ink-black)]"
-        />
+        <div className="flex h-16 w-16 items-center justify-center rounded-[var(--fl-radius-full)] bg-[var(--fl-color-pastel)]">
+          <div className="ml-1 h-0 w-0 border-y-[10px] border-l-[16px] border-y-transparent border-l-[color:var(--fl-color-ink-black)]" />
+        </div>
       </div>
-      <div className="mt-24">
+      <div role="img" aria-label={`${awaiting} — video to come`} className="p-6 pt-4">
         <p className={`${typeClass.l2} text-[color:var(--fl-color-slate)]`}>
           Video to come
         </p>

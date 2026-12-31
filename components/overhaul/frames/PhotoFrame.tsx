@@ -57,32 +57,33 @@ export default function PhotoFrame({
     );
   }
   return (
-    <div
-      role="img"
-      aria-label={`${awaiting} — photograph to come`}
-      className="relative overflow-hidden border border-[color:var(--fl-color-line)] bg-[var(--fl-color-bone)] p-6"
-      style={{ aspectRatio: "4 / 3" }}
-    >
-      {/* Pastel wash — a fill shape only, carrying no words. */}
+    <div className="border border-[color:var(--fl-color-line)] bg-[var(--fl-color-bone)]">
+      {/* The slot's shape: a reserved 4/3 area, pastel wash shapes
+          only (fill, never words) — the photograph's space, held at
+          every width. The words stand below it in normal flow, so
+          no label can clip at phone size (pack 20261231-110727
+          finding: the caption clipped inside the aspect box). */}
       <div
         aria-hidden="true"
-        className="absolute right-0 top-0 h-16 w-16 bg-[var(--fl-color-pastel)]"
-      />
-      <div
-        aria-hidden="true"
-        className="absolute bottom-0 left-0 h-3 w-40 bg-[var(--fl-color-pastel)]"
-      />
-      <p className={`${typeClass.l2} text-[color:var(--fl-color-slate)]`}>
-        Photograph to come
-      </p>
-      <p className={`${typeClass.l3} mt-2 text-[color:var(--fl-color-ink-black)]`}>
-        {awaiting} — photograph to come
-      </p>
-      {caption ? (
-        // Ink, not Stone: Stone is captions on White only (tokens);
-        // the placeholder's ground is Bone, so its caption is ink.
-        <p className={`${typeClass.l3} mt-3`}>{caption}</p>
-      ) : null}
+        className="relative overflow-hidden bg-[var(--fl-color-bone)]"
+        style={{ aspectRatio: "4 / 3" }}
+      >
+        <div className="absolute right-0 top-0 h-16 w-16 bg-[var(--fl-color-pastel)]" />
+        <div className="absolute bottom-0 left-0 h-3 w-40 bg-[var(--fl-color-pastel)]" />
+      </div>
+      <div role="img" aria-label={`${awaiting} — photograph to come`} className="p-6 pt-4">
+        <p className={`${typeClass.l2} text-[color:var(--fl-color-slate)]`}>
+          Photograph to come
+        </p>
+        <p className={`${typeClass.l3} mt-2 text-[color:var(--fl-color-ink-black)]`}>
+          {awaiting} — photograph to come
+        </p>
+        {caption ? (
+          // Ink, not Stone: Stone is captions on White only (tokens);
+          // the placeholder's ground is Bone, so its caption is ink.
+          <p className={`${typeClass.l3} mt-3`}>{caption}</p>
+        ) : null}
+      </div>
     </div>
   );
 }
