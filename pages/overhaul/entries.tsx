@@ -61,13 +61,37 @@ import {
 // named and explained in one line), and free said once, in the
 // plain word — the cost-framed third telling ("It costs 0 entries
 // and no money") is gone.
+//
+// THE LOOK-OVER, pass set #2 Plan A — "Fit the ledger to her hand"
+// (2026-12-31; built on grim/overhaul-loop, PUSH HELD under the
+// same rule):
+// TPR-E8 — at phone size the ledger's lines leave the five-column
+// table — whose Balance column stood past the table's scroll edge
+// at 390x844, the column added for TPR-E2 having pushed it out of
+// her screen — and stand as stacked blocks: each finished workout
+// its own block (date + what, then its pounds counted · entries ·
+// balance in one reading line), so all five values stand inside
+// her screen with no sideways scroll. The desktop table stands
+// exactly as composed. Schoger's dissent (a ledger is a table;
+// the reflow dissolves the form) is carried in the plan's own
+// terms: the table's form stands whole at desktop, and the phone
+// blocks keep the ledger's order and its words. The photograph
+// (TPR-E1's gated step), the real identity and the full 18-line
+// log (the member-data build), and the giveaway/gift doors (L-17)
+// stay FENCED, as filed.
 
 export default function OverhaulEntries() {
   const { rates, freeWeeklyCap, premiumPerks, currentSeason } =
     overhaulConfig.entries;
   const { totals } = seedMember;
   const fmt = (n: number) => n.toLocaleString("en-US");
+  // The ledger's lines with their running balances, computed once —
+  // the phone blocks and the desktop table below read the same rows.
   let running = 0;
+  const ledgerRows = seedLedger.map((line) => {
+    running += line.entries;
+    return { ...line, balance: running };
+  });
 
   return (
     <Shell>
@@ -108,7 +132,31 @@ export default function OverhaulEntries() {
               total the other. On the phone it stacks in reading
               order: balance, lines, total. */}
           <div className="mt-3 grid gap-6 md:grid-cols-[3fr_2fr]">
-            <div className="overflow-x-auto">
+            {/* TPR-E8: at phone size the ledger's lines leave the
+                five-column table and stand as stacked blocks — each
+                finished workout its own block (date + what, then its
+                pounds counted · entries · balance in one reading
+                line), all five values inside her screen, no sideways
+                scroll. The desktop table below stands exactly as
+                composed; the blocks keep the ledger's order and its
+                words. */}
+            <ul className="md:hidden">
+              {ledgerRows.map((line, i) => (
+                <li
+                  key={i}
+                  className="border-b border-[color:var(--fl-color-line)] py-2"
+                >
+                  <span className="block">
+                    {line.when} — {line.label}
+                  </span>
+                  <span className="block">
+                    {fmt(line.pounds)} pounds counted · +{line.entries}{" "}
+                    entries · balance {line.balance}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full border-collapse text-left">
                 <thead>
                   <tr className="border-b border-[color:var(--fl-color-line)]">
@@ -120,21 +168,18 @@ export default function OverhaulEntries() {
                   </tr>
                 </thead>
                 <tbody>
-                  {seedLedger.map((line, i) => {
-                    running += line.entries;
-                    return (
-                      <tr
-                        key={i}
-                        className="border-b border-[color:var(--fl-color-line)]"
-                      >
-                        <td className="py-2 pr-4">{line.when}</td>
-                        <td className="py-2 pr-4">{line.label}</td>
-                        <td className="py-2 pr-4">{fmt(line.pounds)}</td>
-                        <td className="py-2 pr-4">+{line.entries}</td>
-                        <td className="py-2">{running}</td>
-                      </tr>
-                    );
-                  })}
+                  {ledgerRows.map((line, i) => (
+                    <tr
+                      key={i}
+                      className="border-b border-[color:var(--fl-color-line)]"
+                    >
+                      <td className="py-2 pr-4">{line.when}</td>
+                      <td className="py-2 pr-4">{line.label}</td>
+                      <td className="py-2 pr-4">{fmt(line.pounds)}</td>
+                      <td className="py-2 pr-4">+{line.entries}</td>
+                      <td className="py-2">{line.balance}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>

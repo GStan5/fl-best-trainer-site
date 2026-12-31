@@ -518,6 +518,9 @@ const PAGES = [
     // owner; the pin sweep below is that build's: the earner pin's
     // text moved to the explained line (TPR-E7), and one pin per
     // built row was added, each attributed in place.
+    // Pass set #2's Plan A ("Fit the ledger to her hand",
+    // 2026-12-31) adds one pin: the phone blocks' reading lines
+    // (TPR-E8), attributed in place below.
     path: "/overhaul/entries",
     slug: "overhaul-entries",
     elements: [
@@ -591,6 +594,20 @@ const PAGES = [
         selector: "th",
         textIncludes: "Pounds counted",
         count: 1,
+      },
+      {
+        // TPR-E8 (pass set #2 Plan A — "Fit the ledger to her
+        // hand", 2026-12-31): at phone size the ledger's lines
+        // leave the five-column table and stand as stacked
+        // blocks — one reading line per ledger line, carrying
+        // its pounds counted · entries · balance. The pin counts
+        // the blocks' reading lines (one per seeded ledger
+        // line); the desktop table stands exactly as composed
+        // (its own pins above are unchanged).
+        name: "the ledger's lines as phone blocks — every value in one reading line (TPR-E8)",
+        selector: "li",
+        textIncludes: "pounds counted",
+        count: 3,
       },
       {
         // TPR-E2: her counted total stands beside the lines, from
