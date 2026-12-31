@@ -4,10 +4,8 @@ import {
   HeroBand,
   PointsBand,
   GuideFormBand,
-  ProofBand,
   CoachBand,
   ClassBand,
-  TrackerBand,
 } from "../../components/overhaul/HomeSections";
 
 // PILOT HOME PAGE — the first real page assembled from proven gallery
@@ -15,6 +13,17 @@ import {
 // 2026-12-30). Every section here is the gallery's own shared section
 // (components/overhaul/HomeSections.tsx) with the gallery's real copy —
 // assembly, not invention. Preview only (V-14).
+//
+// Team page-review Plan A round 2 (pass set #2's top-ranked plan,
+// built 2026-12-31): "A person first, the number in a sentence" —
+// the hero carries the named teacher and the verified review line
+// (TPR-F14); the gold stat band is gone from this page, its counted
+// hours a quiet sentence inside the coach proof (TPR-F12); the
+// tracker band is off the page and the page ends on the class
+// invitation (TPR-F13). Every round 1 gain stands: the form and its
+// states, PR-05 whole, the safety frame, the class door, the coach
+// band's verbatim review. No photograph is rendered — both photo
+// slots stay fenced on Gavin (TPR-F8), with no empty slot shown.
 //
 // Team page-review Plan A (built 2026-12-31): the guide form is wired
 // to the business's live guide delivery route (/api/guide-signup —
@@ -39,10 +48,8 @@ export default function OverhaulPilotHome() {
       <HeroBand asPageHeadline />
       <PointsBand />
       <GuideFormBand fieldId="fl-home-guide-email" />
-      <ProofBand />
       <CoachBand />
       <ClassBand />
-      <TrackerBand />
     </Shell>
   );
 }

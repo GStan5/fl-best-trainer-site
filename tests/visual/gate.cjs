@@ -179,6 +179,14 @@ const PAGES = [
     elements: [
       { name: "site header", selector: "header", count: 1 },
       {
+        // TPR-F12 note (Plan A round 2, 2026-12-31): this pin is
+        // UNCHANGED in substance — the gallery's element zone carries
+        // the counter band (the frame of record) and does not render
+        // the CoachBand, so the counted number stands in one section
+        // here; F12's sentence form stands on the home page, pinned
+        // there. (A round-2 draft of this pin read count 2 on the
+        // assumption the gallery renders the coach band; the gate's
+        // first round-2 run proved it does not — found 1.)
         name: "counter band showing the counted number (845)",
         selector: "section",
         textIncludes: "845",
@@ -243,7 +251,12 @@ const PAGES = [
     elements: [
       { name: "site header", selector: "header", count: 1 },
       {
-        name: "counter band showing the counted number (845)",
+        // TPR-F12 (Plan A round 2, 2026-12-31): the gold stat band is
+        // off this page — the counted hours stand once, as a quiet
+        // sentence inside the coach proof. Was "counter band showing
+        // the counted number (845)" (the StatStrip section) until
+        // this build; the one remaining 845 section is the coach's.
+        name: "counted hours as a sentence inside the coach proof, no stat band (TPR-F12)",
         selector: "section",
         textIncludes: "845",
         count: 1,
@@ -266,9 +279,23 @@ const PAGES = [
         count: 1,
       },
       {
+        // TPR-F14 (Plan A round 2, 2026-12-31): the named-teacher
+        // line stands in the hero — the first screen carries the
+        // person. New pin with this build.
+        name: "named-teacher line in the hero (TPR-F14)",
+        selector: "section",
+        textIncludes: "teaches older adults in Longboat Key",
+        count: 1,
+      },
+      {
+        // TPR-F5, re-keyed by Plan A round 2: the pin's text was
+        // "Gavin Stanifer" (count 1) until this build — the hero's
+        // teacher line (TPR-F14) now names him too, so the coach
+        // band's own pin keys on the credential line, which stands
+        // in the coach band alone.
         name: "coach named with his credential (TPR-F5)",
         selector: "section",
-        textIncludes: "Gavin Stanifer",
+        textIncludes: "NASM-CPT",
         count: 1,
       },
       {
@@ -278,10 +305,15 @@ const PAGES = [
         count: 1,
       },
       {
-        name: "tracker band labelled for a non-member (TPR-F10)",
+        // TPR-F13 (Plan A round 2, 2026-12-31): the tracker band is
+        // OFF the visitor home page — the page ends on the class
+        // invitation. Was count 1 ("tracker band labelled for a
+        // non-member (TPR-F10)") until this build; the pin now
+        // asserts the absence.
+        name: "tracker band off the visitor home page (TPR-F13)",
         selector: "section",
         textIncludes: "Member pages",
-        count: 1,
+        count: 0,
       },
       { name: "point cards", selector: "article", count: 3 },
       { name: "guide form", selector: "form", count: 1 },

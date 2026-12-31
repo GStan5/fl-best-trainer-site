@@ -33,9 +33,24 @@ import { homeCopy } from "../../lib/overhaul/gallery";
 // leg), the tracker band is labelled for a non-member (TPR-F10), and
 // the hero's pastel tick is gone (TPR-F9). Client module because the
 // form band holds the dismissal state (TPR-F2).
+//
+// Plan A round 2 ("A person first, the number in a sentence", pass
+// set #2's top-ranked plan, built 2026-12-31) is applied in these
+// same shared sections and in the home page's assembly: the hero
+// carries the named-teacher line and the verified review line
+// (TPR-F14); the counted hours are a quiet sentence inside the coach
+// proof, with the how-we-count sentence and the full count beside
+// it, and the gold stat band no longer stands on the home page
+// (TPR-F12); the tracker band is off the home page and the page
+// ends on the class invitation, beginners line included (TPR-F13).
+// The ProofBand and TrackerBand sections remain in the gallery's
+// element zone as frames on record; they are not on the visitor
+// home page. No photograph is rendered anywhere by this build —
+// both photo slots stay fenced on Gavin supplying a real one
+// (TPR-F8), and no empty slot stands in their place.
 
 export function HeroBand({ asPageHeadline = false }: { asPageHeadline?: boolean }) {
-  const { hero } = homeCopy;
+  const { hero, coach } = homeCopy;
   const HeadlineTag = asPageHeadline ? "h1" : "p";
   return (
     <Band tone="bone">
@@ -49,6 +64,16 @@ export function HeroBand({ asPageHeadline = false }: { asPageHeadline?: boolean 
       </HeadlineTag>
       <p className={`${typeClass.l3} mt-4 max-w-xl`}>{hero.lead}</p>
       <p className={`${typeClass.l3} mt-2 max-w-xl`}>{hero.sub}</p>
+      {/* TPR-F14 (Plan A round 2, step 1): the first screen carries a
+          person — the named-teacher line in the support lines, and
+          the verified review line as the second human element (the
+          coach band below carries the same line with its listing
+          link and rating, one source). No photo slot is rendered:
+          the coaching photograph stays fenced on Gavin (TPR-F8). */}
+      <p className={`${typeClass.l3} mt-2 max-w-xl`}>{hero.teacherLine}</p>
+      <p className={`${typeClass.l3} mt-2 max-w-xl`}>
+        “{coach.quote}” — {coach.credit}
+      </p>
       <a
         href={hero.actionHref}
         className="mt-5 inline-flex min-h-[56px] items-center rounded-[var(--fl-radius-sm)] bg-[var(--fl-color-ink-black)] px-5 font-bold text-[color:var(--fl-color-white)]"
@@ -122,6 +147,12 @@ export function GuideFormBand({ fieldId }: { fieldId?: string }) {
 }
 
 export function ProofBand() {
+  // Plan A round 2 (TPR-F12): the home page no longer assembles
+  // this band — its counted hours moved into the coach proof as a
+  // sentence. The band remains in the gallery's element zone as the
+  // counter frame of record (F-04/F-05's built surface, member
+  // surfaces' form); the visitor home page carries no display
+  // numeral.
   const { counter } = overhaulConfig;
   // F-04: the pounds total is computed from the counted record set
   // alone (lib/overhaul/counter.ts) — no member workouts have been
@@ -161,6 +192,16 @@ export function ProofBand() {
 
 export function CoachBand() {
   const { coach } = homeCopy;
+  const { counter } = overhaulConfig;
+  // TPR-F12 (Plan A round 2, step 2): the counted hours live inside
+  // this human proof as a quiet sentence — the number composed from
+  // the same counted lanes ProofBand read (class 845 per the PR-20
+  // record in config; PT and online lanes at their counted 0) — and
+  // the one-sentence how-we-count plus the full published method
+  // (one tap deep, the same disclosure text the stat band carried)
+  // stay with the sentence. The name and the review lead the band;
+  // no gold display numeral stands anywhere on the home page.
+  const hours = clientHoursByLane({ ptSessionLog: [], onlineSessionLog: [] });
   return (
     <Band tone="white">
       <h2 className={typeClass.l1}>{coach.heading}</h2>
@@ -180,6 +221,23 @@ export function CoachBand() {
         </p>
         <p className={typeClass.l3}>{coach.ratingLine}</p>
       </blockquote>
+      <p className={`${typeClass.l3} mt-5 max-w-xl`}>
+        {hours.totalHours.toLocaleString("en-US")} {coach.hoursSentence}
+      </p>
+      <p className={`${typeClass.l3} mt-2 max-w-xl`}>{counter.methodShort}</p>
+      <details className="mt-2 max-w-xl">
+        {/* The disclosure's label is Ink-Black, not Door: on the
+            white coach band the summary is a text disclosure, and
+            Door is reserved for the tappable doors proper (the
+            colour-role rule the gate enforces). On the ink-black
+            stat band the same label rides in White (StatStrip). */}
+        <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-bold text-[color:var(--fl-color-ink-black)]">
+          {counter.fullCountLabel}
+        </summary>
+        <p className={`${typeClass.l3} mt-1`}>
+          {`How we count: ${counter.poundsMethod} ${counter.clientHoursMethod} One-to-one hours: ${hours.ptHours} — no log yet, so none are added. Online hours count logged sessions only, at the set length for the program. 100% counted, 0% estimated. (${counter.clientHoursSource}.)`}
+        </p>
+      </details>
     </Band>
   );
 }
@@ -209,7 +267,15 @@ export function ClassBand() {
           ))}
         </div>
       </div>
-      <p className={`${typeClass.l3} mt-5`}>{classes.joinLine}</p>
+      {/* TPR-F13 (Plan A round 2, step 3): the invitation's second
+          half — the beginners line stands with the where and the
+          hours, ahead of the booking door, and the home page ends
+          on this band (the tracker band is off the page). The park
+          photograph takes its place in this band when Gavin
+          supplies a real one (TPR-F8); no empty slot is rendered
+          meanwhile. */}
+      <p className={`${typeClass.l3} mt-5`}>{classes.beginnerLine}</p>
+      <p className={`${typeClass.l3} mt-3`}>{classes.joinLine}</p>
       <a
         href={classes.linkHref}
         className="mt-4 inline-flex min-h-[56px] items-center rounded-[var(--fl-radius-sm)] bg-[var(--fl-color-ink-black)] px-5 font-bold text-[color:var(--fl-color-white)]"

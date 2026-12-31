@@ -20,7 +20,18 @@ import { overhaulConfig } from "../../../lib/overhaul/config";
 // the fixed header (the button becomes Close) — links in the display face
 // at 30px/33px, Slate, in 53px rows divided by Line hairlines, the
 // current page underlined; below the links, the practical lines in two
-// short columns, then search (LB-28: the placeholder names real things).
+// short columns. The menu's Search field is REMOVED (TPR-F15, Plan A
+// round 2 step 4, pass set #2's KRUG2-1): the field recorded nothing
+// and answered nothing — typed a query and pressed Enter, the page
+// did not move and showed no results. The plan's either/or was
+// results across the site's pages and posts, or the field comes
+// out; the build took the removal branch — the menu's destinations
+// are a handful of links already one tap away in this same overlay,
+// and the blog carries its own working search — and flags the call
+// for the Landing review (LB-28's search line is the tension it
+// carries). A control that does not behave as it looks is not
+// carried into another loop; the field returns when a real site
+// search exists to answer it.
 
 const NAV = [
   { label: "Home", href: "/overhaul" },
@@ -151,17 +162,6 @@ export default function Header({
             </div>
           </div>
 
-          <div className="px-4 pb-8">
-            <label htmlFor="fl-menu-search" className={typeClass.l2}>
-              Search
-            </label>
-            <input
-              id="fl-menu-search"
-              type="search"
-              placeholder="Search guides, classes…"
-              className="mt-2 min-h-[44px] w-full rounded-[var(--fl-radius-sm)] border border-[color:var(--fl-color-stone)] bg-[var(--fl-color-white)] px-3 text-[color:var(--fl-color-ink-black)]"
-            />
-          </div>
         </div>
       ) : null}
     </RootTag>

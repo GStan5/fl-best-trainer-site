@@ -131,6 +131,13 @@ export const homeCopy = {
     lead: "Learn to lift weights the safe way. Short sessions. Clear steps. Real help as you learn.",
     sub: "For older adults who want to stay strong, steady, and on their own two feet.",
     lockup: "Longboat Key, Florida",
+    // TPR-F14 (Plan A round 2, step 1): the named-teacher line rides
+    // in the hero's support lines — Gavin's name, that he teaches
+    // older adults in Longboat Key, one plain sentence — so the
+    // first screen carries a person before any apparatus. The hero's
+    // second human element is the verified review line itself,
+    // read from the coach copy below (one source, never retyped).
+    teacherLine: "Gavin Stanifer teaches older adults in Longboat Key.",
     // The hero's action scrolls to this page's own guide form — one
     // element, one behaviour (the header keeps the site-wide /guide
     // door; the hero's job is the form below it, and the form now
@@ -217,6 +224,13 @@ export const homeCopy = {
     heading: "Your coach",
     nameLine: "Gavin Stanifer — NASM-CPT",
     line: "He leads the classes at the park. He wrote the guide.",
+    // TPR-F12 (Plan A round 2, step 2): the counted hours leave the
+    // gold display band and live here as a quiet sentence inside the
+    // human proof — the plan's own words, with the counted number
+    // itself composed from the counted record (lib/overhaul/counter)
+    // at render, never typed here. The one-sentence how-we-count and
+    // the full count ride with this sentence (config counter keys).
+    hoursSentence: "hours of classes taught, counted one by one.",
     quote:
       "I have been training with Gavin for over six months and have noticed a significant improvement in my strength, toning, balance, and flexibility.",
     credit: "Ozzie Berling, Google review",
@@ -232,6 +246,10 @@ export const homeCopy = {
     // door build — nothing on this page names the Starter.
     heading: "Train with us at the park",
     lead: "Small group classes. Five people at most in each one.",
+    // TPR-F13 (Plan A round 2, step 3): the class invitation's
+    // second half — the plan's own words for where a beginner
+    // stands on her first day.
+    beginnerLine: "Beginners start where they are.",
     joinLine: "Book your first class online. Pick a time that suits you.",
     linkLabel: "Book a class",
     linkHref: "/booking",
