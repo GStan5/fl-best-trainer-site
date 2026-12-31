@@ -212,6 +212,31 @@ export const overhaulConfig = {
     earnerRate: "premium",
     // L-06: giveaway entry is FREE for everyone.
     giveawayEntryFree: true,
+    // L-05 (entries.reset = seasonal): free and member entries reset
+    // each season; premium entries do not. The reset mode is data —
+    // the rollover logic in lib/overhaul/entries.ts reads it, so a
+    // future ruling changes this value, never the code.
+    reset: "seasonal",
+    // L-04 (entries.premium_perks): premium perks INSIDE the same one
+    // system (L-01 — never a second currency): entries never expire ·
+    // entries can be gifted to a friend/teammate · workouts count
+    // double in charity windows. The plans holding the perks are data
+    // too: premium only. Earners ride at the premium RATE (L-03) —
+    // the rate is not the perks, and no source gives earners the
+    // perks, so they are not listed here.
+    premiumPerks: {
+      plans: ["premium"] as string[],
+      neverExpire: true,
+      canGift: true,
+      charityWindowWorkoutMultiplier: 2,
+    },
+    // L-06 (entries.free_entry = always): giveaway entry is FREE for
+    // everyone — always. A paid-only entry can be an illegal lottery
+    // (prize + chance + pay-to-enter; online-business-vision-summary-
+    // 2026-12-27.md, GIVEAWAY LAW). The cost of entering is data and
+    // it is 0 for every plan; no balance is ever needed to enter.
+    freeEntry: "always",
+    giveawayEntryCost: 0,
   },
   loyalty: {
     // F-08: her loyalty view is one line — her tier + distance to the next

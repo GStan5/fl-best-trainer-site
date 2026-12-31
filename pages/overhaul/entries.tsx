@@ -8,15 +8,26 @@ import {
   seedLedger,
   seedMember,
 } from "../../lib/overhaul/seed";
+import {
+  canEnterGiveaway,
+  entryExpiry,
+  giveawayEntryCost,
+} from "../../lib/overhaul/entries";
 
 // THE ENTRIES LEDGER (Wave 1) — display only, seeded data. L-01: ONE
 // entry system only, never a second currency. L-02: entries per finished
 // workout — free 1 (max 3/week) · member 3 · premium 5. L-03: earners
 // (Show Your Work) ride at the premium rate. L-06: giveaway entry is
-// free for everyone. Rates are read from config, never hardcoded.
+// free for everyone. L-05: free and member entries reset each season;
+// premium entries do not. L-04: premium perks in the same system —
+// entries never expire, entries can be gifted, workouts count double
+// in charity windows. Rates and rules are read from config and the
+// ledger logic (lib/overhaul/entries.ts), never hardcoded. No reward
+// option is shown here (L-17: an option shows only when its route is
+// live, and no route is live yet).
 
 export default function OverhaulEntries() {
-  const { rates, freeWeeklyCap } = overhaulConfig.entries;
+  const { rates, freeWeeklyCap, premiumPerks } = overhaulConfig.entries;
   let running = 0;
 
   return (
@@ -55,6 +66,37 @@ export default function OverhaulEntries() {
             Show Your Work earners — {rates.premium} entries per finished
             workout, the premium rate
           </li>
+        </ul>
+
+        <h2 className={`${typeClass.l1} mt-8`}>Seasons, gifts, and giveaways</h2>
+        <ul className={`${typeClass.l3} mt-3 list-disc space-y-2 pl-6`}>
+          <li>
+            Free and member entries start fresh each season. Premium
+            entries do not. They stay.
+          </li>
+          {entryExpiry(seedMember.plan) === "season-end" ? (
+            <li>Your plan: your entries start fresh each season.</li>
+          ) : (
+            <li>Your plan: your entries never end.</li>
+          )}
+          {premiumPerks.canGift ? (
+            <li>Premium members can give entries to a friend.</li>
+          ) : null}
+          {premiumPerks.charityWindowWorkoutMultiplier > 1 ? (
+            <li>
+              In a charity month, premium workouts count{" "}
+              {premiumPerks.charityWindowWorkoutMultiplier === 2
+                ? "double"
+                : `${premiumPerks.charityWindowWorkoutMultiplier} times over`}
+              .
+            </li>
+          ) : null}
+          {canEnterGiveaway(seedMember.plan, seedEntriesBalance) ? (
+            <li>
+              Joining a giveaway is free for all. It costs{" "}
+              {giveawayEntryCost()} entries and no money.
+            </li>
+          ) : null}
         </ul>
 
         <h2 className={`${typeClass.l1} mt-8`}>Your entries so far</h2>
