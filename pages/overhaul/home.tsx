@@ -6,6 +6,7 @@ import {
   GuideFormBand,
   CoachBand,
   ClassBand,
+  MethodBand,
 } from "../../components/overhaul/HomeSections";
 
 // PILOT HOME PAGE — the first real page assembled from proven gallery
@@ -71,10 +72,26 @@ export default function OverhaulPilotHome() {
         <title>FL Best Trainer — Home (Preview)</title>
         <meta name="robots" content="noindex" />
       </Head>
+      {/* Home Plan A "The coach's page" (owner-verdict diagnosis
+          2026-12-31, RANK 1): the assembly follows the registry
+          sequence — a person first (hero: headline beside its photo
+          slot, the teacher named, her FULL sentence), the points,
+          the one quiet proof line inside the coach band (845, in a
+          sentence, the counting method behind its link only), the
+          TEACHING (MethodBand: the method taught with the lat
+          pulldown worked end to end + its video slot), then the
+          doors (the guide form, then the class invitation with its
+          photo slot). Photo bands and text bands alternate; no flat
+          run of five text sections remains. The Flagship door is
+          NOT here: it is a NAMED GATED STEP under PLAN-029 — not
+          built, not invented, no price, no program block; the set
+          record carries its absence as a named Gate 4 pull failure
+          with PLAN-029 named as its gate. */}
       <HeroBand asPageHeadline />
       <PointsBand />
-      <GuideFormBand fieldId="fl-home-guide-email" />
       <CoachBand />
+      <MethodBand />
+      <GuideFormBand fieldId="fl-home-guide-email" />
       <ClassBand />
     </Shell>
   );

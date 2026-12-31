@@ -62,6 +62,7 @@ export default function FormBlock({
   errorText,
   fieldId = "fl-sample-field",
   onDismiss,
+  quietDismiss = false,
 }: {
   copy: FormBlockCopy;
   /** Seed the email error state (the gallery's state proof). */
@@ -70,6 +71,12 @@ export default function FormBlock({
   fieldId?: string;
   /** The host band's dismissal hook (TPR-F2: the band goes too). */
   onDismiss?: () => void;
+  /** Home Plan A (Part 2b Gate 4 — equal-weight exits): the refusal
+   *  renders QUIET — a plain text control on its own row under the
+   *  primary door, no fill, no border, never drawn at equal weight
+   *  beside the door it refuses. The behaviour is unchanged
+   *  (TPR-F2: it still dismisses the form). */
+  quietDismiss?: boolean;
 }) {
   const [dismissed, setDismissed] = useState(false);
   const [name, setName] = useState("");
@@ -226,14 +233,27 @@ export default function FormBlock({
             >
               {status === "sending" ? copy.sendingLabel : copy.buttonLabel}
             </button>
-            <button
-              type="button"
-              onClick={dismiss}
-              className="inline-flex min-h-[48px] items-center rounded-[var(--fl-radius-sm)] border border-[color:var(--fl-color-slate)] bg-[var(--fl-color-white)] px-5 font-bold text-[color:var(--fl-color-slate)]"
-            >
-              Not now
-            </button>
+            {quietDismiss ? null : (
+              <button
+                type="button"
+                onClick={dismiss}
+                className="inline-flex min-h-[48px] items-center rounded-[var(--fl-radius-sm)] border border-[color:var(--fl-color-slate)] bg-[var(--fl-color-white)] px-5 font-bold text-[color:var(--fl-color-slate)]"
+              >
+                Not now
+              </button>
+            )}
           </div>
+          {quietDismiss ? (
+            <div className="mt-2">
+              <button
+                type="button"
+                onClick={dismiss}
+                className="inline-flex min-h-[44px] items-center px-1 font-bold text-[color:var(--fl-color-slate)] underline"
+              >
+                Not now
+              </button>
+            </div>
+          ) : null}
         </>
       )}
     </form>

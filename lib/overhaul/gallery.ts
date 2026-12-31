@@ -223,8 +223,16 @@ const berlingReviewExcerpt = berlingReviewFull.slice(
 
 export const homeCopy = {
   hero: {
-    headline: "Strong for life, at home",
-    lead: "Learn to lift weights the safe way. Short sessions. Clear steps. Real help as you learn.",
+    // Home Plan A "The coach's page" (owner-verdict diagnosis
+    // 2026-12-31, RANK 1) + TPR-G10 (name sweep 2026-12-31): the
+    // headline is the locked name from the Names Register
+    // (names-register-2026-12-31.md), character for character —
+    // "Strength for Life". The old "Strong for life, at home" was a
+    // forbidden name+place variant; it is NOT "Strength for Life
+    // Anywhere" either — that name belongs to the flagship program
+    // alone, and this hero names the training generally.
+    headline: "Strength for Life",
+    lead: "Learn to lift weights the safe way. Short sessions. Clear steps. I am right there with you as you learn.",
     sub: "For older adults who want to stay strong, steady, and on their own two feet.",
     lockup: "Longboat Key, Florida",
     // TPR-F14 (Plan A round 2, step 1): the named-teacher line rides
@@ -267,7 +275,12 @@ export const homeCopy = {
   ],
   form: {
     heading: "Get the free guide",
-    lead: "The free 7-day guide shows the first steps. Plain words. No cost.",
+    // Home Plan A (Gate 5 — VOICE; Gate 4 — CLICK-PULL): the guide's
+    // promise carries its own reassurance in one line — free, stays
+    // free, no card, no bill — in Gavin's voice, in the lead itself.
+    // The old defensive FAQ column beside the form (three answers to
+    // objections she has not raised) is cut; see HomeSections.
+    lead: "I will send you the free 7-day guide. It shows the first steps, in plain words. It is free, and it stays free. No card. No bill comes later.",
     nameLabel: "Your first name",
     namePlaceholder: "Type your first name",
     label: "Your email",
@@ -283,23 +296,13 @@ export const homeCopy = {
     successBody:
       "We sent the guide to {email}. Look in your inbox. If it is not there in a few minutes, look in your spam box.",
     downloadLabel: "Save the guide now",
-    // Plan A step 2: her three questions, answered in plain words
-    // beside the field — what happens after she sends it, what it
-    // costs her later (nothing), where the guide comes from.
-    answers: [
-      {
-        title: "What happens next",
-        body: "The guide lands in your email at once. You can save it here too, on this page.",
-      },
-      {
-        title: "What it costs",
-        body: "It is free. It stays free. No card. No bill comes later.",
-      },
-      {
-        title: "Where it comes from",
-        body: "From Gavin, at FL Best Trainer, by email.",
-      },
-    ],
+    // Home Plan A: the old "answers" array (the defensive FAQ column
+    // — "What happens next / What it costs / Where it comes from")
+    // is REMOVED with this build. Its one true reassurance (free,
+    // stays free, no card, no bill) now stands in the lead above, in
+    // one line, as the plan directs. Nothing else from the column
+    // survives: a selling block does not answer objections she has
+    // not raised (Part 2b Gate 5, defensive-copy failure form).
     // TPR-F7 (Plan A step 5): the safety frame — the beginner/joints
     // reassurance in Gavin's own words (his Method control line,
     // dictated 2026-12-29) beside the offer, and the screening
@@ -322,7 +325,8 @@ export const homeCopy = {
     // 5.0 stars, 5 reviews).
     heading: "Your coach",
     nameLine: "Gavin Stanifer — NASM-CPT",
-    line: "He leads the classes at the park. He wrote the guide.",
+    // Home Plan A (Gate 5 — VOICE): his line in his own voice.
+    line: "I lead the classes at the park. I wrote the guide. Come as you are — we start where you are.",
     // TPR-F12 (Plan A round 2, step 2): the counted hours leave the
     // gold display band and live here as a quiet sentence inside the
     // human proof — the plan's own words, with the counted number
@@ -331,10 +335,12 @@ export const homeCopy = {
     // the full count ride with this sentence (config counter keys).
     hoursSentence: "hours of classes taught, counted one by one.",
     quote: berlingReviewFull,
-    // The hero's excerpt of the same review (TPR-F16): the first
-    // clause only, cut from the full text above in code — her words,
-    // attributed the same way. The full review is kept in the coach
-    // band (the quote field above) and read nowhere else on the page.
+    // Home Plan A supersedes TPR-F16's excerpt arrangement: the
+    // client voice on the first screen is no longer cut to a teaser
+    // — the hero now carries this FULL sentence (the quote field
+    // above, read whole), and the coach band no longer repeats it
+    // (it keeps her credit and the rating). quoteExcerpt stands on
+    // the record for the earlier build; no section reads it now.
     quoteExcerpt: berlingReviewExcerpt,
     credit: "Ozzie Berling, Google review",
     creditHref:

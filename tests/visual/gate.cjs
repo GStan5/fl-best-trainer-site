@@ -244,11 +244,15 @@ const PAGES = [
       {
         // Gallery Plan A "Frames for the missing media" (2026-12-31):
         // the photo frame's placeholder state, naming shot list
-        // item 1 — exactly one placeholder photo slot on the bench.
-        name: "photo frame placeholder naming its shot (gallery Plan A)",
+        // item 1. Home Plan A (2026-12-31) delta, attributed: the
+        // bench also renders home's shared hero and class bands,
+        // which now carry their own designed placeholders (hero,
+        // item 6; class band, item 1) — three sections on the bench
+        // carry a placeholder label: the frame proof + those two.
+        name: "photo frame placeholder naming its shot (gallery Plan A; +2 home Plan A shared bands)",
         selector: "section",
         textIncludes: "photograph to come",
-        count: 1,
+        count: 3,
       },
       {
         name: "video frame placeholder naming its video (gallery Plan A)",
@@ -263,11 +267,14 @@ const PAGES = [
         count: 1,
       },
       {
-        // The photo frame's filled state: exactly one real <img> on
-        // the bench (brandphoto11.jpg, shot list item 2 interim).
-        name: "photo frame filled state — one real image (gallery Plan A)",
+        // The photo frame's filled state + home's coach band, which
+        // home Plan A (2026-12-31) seats with the same real photo:
+        // exactly two real <img> on the bench, both
+        // brandphoto11.jpg (shot list item 2 interim). Delta
+        // attributed: +1 from the coach band's filled slot.
+        name: "photo frame filled state + coach band — two real images (gallery Plan A; home Plan A)",
         selector: "img",
-        count: 1,
+        count: 2,
       },
     ],
     formTest: {
@@ -338,10 +345,15 @@ const PAGES = [
         count: 1,
       },
       {
-        name: "class band with the park and the booking door (TPR-F6)",
+        // Home Plan A (2026-12-31) delta, attributed: the hero's
+        // photo slot now also names the park (shot list item 6,
+        // "Gavin coaching one person at Bayfront Park"), so two
+        // sections carry the park's name — the hero and the class
+        // band. The class band's own proof is unchanged in substance.
+        name: "class band with the park and the booking door (TPR-F6; + hero slot names the park, home Plan A)",
         selector: "section",
         textIncludes: "Bayfront Park",
-        count: 1,
+        count: 2,
       },
       {
         // TPR-F13 (Plan A round 2, 2026-12-31): the tracker band is
@@ -357,6 +369,42 @@ const PAGES = [
       { name: "point cards", selector: "article", count: 3 },
       { name: "guide form", selector: "form", count: 1 },
       { name: "page heading (h1)", selector: "h1", count: 1 },
+      {
+        // Home Plan A (2026-12-31): the locked headline — the hero
+        // section names the training "Strength for Life" (TPR-G10;
+        // the forbidden "at home" variant is gone from the source).
+        name: "locked headline Strength for Life in the hero (TPR-G10, home Plan A)",
+        selector: "section",
+        textIncludes: "Strength for Life",
+        count: 1,
+      },
+      {
+        // Home Plan A (Gate 3): the method taught on the page — the
+        // teaching frame's method line stands in exactly one
+        // section (the method band).
+        name: "method taught on the page — teaching frame method line (home Plan A)",
+        selector: "section",
+        textIncludes: "Squeeze, HOLD",
+        count: 1,
+      },
+      {
+        // Home Plan A (Gate 2): two designed photo placeholders
+        // stand on this page (hero, shot list item 6; class band,
+        // shot list item 1) — the coach band's slot is filled with
+        // a real photo and carries no placeholder label.
+        name: "two designed photo placeholders — hero + class band (home Plan A)",
+        selector: "section",
+        textIncludes: "Photograph to come",
+        count: 2,
+      },
+      {
+        // Home Plan A (Gate 2): one video slot, in the method band,
+        // awaiting the lat pulldown demonstration (item 3).
+        name: "one video slot in the method band (home Plan A)",
+        selector: "section",
+        textIncludes: "Video to come",
+        count: 1,
+      },
     ],
     formTest: {
       nameFieldLabel: "Your first name",
