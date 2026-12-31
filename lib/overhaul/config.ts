@@ -264,6 +264,19 @@ export const overhaulConfig = {
     // it is 0 for every plan; no balance is ever needed to enter.
     freeEntry: "always",
     giveawayEntryCost: 0,
+    // The giveaway's standing state, as data (entries Plan A,
+    // owner-verdict diagnosis 2026-12-31): the entries page states
+    // its promise honestly in BOTH states — open: the prize named
+    // here and the join tap on the page; closed: when the next one
+    // opens, named here. Today NO giveaway is open and NO next date
+    // is set in any record, so both stand null — the page says so
+    // plainly and never invents a date or a prize. A giveaway opens
+    // by changing this data, never the page's code.
+    giveaway: {
+      open: false,
+      prize: null as string | null,
+      nextOpens: null as string | null,
+    },
   },
   loyalty: {
     // F-08: her loyalty view is one line — her tier + distance to the next

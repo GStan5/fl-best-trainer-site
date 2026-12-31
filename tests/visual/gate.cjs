@@ -697,10 +697,75 @@ const PAGES = [
       },
       {
         // TPR-E6: the heading ladder is real — the page's h1, then
-        // the two section cards at h2, nothing else at h2.
-        name: "section headings at h2, below the page title (TPR-E6)",
+        // the section cards at h2, nothing else at h2.
+        // Delta (entries Plan A, 2026-12-31): 2 → 5 — the build adds
+        // three h2 sections (the three-lines card TPR-E9, the story
+        // card TPR-E11, the giveaway card TPR-E13) and the coach-note
+        // band's h2 (TPR-E12) beside the two standing cards.
+        name: "section headings at h2, below the page title (TPR-E6, entries Plan A)",
         selector: "h2",
-        count: 2,
+        count: 5,
+      },
+      {
+        // TPR-E10 (entries Plan A): the page leads with her story —
+        // her last workout, told in a sentence, in the head band.
+        name: "her story leads the page — the last workout in a sentence (TPR-E10)",
+        selector: "p",
+        textIncludes: "Your last workout",
+        count: 1,
+      },
+      {
+        // TPR-E9 (entries Plan A): the full mechanics stand one tap
+        // deeper behind their named door — the door's label stands
+        // exactly once.
+        name: "the mechanics behind their named door (TPR-E9)",
+        selector: "summary",
+        textIncludes: "How entries work",
+        count: 1,
+      },
+      {
+        // TPR-E13 (entries Plan A): the giveaway door's closed state
+        // stands on the page's face, honestly — no giveaway is open
+        // and no next date stands in the records (config nulls).
+        name: "the giveaway's closed state, stated plainly (TPR-E13)",
+        selector: "p",
+        textIncludes: "No giveaway is open today",
+        count: 1,
+      },
+      {
+        // TPR-E13 absence pin: the old promise-of-a-future-door line
+        // stands nowhere on the page.
+        name: "no promise-of-a-future-door line (TPR-E13)",
+        selector: "p",
+        textIncludes: "you will join it from this page",
+        count: 0,
+      },
+      {
+        // TPR-E11 (entries Plan A): her progress read back as
+        // teaching — the December line from her own record.
+        name: "her progress read back as teaching (TPR-E11)",
+        selector: "p",
+        textIncludes: "Your pulldowns build strength",
+        count: 1,
+      },
+      {
+        // TPR-E12 (entries Plan A): the coach-note band carries his
+        // line on her month, in his recorded voice (his /today
+        // greeting line, verbatim).
+        name: "the coach's line on her month (TPR-E12)",
+        selector: "p",
+        textIncludes: "I am proud of the work you are putting in",
+        count: 1,
+      },
+      {
+        // TPR-E12 (entries Plan A, Gate 2): one designed photo
+        // placeholder stands on this page (the class photo band,
+        // shot list item 1) — the coach-note slot is filled with a
+        // real photo and carries no placeholder label.
+        name: "one designed photo placeholder — the class band (TPR-E12)",
+        selector: "section",
+        textIncludes: "Photograph to come",
+        count: 1,
       },
       {
         name: "free rate line with the weekly cap (L-02)",

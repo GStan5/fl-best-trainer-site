@@ -146,3 +146,26 @@ export const seedEntriesBalance = seedLedger.reduce(
   (sum, line) => sum + line.entries,
   0
 );
+
+export interface SeedProgressLine {
+  month: string;
+  line: string;
+}
+
+/** Her progress read back as teaching (entries Plan A, owner-verdict
+ *  diagnosis 2026-12-31; Part 2b Gate 3): one line per month in her
+ *  record, naming what her work is building. Each line is sourced
+ *  from her own record above — the month's finished workouts in the
+ *  ledger (three, all in December) and what those workouts' lifts
+ *  build, from seedWorkout's own target words (the lat pulldown:
+ *  "the big muscles down the sides of your back"; the goblet squat:
+ *  "your legs", stood up from in its howTo). No month stands here
+ *  that her record does not carry, and no gain is claimed that her
+ *  record does not show. Sample lines, under the pages' sample
+ *  disclosure; the real lines ride the member-data build. */
+export const seedProgressLines: SeedProgressLine[] = [
+  {
+    month: "December",
+    line: "December — three finished workouts. Your pulldowns build strength in your back, and your squats build strength in your legs and steadiness as you stand.",
+  },
+];
