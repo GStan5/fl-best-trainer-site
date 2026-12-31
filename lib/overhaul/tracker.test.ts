@@ -59,7 +59,12 @@ test("loyalty line: one line — tier + distance to next tier on her best track 
   assert.equal(line.nextTierName, "First Light");
   assert.equal(line.bestTrack, "pounds");
   assert.equal(line.remaining, 12400);
-  assert.equal(line.unit, "lb");
+  // TPR-T10 (Look-Over pass set #2 on /overhaul/today): the unit word is
+  // "pounds" — one spelling on her surface, never "lb" — and the line
+  // carries the share of the way she has earned (87,600 of 100,000),
+  // which the page renders as the loyalty line's progress-first lead.
+  assert.equal(line.unit, "pounds");
+  assert.equal(Math.round(line.share * 100), 88);
 });
 
 test("loyalty line: a tier unlocks when ANY track reaches its line (L-08)", () => {

@@ -27,9 +27,10 @@ import { loyaltyLine } from "../../lib/overhaul/tracker";
 // TPR-T2 — the two display-numeral counter cards are gone. Her counts
 // stand as sentences in one quiet story block: tracked everything,
 // shown lightly. The counting underneath is untouched.
-// TPR-T3 — the story block closes with the log door: "See your log"
-// leads to the entries ledger, the page that holds the counted lines
-// the counters are counted from.
+// TPR-T3 — the story block closes with a real door to the entries
+// ledger, the page that holds the counted lines the counters are
+// counted from. (The door's label was "See your log" in this build;
+// pass set #2 renamed it under TPR-T9 — see the set #2 block below.)
 // TPR-T4 — the loyalty line leads with her progress (what she has
 // done), and one more plain line explains First Light. Her surface
 // says "light", never "tier" (Loyalty DDA #74).
@@ -43,19 +44,36 @@ import { loyaltyLine } from "../../lib/overhaul/tracker";
 // TPR-T8 — identity (the page reading the real member it serves) stays
 // FENCED to the member-data build: named here, not built. The seeded
 // sample + its disclosure is the honest stand-in until then.
+//
+// THE LOOK-OVER, pass set #2 Plan A — "Name the door for where it
+// lands" (2026-12-30; built on grim/overhaul-loop, PUSH HELD under
+// the PERFECT-before-preview rule, spec Part 3b):
+// TPR-T9 — the story block's door takes the destination's own name:
+// it opens /overhaul/entries, so it reads "See your entries" — the
+// same name the entries line's door already carries (one destination,
+// one name) — and the story sentence's citation agrees with it
+// ("counted from your entries"). No tap on this page promises a page
+// it does not open. The entries page's own half of T9 (whether her
+// counted lines stand on that page, and under what heading) is that
+// page's set's input, named there, not built here. Plan C (a log page
+// of its own) ranked second; Stan's dissent for C stands in the set
+// record.
+// TPR-T10 — her total is spoken ONCE, in the story block. The loyalty
+// line stays progress-first by leading with the share of the way she
+// has earned toward the light (the tracker's own ratio, from the
+// counted totals), then the distance — and the unit is spelled
+// "pounds" throughout, never "lb" (the tracker's unit word).
 
 export default function OverhaulToday() {
   const { totals } = seedMember;
   const loyalty = loyaltyLine(totals);
   const fmt = (n: number) => n.toLocaleString("en-US");
 
-  // TPR-T4: the loyalty line leads with what she has DONE on her best
-  // track, in that track's own words.
-  const progressByTrack = {
-    books: `You have finished ${fmt(totals.books)} workouts so far.`,
-    reps: `You have done ${fmt(totals.reps)} reps so far.`,
-    pounds: `You have lifted ${fmt(totals.pounds)} pounds so far.`,
-  } as const;
+  // TPR-T10: the loyalty line leads with the share of the way she has
+  // earned toward the light (the tracker's ratio, computed from the
+  // counted totals), shown as a whole percent — progress first,
+  // without re-speaking the total the story block already spoke. The
+  // exact counts stand in the story block above.
 
   return (
     <Shell>
@@ -115,21 +133,23 @@ export default function OverhaulToday() {
         </Card>
 
         {/* TPR-T2 + TPR-T3: her counts as sentences in one quiet block —
-            no display numerals, no dashboard — closing with the door to
-            the log they are counted from. */}
+            no display numerals, no dashboard — closing with a real door.
+            TPR-T9: the door takes the destination's own name — it opens
+            /overhaul/entries, so it reads "See your entries", and the
+            story sentence's citation names the same place. */}
         <div className="mt-6">
           <Card on="white" title="Your story so far">
             <p>
               You have finished {fmt(totals.books)} workouts. You have
               lifted {fmt(totals.pounds)} pounds — every one counted from
-              your log.
+              your entries.
             </p>
             <p className="mt-2">
               <a
                 href="/overhaul/entries"
                 className="inline-flex min-h-[44px] items-center font-bold text-[color:var(--fl-color-door)]"
               >
-                See your log
+                See your entries
               </a>
             </p>
           </Card>
@@ -137,13 +157,16 @@ export default function OverhaulToday() {
 
         {/* F-08: the loyalty view is one line — never three bars.
             TPR-T4: it leads with her progress; the line under it
-            explains the next light in plain words. */}
+            explains the next light in plain words. TPR-T10: the
+            progress lead is the share of the way she has earned — her
+            total is spoken once, in the story block above — and the
+            unit is spelled "pounds" throughout. */}
         <p className={`${typeClass.l3} mt-6`}>
           <strong>Loyalty:</strong>{" "}
           {loyalty.tierName ? `You are at ${loyalty.tierName}. ` : ""}
-          {progressByTrack[loyalty.bestTrack]} {fmt(loyalty.remaining)}{" "}
-          {loyalty.unit} to go to {loyalty.nextTierName} — your best
-          track.
+          You are {Math.round(loyalty.share * 100)}% of the way there.{" "}
+          {fmt(loyalty.remaining)} {loyalty.unit} to go to{" "}
+          {loyalty.nextTierName} — your best track.
         </p>
         <p className={`${typeClass.l3} mt-2`}>
           {loyalty.nextTierName} is a light you earn with your counted

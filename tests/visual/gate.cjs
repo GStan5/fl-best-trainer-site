@@ -374,18 +374,27 @@ const PAGES = [
         // counts stand as sentences in the story block, so the pin now
         // reads the sentence that carries them. Was "Pounds you have
         // lifted" (the counter card's caption) until this build.
+        // TPR-T9 (pass set #2 Plan A): the citation now names the
+        // entries — "counted from your entries" — agreeing with the
+        // door's new name below. Was "counted from your log" until
+        // that build.
         name: "her counts in sentence form (F-08, TPR-T2)",
         selector: "p",
-        textIncludes: "counted from your log",
+        textIncludes: "counted from your entries",
         count: 1,
       },
       {
-        // TPR-T3 (same build): the story block closes with a real door
-        // to the log its counts are counted from.
-        name: "log door closing the story block (TPR-T3)",
+        // TPR-T3 (pass set #1 build): the story block closes with a
+        // real door to the ledger its counts are counted from.
+        // TPR-T9 (pass set #2 Plan A): the door takes the destination's
+        // own name — it opens /overhaul/entries, so it reads "See your
+        // entries", joining the entries line's door (TPR-T5): one
+        // destination, one name, two doors — hence count 2. Was
+        // "See your log", count 1, until that build.
+        name: "entries doors under the destination's own name (TPR-T3, renamed by TPR-T9)",
         selector: "a",
-        textIncludes: "See your log",
-        count: 1,
+        textIncludes: "See your entries",
+        count: 2,
       },
       {
         // TPR-T4 (same build): First Light is explained in one plain

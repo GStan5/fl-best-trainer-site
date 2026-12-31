@@ -43,14 +43,20 @@ export interface LoyaltyLine {
   bestTrack: TrackName;
   /** How far she is from the next line on her best track. */
   remaining: number;
-  /** The unit word for the best track ("workouts" / "reps" / "lb"). */
+  /** The share of the way she has earned toward the next line on her
+   *  best track (0–1) — the same ratio that picks the best track.
+   *  The loyalty line leads with it (TPR-T10: progress first, without
+   *  re-speaking the total the story block already spoke). */
+  share: number;
+  /** The unit word for the best track ("workouts" / "reps" / "pounds").
+   *  One spelling on her surface — "pounds", never "lb" (TPR-T10). */
   unit: string;
 }
 
 const TRACK_UNITS: Record<TrackName, string> = {
   books: "workouts",
   reps: "reps",
-  pounds: "lb",
+  pounds: "pounds",
 };
 
 /**
@@ -94,6 +100,7 @@ export function loyaltyLine(totals: LoyaltyTotals): LoyaltyLine {
       nextTierName: tierNames[tierNames.length - 1],
       bestTrack: "pounds",
       remaining: 0,
+      share: 1,
       unit: TRACK_UNITS.pounds,
     };
   }
@@ -103,6 +110,7 @@ export function loyaltyLine(totals: LoyaltyTotals): LoyaltyLine {
     nextTierName: tierNames[tierIndex],
     bestTrack: best.track,
     remaining: best.remaining,
+    share: best.ratio,
     unit: TRACK_UNITS[best.track],
   };
 }
