@@ -17,6 +17,7 @@ export default function Card({
   on = "bone",
   title,
   titleLevel = 3,
+  titleSize = "l1",
   children,
 }: {
   /** The ground the card sits on — the card takes the other ground. */
@@ -27,6 +28,13 @@ export default function Card({
    *  /overhaul/today's workout card kept the h2 it always had when it
    *  moved into this frame (TPR-T7, Look-Over Plan A on /today). */
   titleLevel?: 2 | 3;
+  /** Type size for the title — l1 by default (every existing use is
+   *  unchanged). A page whose own h1 carries l1 may set its section
+   *  cards to l2 so the heading ladder reads as a ladder — page
+   *  title first, section titles below it (TPR-E6, Look-Over Plan A
+   *  on /overhaul/entries). The Band frame's `tight` prop is the
+   *  precedent: optional, default off, existing cards identical. */
+  titleSize?: "l1" | "l2";
   children: ReactNode;
 }) {
   const ground =
@@ -37,7 +45,9 @@ export default function Card({
   return (
     <article className={`${ground} rounded-[var(--fl-radius-none)] p-6`}>
 
-      <Title className={`${typeClass.l1} text-[color:var(--fl-color-slate)]`}>
+      <Title
+        className={`${typeClass[titleSize]} text-[color:var(--fl-color-slate)]`}
+      >
         {title}
       </Title>
       <div className={`${typeClass.l3} mt-2 text-[color:var(--fl-color-ink-black)]`}>

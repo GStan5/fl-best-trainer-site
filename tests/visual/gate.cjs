@@ -513,16 +513,36 @@ const PAGES = [
   {
     // Wave 1 — the entries ledger (L-01/L-02/L-03): one system, the
     // balance, the rates, the counted lines.
+    // Plan A on /overhaul/entries (STAN-57, pass set #1 — "Hers
+    // first, counted here", 2026-12-31) rebuilt the page around its
+    // owner; the pin sweep below is that build's: the earner pin's
+    // text moved to the explained line (TPR-E7), and one pin per
+    // built row was added, each attributed in place.
     path: "/overhaul/entries",
     slug: "overhaul-entries",
     elements: [
       { name: "site header", selector: "header", count: 1 },
       { name: "page heading (h1)", selector: "h1", count: 1 },
       {
+        // TPR-E1: a person stands at the head of her ledger — her
+        // coach's word, in the head band.
+        name: "the coach's word at the head of the ledger (TPR-E1)",
+        selector: "p",
+        textIncludes: "Gavin here",
+        count: 1,
+      },
+      {
         name: "entries balance line (L-01/L-02)",
         selector: "p",
         textIncludes: "entries in your balance",
         count: 1,
+      },
+      {
+        // TPR-E6: the heading ladder is real — the page's h1, then
+        // the two section cards at h2, nothing else at h2.
+        name: "section headings at h2, below the page title (TPR-E6)",
+        selector: "h2",
+        count: 2,
       },
       {
         name: "free rate line with the weekly cap (L-02)",
@@ -531,12 +551,64 @@ const PAGES = [
         count: 1,
       },
       {
-        name: "earner rate line (L-03)",
+        // TPR-E7: the insider term is explained in her words in the
+        // same line — the pin's text moved from the unexplained
+        // "Show Your Work earners" to the explained line.
+        name: "earner rate line, explained in her words (L-03, TPR-E7)",
         selector: "li",
-        textIncludes: "Show Your Work earners",
+        textIncludes: "Show Your Work is the group",
         count: 1,
       },
+      {
+        // TPR-E7 absence pin: the unexplained insider line stands
+        // nowhere on the page.
+        name: "no unexplained Show Your Work earners line (TPR-E7)",
+        selector: "li",
+        textIncludes: "Show Your Work earners",
+        count: 0,
+      },
+      {
+        // TPR-E4: the season is named with its end, from config —
+        // the reset carries its date.
+        name: "the season named with its end (TPR-E4)",
+        selector: "li",
+        textIncludes: "It ends on",
+        count: 1,
+      },
+      {
+        // TPR-E7 absence pin: free is said once, in the plain word —
+        // the cost-framed telling stands nowhere.
+        name: "no cost-framed telling of free (TPR-E7)",
+        selector: "li",
+        textIncludes: "It costs 0 entries",
+        count: 0,
+      },
       { name: "entries ledger table", selector: "table", count: 1 },
+      {
+        // TPR-E2: each finished workout's line carries the pounds
+        // that workout counted — the column the citation names.
+        name: "counted pounds on the ledger lines (TPR-E2)",
+        selector: "th",
+        textIncludes: "Pounds counted",
+        count: 1,
+      },
+      {
+        // TPR-E2: her counted total stands beside the lines, from
+        // the same counted source /today's story reads.
+        name: "her counted total beside the lines (TPR-E2)",
+        selector: "p",
+        textIncludes: "pounds in all",
+        count: 1,
+      },
+      {
+        // TPR-E5: the page closes with a real door onward — to the
+        // workout that earns the next entries, under the same name
+        // /today's door carries.
+        name: "the onward door to the earning (TPR-E5)",
+        selector: "a",
+        textIncludes: "Start today's workout",
+        count: 1,
+      },
     ],
   },
 ];

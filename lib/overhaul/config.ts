@@ -233,6 +233,17 @@ export const overhaulConfig = {
     // the rollover logic in lib/overhaul/entries.ts reads it, so a
     // future ruling changes this value, never the code.
     reset: "seasonal",
+    // The current season, as named data (TPR-E4, The Look-Over pass
+    // set #1 on /overhaul/entries): the reset above is a rule she
+    // cannot act on until the season and its end are named, so the
+    // season stands here — a label (the form entries.ts lots carry),
+    // the name she reads, and the day it ends, in her words. A new
+    // season is a data change here, never a code change.
+    currentSeason: {
+      label: "2026-winter",
+      name: "Winter",
+      ends: "February 28, 2027",
+    },
     // L-04 (entries.premium_perks): premium perks INSIDE the same one
     // system (L-01 — never a second currency): entries never expire ·
     // entries can be gifted to a friend/teammate · workouts count

@@ -107,14 +107,24 @@ export interface SeedLedgerLine {
   when: string;
   label: string;
   entries: number;
+  /** The workout's counted work, in pounds (TPR-E2, The Look-Over
+   *  pass set #1 on /overhaul/entries): /today's story cites this
+   *  ledger as the source of her counted pounds, so each finished
+   *  workout's line carries the pounds that workout counted — from
+   *  the same counted record as seedMember.totals (her sample
+   *  average is 87,600 pounds over 18 finished workouts). Sample
+   *  figures, under the pages' sample disclosure; the real
+   *  per-workout lines ride the member-data build (TPR-T8's fence
+   *  family), which replaces the seed whole. */
+  pounds: number;
 }
 
 /** The entries ledger (L-01/L-02): one system, display only. The balance
  *  shown anywhere is the sum of these lines plus what she earns today. */
 export const seedLedger: SeedLedgerLine[] = [
-  { when: "Tue, Dec 22", label: "Finished workout", entries: 3 },
-  { when: "Thu, Dec 24", label: "Finished workout", entries: 3 },
-  { when: "Sat, Dec 26", label: "Finished workout", entries: 3 },
+  { when: "Tue, Dec 22", label: "Finished workout", entries: 3, pounds: 4840 },
+  { when: "Thu, Dec 24", label: "Finished workout", entries: 3, pounds: 4890 },
+  { when: "Sat, Dec 26", label: "Finished workout", entries: 3, pounds: 4870 },
 ];
 
 export const seedEntriesBalance = seedLedger.reduce(
