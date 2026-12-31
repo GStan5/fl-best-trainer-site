@@ -1,0 +1,168 @@
+{
+  "route": "/overhaul/today",
+  "slug": "overhaul-today",
+  "persona": {
+    "name": "Marjorie Ellis",
+    "description": "Test persona — 62, Longboat Key, brand-new visitor, never lifted, stiff knees, reading on her phone.",
+    "email": "marjorie.test@example.com",
+    "phone": "941-555-0134",
+    "freeText": "I am new to lifting and my knees are stiff. Is this safe for me?",
+    "shortAnswer": "Yes, I am new to this."
+  },
+  "limit": "This pack is renders + click-through states + the page's exact words. The team judges from the pack. Anything that needs a human hand or a human eye on the live page (scroll feel, motion, weight of a tap) is flagged for Gavin's eyes by the lens passes — never guessed from the pack.",
+  "viewports": [
+    "390x844",
+    "1366x768"
+  ],
+  "files": {
+    "renders": [
+      "renders/390x844-full.png",
+      "renders/390x844-first-screen.png",
+      "renders/1366x768-full.png",
+      "renders/1366x768-first-screen.png"
+    ],
+    "states": [
+      "states/01-fl-best-trainer.png",
+      "states/02-menu.png",
+      "states/03-start-today-s-workout.png",
+      "states/04-see-your-entries.png",
+      "states/05-see-how-close-you-are-to-first-l.png",
+      "states/06-see-your-entries.png"
+    ],
+    "forms": [],
+    "words": "words.txt"
+  },
+  "headings": [
+    {
+      "level": "h1",
+      "text": "Your page"
+    },
+    {
+      "level": "h2",
+      "text": "Today's workout"
+    },
+    {
+      "level": "h2",
+      "text": "This week's teaching"
+    },
+    {
+      "level": "h3",
+      "text": "The method, on every rep"
+    },
+    {
+      "level": "h3",
+      "text": "Your story so far"
+    }
+  ],
+  "interactions": [
+    {
+      "n": 1,
+      "tag": "a",
+      "label": "FL Best Trainer",
+      "href": "/overhaul",
+      "type": null,
+      "expandedBefore": null,
+      "expandedAfter": null,
+      "urlAfter": "http://127.0.0.1:3219/overhaul",
+      "navigated": true,
+      "screenshot": "states/01-fl-best-trainer.png",
+      "errors": [],
+      "note": "",
+      "visibleTextAfter": "FL Best Trainer Menu Showcase This is a test page. It is not a real page. Gavin Stanifer keeps this bench. The parts below are his shop's, proved here before they join a real page. Each part has a nam"
+    },
+    {
+      "n": 2,
+      "tag": "button",
+      "label": "Menu",
+      "href": null,
+      "type": "button",
+      "expandedBefore": "false",
+      "expandedAfter": "true",
+      "urlAfter": "http://127.0.0.1:3219/overhaul/today",
+      "navigated": false,
+      "screenshot": "states/02-menu.png",
+      "errors": [],
+      "note": "",
+      "visibleTextAfter": "FL Best Trainer Close Home Today Blog About Get the free guide Where Bayfront Park Longboat Key, Florida Hours Tue and Thu — 6:30 and 7:30 AM Sat — 7:00 and 8:00 AM Your page Hello, Eleanor — Gavin he"
+    },
+    {
+      "n": 3,
+      "tag": "a",
+      "label": "Start today's workout",
+      "href": "/overhaul/workout",
+      "type": null,
+      "expandedBefore": null,
+      "expandedAfter": null,
+      "urlAfter": "http://127.0.0.1:3219/overhaul/workout",
+      "navigated": true,
+      "screenshot": "states/03-start-today-s-workout.png",
+      "errors": [],
+      "note": "",
+      "visibleTextAfter": "FL Best Trainer Menu Today's workout Slow, form first, in control the whole time. Log each set with taps — no typing. Lat Pulldown 3 sets of 10 to 12 reps — form first From your coach, Gavin Stanifer:"
+    },
+    {
+      "n": 4,
+      "tag": "a",
+      "label": "See your entries",
+      "href": "/overhaul/entries",
+      "type": null,
+      "expandedBefore": null,
+      "expandedAfter": null,
+      "urlAfter": "http://127.0.0.1:3219/overhaul/entries",
+      "navigated": true,
+      "screenshot": "states/04-see-your-entries.png",
+      "errors": [],
+      "note": "",
+      "visibleTextAfter": "FL Best Trainer Menu Your entries Hello, Eleanor — Gavin here. This page is the record of your work. I keep it counted, so you do not have to. Entries are how you join giveaways. Each workout you fini"
+    },
+    {
+      "n": 5,
+      "tag": "summary",
+      "label": "See how close you are to First Light",
+      "href": null,
+      "type": null,
+      "expandedBefore": null,
+      "expandedAfter": null,
+      "urlAfter": "http://127.0.0.1:3219/overhaul/today",
+      "navigated": false,
+      "screenshot": "states/05-see-how-close-you-are-to-first-l.png",
+      "errors": [],
+      "note": "",
+      "visibleTextAfter": "FL Best Trainer Menu Your page Hello, Eleanor — Gavin here. One workout at a time: go slow, keep your form, and come back for the next one. I am proud of the work you are putting in. Everything you ha"
+    },
+    {
+      "n": 6,
+      "tag": "a",
+      "label": "See your entries",
+      "href": "/overhaul/entries",
+      "type": null,
+      "expandedBefore": null,
+      "expandedAfter": null,
+      "urlAfter": "http://127.0.0.1:3219/overhaul/entries",
+      "navigated": true,
+      "screenshot": "states/06-see-your-entries.png",
+      "errors": [],
+      "note": "",
+      "visibleTextAfter": "FL Best Trainer Menu Your entries Hello, Eleanor — Gavin here. This page is the record of your work. I keep it counted, so you do not have to. Entries are how you join giveaways. Each workout you fini"
+    },
+    {
+      "n": 7,
+      "tag": "input",
+      "label": "Search (phone menu) — exercised with the query \"guide\"",
+      "href": null,
+      "type": "search",
+      "expandedBefore": null,
+      "expandedAfter": null,
+      "urlAfter": null,
+      "navigated": false,
+      "screenshot": null,
+      "errors": [],
+      "note": "menu Search field (#fl-menu-search) not found after opening the menu"
+    }
+  ],
+  "forms": [],
+  "consoleErrors": [],
+  "generatedAt": "2026-12-31T14:29:43.146Z",
+  "buildCommit": "2b78905",
+  "buildId": "0fCqoHQlMvgg_IBkDqH8X"
+}
