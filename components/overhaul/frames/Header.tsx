@@ -51,12 +51,27 @@ export default function Header({
    * are viewport-driven and would otherwise hide the phone state at
    * desktop widths. The root renders as a <div>, not a <header>, so a
    * page carrying the demo still has exactly one real header.
+   * TPR-G5 (gallery Plan A, 2026-12-31): the demo's links are HELD —
+   * a click shows the tap and goes nowhere, so a reviewer walking
+   * the bench is not carried off it mid-review; the demo's label on
+   * /overhaul says the links are held, in the open. The hrefs stay
+   * the real destinations (the record of where each link goes), the
+   * Menu/Close toggle stays live (it works the shown state), and
+   * the real header on every page is untouched — the hold exists
+   * only inside this demo instance.
    */
   demoPhoneMenuOpen?: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(demoPhoneMenuOpen);
   const { pathname } = useRouter();
   const { headerAction, whereLines, hoursLines } = overhaulConfig.site;
+
+  /* The demo hold (TPR-G5): in the demo instance, link clicks are
+     held on the bench. Undefined on the real header — every page's
+     links behave exactly as before. */
+  const holdLink = demoPhoneMenuOpen
+    ? (e: React.MouseEvent) => e.preventDefault()
+    : undefined;
 
   const isCurrent = (href: string) =>
     href === "/overhaul"
@@ -71,7 +86,7 @@ export default function Header({
         className="mx-auto flex h-16 items-center gap-4 px-4"
         style={{ maxWidth: "var(--fl-content-max)" }}
       >
-        <a href="/overhaul" className="flex min-h-[44px] items-center gap-3">
+        <a href="/overhaul" onClick={holdLink} className="flex min-h-[44px] items-center gap-3">
           <span
             className={`${typeClass.l2} text-[color:var(--fl-color-bone)]`}
           >
@@ -91,6 +106,7 @@ export default function Header({
             <a
               key={item.href + item.label}
               href={item.href}
+              onClick={holdLink}
               aria-current={isCurrent(item.href) ? "page" : undefined}
               className={`inline-flex min-h-[44px] items-center px-1 text-[color:var(--fl-color-white)] underline-offset-4 hover:underline ${
                 isCurrent(item.href) ? "underline" : ""
@@ -102,6 +118,7 @@ export default function Header({
           {/* The header's one action — Door, and only Door (LB-11). */}
           <a
             href={headerAction.href}
+            onClick={holdLink}
             className="inline-flex min-h-[44px] items-center rounded-[var(--fl-radius-sm)] bg-[var(--fl-color-door)] px-4 font-bold text-[color:var(--fl-color-white)]"
           >
             {headerAction.label}
@@ -127,6 +144,7 @@ export default function Header({
               <a
                 key={item.href + item.label}
                 href={item.href}
+                onClick={holdLink}
                 aria-current={isCurrent(item.href) ? "page" : undefined}
                 className={`flex min-h-[53px] items-center border-b border-[color:var(--fl-color-line)] px-4 font-heading text-[30px] leading-[33px] text-[color:var(--fl-color-slate)] ${
                   isCurrent(item.href) ? "underline underline-offset-4" : ""
@@ -137,6 +155,7 @@ export default function Header({
             ))}
             <a
               href={headerAction.href}
+              onClick={holdLink}
               className="mx-4 mt-5 flex min-h-[53px] items-center justify-center rounded-[var(--fl-radius-sm)] bg-[var(--fl-color-door)] px-4 font-bold text-[color:var(--fl-color-white)]"
             >
               {headerAction.label}

@@ -179,18 +179,26 @@ const PAGES = [
     elements: [
       { name: "site header", selector: "header", count: 1 },
       {
-        // TPR-F12 note (Plan A round 2, 2026-12-31): this pin is
-        // UNCHANGED in substance — the gallery's element zone carries
-        // the counter band (the frame of record) and does not render
-        // the CoachBand, so the counted number stands in one section
-        // here; F12's sentence form stands on the home page, pinned
-        // there. (A round-2 draft of this pin read count 2 on the
-        // assumption the gallery renders the coach band; the gate's
-        // first round-2 run proved it does not — found 1.)
-        name: "counter band showing the counted number (845)",
+        // TPR-F12 note (Plan A round 2, 2026-12-31): this pin was
+        // UNCHANGED in substance then — the gallery's element zone
+        // carried the counter band (the frame of record) and did
+        // not render the CoachBand, so the counted number stood in
+        // one section here; F12's sentence form stands on the home
+        // page, pinned there. (A round-2 draft of this pin read
+        // count 2 on the assumption the gallery renders the coach
+        // band; the gate's first round-2 run proved it did not —
+        // found 1.)
+        // TPR-G2/G3 (gallery Plan A, 2026-12-31): the count is now
+        // 2, on the record — the gallery renders the CoachBand in
+        // its element zone (TPR-G2), whose counted sentence carries
+        // 845 in sentence form, and the counter band stands in the
+        // system zone as the counter frame of record (TPR-G3),
+        // carrying 845 as the gold display numeral. Each stands in
+        // its ruled form, in its ruled zone; the pin counts both.
+        name: "sections carrying the counted number (845) — coach sentence + counter frame of record (TPR-G2/G3)",
         selector: "section",
         textIncludes: "845",
-        count: 1,
+        count: 2,
       },
       {
         // TPR-F3 (Plan A step 6, 2026-12-31): the pounds line stays OFF
@@ -216,13 +224,16 @@ const PAGES = [
         count: 1,
       },
       {
-        // 3 three-points cards + 3 card-frame state cards. Was 5 until
+        // 3 three-points cards + 4 card-frame state cards. Was 5 until
         // 2026-12-30: Lane A F1 — the registry claims card-frame states
         // "on bone, on white" but only two on-bone cards rendered; the
         // on-white card now renders, so the pin moves 5 → 6.
+        // TPR-G5 (gallery Plan A, 2026-12-31): the on-white state
+        // completes its two-column grid with the frame's second card
+        // (the empty-measure finding) — the pin moves 6 → 7.
         name: "cards (three points + card frame states)",
         selector: "article",
-        count: 6,
+        count: 7,
       },
       {
         name: "guide form in two states (default + error)",

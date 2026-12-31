@@ -36,17 +36,26 @@ export interface GalleryElement {
   component: string;
 }
 
+// THE REGISTRY, AS CONFORMED BY TEAM PAGE-REVIEW PLAN A ON THE
+// GALLERY ("Prove the page that exists", pass set #1's top-ranked
+// plan, built 2026-12-31) — the bench now proves the page that
+// exists:
+// - TPR-G2: the coach band and the class band are elements, proved
+//   here from the same shared components home assembles — the
+//   element zone now proves all five of home's sections.
+// - TPR-G1 + TPR-G3: the proof counter's recorded status is the
+//   counter frame of record (the gate's own pin named it so at
+//   round 2). It stands in the SYSTEM zone as a frame on record —
+//   no longer an element, no longer a selling part, and its label
+//   no longer claims a graduation home's loop reversed (TPR-F12
+//   retired the band from the home page to a quiet sentence in
+//   the coach proof).
+// - TPR-G1: the tracker links element is OFF the element list.
+//   Home removed the tracker band (TPR-F13) and no page assembles
+//   it; an element no page runs is not proved here. The band's
+//   component stays in HomeSections.tsx as the member-tour band
+//   in code, unrendered, until a page carries it again.
 export const GALLERY_ELEMENTS: GalleryElement[] = [
-  {
-    id: "site-header",
-    name: "Site header",
-    zone: "system",
-    graduatesTo: "All pages",
-    selling: false,
-    lane: "showcase",
-    states: ["default", "phone menu open"],
-    component: "components/overhaul/frames/Header.tsx",
-  },
   {
     id: "home-hero",
     name: "Home hero",
@@ -78,24 +87,38 @@ export const GALLERY_ELEMENTS: GalleryElement[] = [
     component: "components/overhaul/frames/FormBlock.tsx",
   },
   {
-    id: "proof-counter",
-    name: "Proof counter",
+    // TPR-G2: home's proof, proved here — the named teacher, the
+    // credential, the full verified review, the counted sentence.
+    id: "coach-band",
+    name: "Coach band",
     zone: "element",
     graduatesTo: "Home",
     selling: true,
     lane: "showcase",
     states: ["default"],
-    component: "components/overhaul/frames/StatStrip.tsx",
+    component: "components/overhaul/HomeSections.tsx",
   },
   {
-    id: "tracker-links",
-    name: "Tracker links",
+    // TPR-G2: home's close, proved here — the class invitation and
+    // its door; the element zone ends on it, as the page does.
+    id: "class-band",
+    name: "Class band",
     zone: "element",
     graduatesTo: "Home",
-    selling: false,
-    lane: "earn-its-place",
+    selling: true,
+    lane: "showcase",
     states: ["default"],
-    component: "components/overhaul/frames/Band.tsx",
+    component: "components/overhaul/HomeSections.tsx",
+  },
+  {
+    id: "site-header",
+    name: "Site header",
+    zone: "system",
+    graduatesTo: "All pages",
+    selling: false,
+    lane: "showcase",
+    states: ["default", "phone menu open"],
+    component: "components/overhaul/frames/Header.tsx",
   },
   {
     id: "band-frame",
@@ -116,6 +139,21 @@ export const GALLERY_ELEMENTS: GalleryElement[] = [
     lane: "showcase",
     states: ["on bone", "on white"],
     component: "components/overhaul/frames/Card.tsx",
+  },
+  {
+    // TPR-G1 + TPR-G3: the counter frame of record. The band's
+    // composition (gold display numeral, the counting method on
+    // the surface) is a system-zone record now, not a selling
+    // proof — the composition the Avatar Fit gate retired from
+    // the home page (TPR-F12) does not stand in the element zone.
+    id: "proof-counter",
+    name: "Proof counter",
+    zone: "system",
+    graduatesTo: "No page — on record",
+    selling: false,
+    lane: "earn-its-place",
+    states: ["default"],
+    component: "components/overhaul/frames/StatStrip.tsx",
   },
 ];
 

@@ -49,6 +49,17 @@ import { homeCopy } from "../../lib/overhaul/gallery";
 // both photo slots stay fenced on Gavin supplying a real one
 // (TPR-F8), and no empty slot stands in their place.
 //
+// Gallery Plan A ("Prove the page that exists", gallery pass set
+// #1's top-ranked plan, built 2026-12-31) restates the two bands'
+// bench status, in the gallery's assembly and registry (the
+// sections themselves are unchanged): the CoachBand and ClassBand
+// are now proved in the gallery's element zone (TPR-G2); the
+// ProofBand stands in the gallery's SYSTEM zone as the counter
+// frame of record (TPR-G1/G3); and the TrackerBand is off the
+// bench entirely — no page assembles it, so the bench no longer
+// proves it (TPR-G1). The component stays below, unrendered,
+// as the member-tour band in code until a page carries it again.
+//
 // Plan A loop 4 ("One proof, spoken once", pass set #3's top-ranked
 // plan, built 2026-12-31) is applied in these same shared sections:
 // TPR-F16 — the Ozzie Berling review is spoken once. The hero carries
@@ -212,10 +223,12 @@ export function GuideFormBand({ fieldId }: { fieldId?: string }) {
 export function ProofBand() {
   // Plan A round 2 (TPR-F12): the home page no longer assembles
   // this band — its counted hours moved into the coach proof as a
-  // sentence. The band remains in the gallery's element zone as the
-  // counter frame of record (F-04/F-05's built surface, member
-  // surfaces' form); the visitor home page carries no display
-  // numeral.
+  // sentence. The band remains as the counter frame of record
+  // (F-04/F-05's built surface, member surfaces' form); the visitor
+  // home page carries no display numeral. Gallery Plan A
+  // (TPR-G1/G3, built 2026-12-31): the band's bench place is the
+  // gallery's SYSTEM zone, under its conformed registry status —
+  // a frame on record, not an element-zone selling proof.
   const { counter } = overhaulConfig;
   // F-04: the pounds total is computed from the counted record set
   // alone (lib/overhaul/counter.ts) — no member workouts have been

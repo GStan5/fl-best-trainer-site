@@ -10,8 +10,9 @@ import {
   HeroBand,
   PointsBand,
   GuideFormBand,
+  CoachBand,
+  ClassBand,
   ProofBand,
-  TrackerBand,
 } from "../../components/overhaul/HomeSections";
 
 // THE SHOWCASE — a labelled element gallery (showcase-first hybrid,
@@ -32,6 +33,26 @@ import {
 // Selling sections gate on Gavin's verdict before they graduate (Q2);
 // craft-only sections graduate on team scores. This page is always
 // labelled a showcase — never a finished page.
+//
+// Team page-review Plan A ("Prove the page that exists", pass set
+// #1's top-ranked plan, built 2026-12-31) conforms the bench to the
+// page that exists: the coach band and the class band are proved in
+// the element zone, in site order — the coach where the counter
+// stood, the class invitation closing the zone (TPR-G2); the
+// counter band stands in the SYSTEM zone as the counter frame of
+// record, and the tracker links are off the bench (TPR-G1/G3);
+// the head band names the bench's keeper (TPR-G6); the zone titles
+// take the ladder's second size under the page title (TPR-G4); and
+// the demos are finished as labelled — the on-white card grid
+// completed, the header demo's links held on the bench and its
+// label saying so, the error-state form labelled live (TPR-G5).
+// Schoger's dissent for Plan C (words, ladder, and demos first) is
+// carried in this plan's own terms: his craft items land in this
+// same build, not a later one — nothing he asked for waits. This
+// build is committed to the holding branch (grim/overhaul-loop)
+// and is NOT pushed to the preview: under Gavin's
+// PERFECT-before-preview rule (2026-12-30 ~22:06) the push waits
+// on a pass set scoring this build PERFECT.
 
 function ElementLabel({ el, state }: { el: GalleryElement; state?: string }) {
   return (
@@ -66,13 +87,23 @@ export default function OverhaulGallery() {
         <p className={`${typeClass.l3} mt-2`}>
           This is a test page. It is not a real page.
         </p>
+        {/* TPR-G6: the head band names the bench's keeper, in words —
+            the person stands at the head of this page as he now does
+            on the four real pages. No photograph, no substitute. */}
+        <p className={`${typeClass.l3} mt-2`}>
+          Gavin Stanifer keeps this bench. The parts below are his shop's,
+          proved here before they join a real page.
+        </p>
         <p className={`${typeClass.l3} mt-2`}>
           Each part has a name. Each part says the real page it will join.
         </p>
       </Band>
 
       <Band tone="slate">
-        <h2 className={typeClass.l1}>Real words zone</h2>
+        {/* TPR-G4: the zone titles take the ladder's second size —
+            the page title stands at the top size, the zones below
+            it, as the entries build answered the same class there. */}
+        <h2 className={typeClass.l2}>Real words zone</h2>
         <p className={`${typeClass.l3} mt-2`}>
           The words here are the real words, at real lengths. Proofs here count.
         </p>
@@ -91,7 +122,13 @@ export default function OverhaulGallery() {
       <ElementLabel el={byId("guide-form")} />
       <div data-element="guide-form" data-zone="element">
         <GuideFormBand fieldId="fl-gallery-guide-email" />
-        <ElementLabel el={byId("guide-form")} state="error" />
+        {/* TPR-G5: the error-state instance is a second LIVE form —
+            it sends for real, like the one above it — and its label
+            now says so, instead of naming only the state. */}
+        <ElementLabel
+          el={byId("guide-form")}
+          state="error — a live form, like the one above: it sends for real"
+        />
         <Band tone="white">
           <div className="max-w-xl">
             <FormBlock
@@ -103,18 +140,24 @@ export default function OverhaulGallery() {
         </Band>
       </div>
 
-      <ElementLabel el={byId("proof-counter")} />
-      <div data-element="proof-counter" data-zone="element">
-        <ProofBand />
+      {/* TPR-G2: the coach band stands where the counter stood in
+          the reading sequence — home's proof, proved here from the
+          same shared component home assembles. */}
+      <ElementLabel el={byId("coach-band")} />
+      <div data-element="coach-band" data-zone="element">
+        <CoachBand />
       </div>
 
-      <ElementLabel el={byId("tracker-links")} />
-      <div data-element="tracker-links" data-zone="element">
-        <TrackerBand />
+      {/* TPR-G2: the class band closes the element zone, as the
+          class invitation closes the home page. */}
+      <ElementLabel el={byId("class-band")} />
+      <div data-element="class-band" data-zone="element">
+        <ClassBand />
       </div>
 
       <Band tone="slate">
-        <h2 className={typeClass.l1}>System zone</h2>
+        {/* TPR-G4: the ladder's second size, as above. */}
+        <h2 className={typeClass.l2}>System zone</h2>
         <p className={`${typeClass.l3} mt-2`}>
           Frames and rules live here. Words here talk about the build. They do not count as proof.
         </p>
@@ -126,7 +169,9 @@ export default function OverhaulGallery() {
           The header sits at the top of this page. It is fixed. It holds the name, the links, and one action.
         </p>
         <p className={`${typeClass.l3} mt-4`}>
-          Phone menu, open — the real header, shown at phone width:
+          Phone menu, open — the real header, shown at phone width. Its
+          links are held on this page: they show their places and do not
+          leave the bench.
         </p>
         {/* The frame's transform makes the header's fixed bands anchor
             to the frame, so the open menu renders inside it (Lane A F2). */}
@@ -163,12 +208,28 @@ export default function OverhaulGallery() {
         </div>
       </Band>
       <Band tone="white">
+        {/* TPR-G5: the on-white state completes its two-column grid
+            with the frame's second card, as the on-bone state above
+            stands — no half of the measure left empty. */}
         <div className="grid gap-6 md:grid-cols-2">
           <Card on="white" title="Card on white">
             Bone card. Line edge. Slate head. Ink words.
           </Card>
+          <Card on="white" title="Card frame">
+            Square edge. No shade. One line edge all round.
+          </Card>
         </div>
       </Band>
+
+      {/* TPR-G1 + TPR-G3: the counter band stands in the system zone
+          as the counter frame of record — its counted hours are the
+          record they are, kept where records stand, not in the
+          element zone as a selling proof. The band itself is
+          unchanged; its place and its label are what moved. */}
+      <ElementLabel el={byId("proof-counter")} />
+      <div data-element="proof-counter" data-zone="system">
+        <ProofBand />
+      </div>
     </Shell>
   );
 }
