@@ -1,0 +1,140 @@
+{
+  "route": "/overhaul/entries",
+  "slug": "overhaul-entries",
+  "persona": {
+    "name": "Marjorie Ellis",
+    "description": "Test persona — 62, Longboat Key, brand-new visitor, never lifted, stiff knees, reading on her phone.",
+    "email": "marjorie.test@example.com",
+    "phone": "941-555-0134",
+    "freeText": "I am new to lifting and my knees are stiff. Is this safe for me?",
+    "shortAnswer": "Yes, I am new to this."
+  },
+  "limit": "This pack is renders + click-through states + the page's exact words. The team judges from the pack. Anything that needs a human hand or a human eye on the live page (scroll feel, motion, weight of a tap) is flagged for Gavin's eyes by the lens passes — never guessed from the pack.",
+  "viewports": [
+    "390x844",
+    "1366x768"
+  ],
+  "files": {
+    "renders": [
+      "renders/390x844-full.png",
+      "renders/390x844-first-screen.png",
+      "renders/1366x768-full.png",
+      "renders/1366x768-first-screen.png"
+    ],
+    "states": [
+      "states/01-fl-best-trainer.png",
+      "states/02-menu.png",
+      "states/03-start-today-s-workout.png",
+      "states/04-how-entries-work.png"
+    ],
+    "forms": [],
+    "words": "words.txt"
+  },
+  "headings": [
+    {
+      "level": "h1",
+      "text": "Your entries"
+    },
+    {
+      "level": "h2",
+      "text": "What your entries do"
+    },
+    {
+      "level": "h2",
+      "text": "What your work is building"
+    },
+    {
+      "level": "h2",
+      "text": "Your entries so far"
+    },
+    {
+      "level": "h2",
+      "text": "Giveaways"
+    },
+    {
+      "level": "h2",
+      "text": "A note from Gavin"
+    }
+  ],
+  "interactions": [
+    {
+      "n": 1,
+      "tag": "a",
+      "label": "FL Best Trainer",
+      "href": "/overhaul",
+      "type": null,
+      "expandedBefore": null,
+      "expandedAfter": null,
+      "urlAfter": "http://127.0.0.1:3219/overhaul",
+      "navigated": true,
+      "screenshot": "states/01-fl-best-trainer.png",
+      "errors": [],
+      "note": "",
+      "visibleTextAfter": "FL Best Trainer Menu Showcase This is a test page. It is not a real page. Gavin Stanifer keeps this bench. The parts below are his shop's, proved here before they join a real page. Each part has a nam"
+    },
+    {
+      "n": 2,
+      "tag": "button",
+      "label": "Menu",
+      "href": null,
+      "type": "button",
+      "expandedBefore": "false",
+      "expandedAfter": "true",
+      "urlAfter": "http://127.0.0.1:3219/overhaul/entries",
+      "navigated": false,
+      "screenshot": "states/02-menu.png",
+      "errors": [],
+      "note": "",
+      "visibleTextAfter": "FL Best Trainer Close Home Today Blog About Get the free guide Where Bayfront Park Longboat Key, Florida Hours Tue and Thu — 6:30 and 7:30 AM Sat — 7:00 and 8:00 AM Your entries Hello, Eleanor — Gavin"
+    },
+    {
+      "n": 3,
+      "tag": "a",
+      "label": "Start today's workout",
+      "href": "/overhaul/workout",
+      "type": null,
+      "expandedBefore": null,
+      "expandedAfter": null,
+      "urlAfter": "http://127.0.0.1:3219/overhaul/workout",
+      "navigated": true,
+      "screenshot": "states/03-start-today-s-workout.png",
+      "errors": [],
+      "note": "",
+      "visibleTextAfter": "FL Best Trainer Menu Today's workout Slow, form first, in control the whole time. Log each set with taps — no typing. Lat Pulldown 3 sets of 10 to 12 reps — form first From your coach, Gavin Stanifer:"
+    },
+    {
+      "n": 4,
+      "tag": "summary",
+      "label": "How entries work",
+      "href": null,
+      "type": null,
+      "expandedBefore": null,
+      "expandedAfter": null,
+      "urlAfter": "http://127.0.0.1:3219/overhaul/entries",
+      "navigated": false,
+      "screenshot": "states/04-how-entries-work.png",
+      "errors": [],
+      "note": "",
+      "visibleTextAfter": "FL Best Trainer Menu Your entries Hello, Eleanor — Gavin here. This page is the record of your work. I keep it counted, so you do not have to. Your last workout, on Sat, Dec 26, counted 4,870 pounds a"
+    },
+    {
+      "n": 5,
+      "tag": "input",
+      "label": "Search (phone menu) — exercised with the query \"guide\"",
+      "href": null,
+      "type": "search",
+      "expandedBefore": null,
+      "expandedAfter": null,
+      "urlAfter": null,
+      "navigated": false,
+      "screenshot": null,
+      "errors": [],
+      "note": "menu Search field (#fl-menu-search) not found after opening the menu"
+    }
+  ],
+  "forms": [],
+  "consoleErrors": [],
+  "generatedAt": "2026-12-31T16:02:15.371Z",
+  "buildCommit": "cd28e1d",
+  "buildId": "qaAoo9PK-L_znw-59SGYQ"
+}
