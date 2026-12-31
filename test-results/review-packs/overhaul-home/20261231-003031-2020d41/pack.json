@@ -1,0 +1,237 @@
+{
+  "route": "/overhaul/home",
+  "slug": "overhaul-home",
+  "persona": {
+    "name": "Marjorie Ellis",
+    "description": "Test persona — 62, Longboat Key, brand-new visitor, never lifted, stiff knees, reading on her phone.",
+    "email": "marjorie.test@example.com",
+    "phone": "941-555-0134",
+    "freeText": "I am new to lifting and my knees are stiff. Is this safe for me?",
+    "shortAnswer": "Yes, I am new to this."
+  },
+  "limit": "This pack is renders + click-through states + the page's exact words. The team judges from the pack. Anything that needs a human hand or a human eye on the live page (scroll feel, motion, weight of a tap) is flagged for Gavin's eyes by the lens passes — never guessed from the pack.",
+  "viewports": [
+    "390x844",
+    "1366x768"
+  ],
+  "files": {
+    "renders": [
+      "renders/390x844-full.png",
+      "renders/390x844-first-screen.png",
+      "renders/1366x768-full.png",
+      "renders/1366x768-first-screen.png"
+    ],
+    "states": [
+      "states/01-fl-best-trainer.png",
+      "states/02-menu.png",
+      "states/03-get-the-free-guide.png",
+      "states/04-type-your-email.png",
+      "states/05-send-my-guide.png",
+      "states/06-not-now.png",
+      "states/07-your-page-today-s-workout-and-yo.png",
+      "states/08-the-workout-log-taps-only-no-typ.png",
+      "states/09-your-entries-one-count-kept-for-.png"
+    ],
+    "forms": [
+      "forms/form-1-empty-submit.png",
+      "forms/form-1-filled-by-persona.png",
+      "forms/form-1-after-submit.png"
+    ],
+    "words": "words.txt"
+  },
+  "headings": [
+    {
+      "level": "h1",
+      "text": "STRONG FOR LIFE, AT HOME"
+    },
+    {
+      "level": "h2",
+      "text": "What you build"
+    },
+    {
+      "level": "h3",
+      "text": "Balance"
+    },
+    {
+      "level": "h3",
+      "text": "Core strength"
+    },
+    {
+      "level": "h3",
+      "text": "Strong bones"
+    },
+    {
+      "level": "h3",
+      "text": "Get the free guide"
+    },
+    {
+      "level": "h2",
+      "text": "Your plan, day by day"
+    }
+  ],
+  "interactions": [
+    {
+      "n": 1,
+      "tag": "a",
+      "label": "FL Best Trainer",
+      "href": "/overhaul",
+      "type": null,
+      "expandedBefore": null,
+      "expandedAfter": null,
+      "urlAfter": "http://127.0.0.1:3219/overhaul",
+      "navigated": true,
+      "screenshot": "states/01-fl-best-trainer.png",
+      "errors": [],
+      "note": "",
+      "visibleTextAfter": "FL Best Trainer Menu Showcase This is a test page. It is not a real page. Each part has a name. Each part says the real page it will join. Real words zone The words here are the real words, at real le"
+    },
+    {
+      "n": 2,
+      "tag": "button",
+      "label": "Menu",
+      "href": null,
+      "type": "button",
+      "expandedBefore": "false",
+      "expandedAfter": "true",
+      "urlAfter": "http://127.0.0.1:3219/overhaul/home",
+      "navigated": false,
+      "screenshot": "states/02-menu.png",
+      "errors": [],
+      "note": "",
+      "visibleTextAfter": "FL Best Trainer Close Home Today Blog About Get the free guide Where Bayfront Park Longboat Key, Florida Hours Tue and Thu — 6:30 and 7:30 AM Sat — 7:00 and 8:00 AM Search STRONG FOR LIFE, AT HOME Lea"
+    },
+    {
+      "n": 3,
+      "tag": "a",
+      "label": "Get the free guide",
+      "href": "/guide",
+      "type": null,
+      "expandedBefore": null,
+      "expandedAfter": null,
+      "urlAfter": "http://127.0.0.1:3219/guide",
+      "navigated": true,
+      "screenshot": "states/03-get-the-free-guide.png",
+      "errors": [],
+      "note": "",
+      "visibleTextAfter": "FL Best Trainer I’ve never lifted. Where do I even start? Stay Strong, Steady, and Independent After 50 A free 7-day starter program from a NASM-certified personal trainer who works with adults 50+ ev"
+    },
+    {
+      "n": 4,
+      "tag": "input",
+      "label": "Type your email",
+      "href": null,
+      "type": "text",
+      "expandedBefore": null,
+      "expandedAfter": null,
+      "urlAfter": "http://127.0.0.1:3219/overhaul/home",
+      "navigated": false,
+      "screenshot": "states/04-type-your-email.png",
+      "errors": [],
+      "note": "",
+      "visibleTextAfter": "FL Best Trainer Menu STRONG FOR LIFE, AT HOME Learn to lift weights the safe way. Short sessions. Clear steps. Real help as you learn. For older adults who want to stay strong, steady, and on their ow"
+    },
+    {
+      "n": 5,
+      "tag": "button",
+      "label": "Send my guide",
+      "href": null,
+      "type": "submit",
+      "expandedBefore": null,
+      "expandedAfter": null,
+      "urlAfter": "http://127.0.0.1:3219/overhaul/home",
+      "navigated": false,
+      "screenshot": "states/05-send-my-guide.png",
+      "errors": [],
+      "note": "",
+      "visibleTextAfter": "FL Best Trainer Menu STRONG FOR LIFE, AT HOME Learn to lift weights the safe way. Short sessions. Clear steps. Real help as you learn. For older adults who want to stay strong, steady, and on their ow"
+    },
+    {
+      "n": 6,
+      "tag": "button",
+      "label": "Not now",
+      "href": null,
+      "type": "button",
+      "expandedBefore": null,
+      "expandedAfter": null,
+      "urlAfter": "http://127.0.0.1:3219/overhaul/home",
+      "navigated": false,
+      "screenshot": "states/06-not-now.png",
+      "errors": [],
+      "note": "",
+      "visibleTextAfter": "FL Best Trainer Menu STRONG FOR LIFE, AT HOME Learn to lift weights the safe way. Short sessions. Clear steps. Real help as you learn. For older adults who want to stay strong, steady, and on their ow"
+    },
+    {
+      "n": 7,
+      "tag": "a",
+      "label": "Your page — today's workout and your numbers",
+      "href": "/overhaul/today",
+      "type": null,
+      "expandedBefore": null,
+      "expandedAfter": null,
+      "urlAfter": "http://127.0.0.1:3219/overhaul/today",
+      "navigated": true,
+      "screenshot": "states/07-your-page-today-s-workout-and-yo.png",
+      "errors": [],
+      "note": "",
+      "visibleTextAfter": "FL Best Trainer Menu Your page Everything you have done, counted. Nothing estimated. Preview: a sample member with sample numbers, to prove the page. Today's workout Lat Pulldown · Goblet Squat — slow"
+    },
+    {
+      "n": 8,
+      "tag": "a",
+      "label": "The workout log — taps only, no typing",
+      "href": "/overhaul/workout",
+      "type": null,
+      "expandedBefore": null,
+      "expandedAfter": null,
+      "urlAfter": "http://127.0.0.1:3219/overhaul/workout",
+      "navigated": true,
+      "screenshot": "states/08-the-workout-log-taps-only-no-typ.png",
+      "errors": [],
+      "note": "",
+      "visibleTextAfter": "FL Best Trainer Menu Today's workout Slow, form first, in control the whole time. Log each set with taps — no typing. Preview: sample exercises with sample numbers, to prove the logger. The full exerc"
+    },
+    {
+      "n": 9,
+      "tag": "a",
+      "label": "Your entries — one count, kept for you",
+      "href": "/overhaul/entries",
+      "type": null,
+      "expandedBefore": null,
+      "expandedAfter": null,
+      "urlAfter": "http://127.0.0.1:3219/overhaul/entries",
+      "navigated": true,
+      "screenshot": "states/09-your-entries-one-count-kept-for-.png",
+      "errors": [],
+      "note": "",
+      "visibleTextAfter": "FL Best Trainer Menu Your entries One entry system. Each workout you finish earns entries. Joining a giveaway is free for all. Preview: a sample member with sample numbers, to prove the page. 9 entrie"
+    }
+  ],
+  "forms": [
+    {
+      "form": 1,
+      "steps": [
+        {
+          "step": "empty submit (error state)",
+          "screenshot": "forms/form-1-empty-submit.png",
+          "nonGetRequests": [],
+          "visibleTextAfter": "FL Best Trainer Menu STRONG FOR LIFE, AT HOME Learn to lift weights the safe way. Short sessions. Clear steps. Real help as you learn. For older adults who want to stay strong, steady, and on their own two feet. Get the free guide What you build Balance Stand tall. Walk with ease. Feel steady on you"
+        },
+        {
+          "step": "filled as persona + submit",
+          "fieldsFilled": [
+            "email"
+          ],
+          "filledScreenshot": "forms/form-1-filled-by-persona.png",
+          "afterSubmitScreenshot": "forms/form-1-after-submit.png",
+          "urlAfter": "http://127.0.0.1:3219/overhaul/home",
+          "nonGetRequests": [],
+          "visibleTextAfter": "FL Best Trainer Menu STRONG FOR LIFE, AT HOME Learn to lift weights the safe way. Short sessions. Clear steps. Real help as you learn. For older adults who want to stay strong, steady, and on their own two feet. Get the free guide What you build Balance Stand tall. Walk with ease. Feel steady on you"
+        }
+      ]
+    }
+  ],
+  "consoleErrors": [],
+  "generatedAt": "2026-12-31T00:31:12.607Z",
+  "buildCommit": "2020d41",
+  "buildId": "lHF9qDo--FFdeKrT3nOu9"
+}

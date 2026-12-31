@@ -5,3 +5,6 @@ node_modules/
 
 # Visual gate screenshots are regenerated on every run; REPORT.md is the record.
 test-results/visual/**/*.png
+
+# Review-pack screenshots are regenerated per build; pack.json + words.txt are the record.
+test-results/review-packs/**/*.png
