@@ -59,6 +59,12 @@ const TRACK_UNITS: Record<TrackName, string> = {
   pounds: "pounds",
 };
 
+/** The one unit word for weight on her surfaces — "pounds", never "lb"
+ *  (the spelling ruled at TPR-T10, extended to the workout page by
+ *  TPR-W2). The logger reads the word from here, the same source the
+ *  loyalty line reads — it never hardcodes its own. */
+export const weightUnitWord: string = TRACK_UNITS.pounds;
+
 /**
  * F-08 + L-08: one loyalty line. A tier unlocks when ANY track reaches its
  * line; the line she sees is her tier today plus the distance to the next

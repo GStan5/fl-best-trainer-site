@@ -417,6 +417,12 @@ const PAGES = [
     // exercise cards, the system recap strip on screen, the finish flow.
     // The functional layer clicks every control — ghost confirm, steppers,
     // effort chips, note toggles, and Finish workout itself.
+    // The Look-Over pass set #1 Plan A (2026-12-31) adds the pins below:
+    // the Method's step names in order on the squat card (TPR-W1), the
+    // unit spelled "pounds" with "lb" absent (TPR-W2), the per-set
+    // effort openers absent (TPR-W6), and the coach named on the cue
+    // (TPR-W8). The flow rows (TPR-W3/W4) are post-click states — the
+    // capture pack's states prove them, not load-time pins.
     path: "/overhaul/workout",
     slug: "overhaul-workout",
     elements: [
@@ -440,6 +446,53 @@ const PAGES = [
         selector: "button",
         textIncludes: "Tap if the same",
         count: 6,
+      },
+      {
+        // TPR-W1: the squat's opening descent carries the FIRST step's
+        // name (it once carried the fourth's).
+        name: "squat descent named Stretch (TPR-W1)",
+        selector: "article",
+        textIncludes: "Stretch: sit your hips back and down",
+        count: 1,
+      },
+      {
+        // TPR-W1: the closing lowering carries the fourth step's name
+        // (it once stood unnamed).
+        name: "squat lowering named Stretch back out (TPR-W1)",
+        selector: "article",
+        textIncludes: "Stretch back out: lower back down slow",
+        count: 1,
+      },
+      {
+        // TPR-W1 absence pin: the wrong label stands on no card.
+        name: "no card names the descent Stretch back out (TPR-W1)",
+        selector: "article",
+        textIncludes: "Stretch back out: sit your hips back",
+        count: 0,
+      },
+      {
+        // TPR-W2 absence pin: the visible unit is "pounds" from the
+        // one source; " lb" stands on no card.
+        name: "unit spelled pounds, never lb, on the cards (TPR-W2)",
+        selector: "article",
+        textIncludes: " lb",
+        count: 0,
+      },
+      {
+        // TPR-W6 absence pin: the per-set effort openers are gone —
+        // the effort question stands at the exercise and workout
+        // levels only, as the method spec names them.
+        name: "no per-set effort openers (TPR-W6)",
+        selector: "button",
+        textIncludes: "Add effort for this set",
+        count: 0,
+      },
+      {
+        // TPR-W8: the weekly cue carries its coach's name.
+        name: "coach named on the weekly cue (TPR-W8)",
+        selector: "p",
+        textIncludes: "From your coach, Gavin Stanifer",
+        count: 1,
       },
     ],
   },

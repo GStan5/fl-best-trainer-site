@@ -21,17 +21,24 @@ export default function Band({
   tone = "white",
   children,
   id,
+  tight = false,
 }: {
   tone?: BandTone;
   children: ReactNode;
   /** Anchor target for in-page actions (e.g. the hero's guide door
    *  scrolls to the form band, #guide-form). */
   id?: string;
+  /** Tight vertical padding (py-5 instead of py-10) for a working
+   *  page's head, where the band is a header over a tool she uses
+   *  daily — first used by /overhaul/workout (TPR-W5: the page head
+   *  compresses so the first set's controls stand on the first
+   *  screen). Default off: every existing band renders unchanged. */
+  tight?: boolean;
 }) {
   return (
     <section id={id} className={toneClass[tone]}>
       <div
-        className="mx-auto px-4 py-10"
+        className={`mx-auto px-4 ${tight ? "py-5" : "py-10"}`}
         style={{ maxWidth: "var(--fl-content-max)" }}
       >
         {children}

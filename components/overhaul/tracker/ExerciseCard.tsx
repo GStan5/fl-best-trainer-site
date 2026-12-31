@@ -1,8 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { overhaulConfig } from "../../../lib/overhaul/config";
-import { stepReps, stepWeight } from "../../../lib/overhaul/tracker";
+import {
+  stepReps,
+  stepWeight,
+  weightUnitWord,
+} from "../../../lib/overhaul/tracker";
 import type { SeedExercise } from "../../../lib/overhaul/seed";
 import { typeClass } from "../../../lib/overhaul/tokens";
 import EffortChips, { type Effort } from "./EffortChips";
@@ -17,14 +21,39 @@ import EffortChips, { type Effort } from "./EffortChips";
 //
 // THE LOGGER — taps, never typing: last session's weight sits greyed out
 // (the ghost); one tap confirms it. Weight moves in config-step taps
-// (5 lb); reps come pre-filled from the target, one tap per rep. The only
-// required entries are weight + reps; effort and notes are optional.
+// (5 pounds); reps come pre-filled from the target, one tap per rep. The
+// only required entries are weight + reps; effort and notes are optional.
+//
+// THE LOOK-OVER, pass set #1 Plan A — "Her coach, her words, her taps"
+// (2026-12-30; built on grim/overhaul-loop, PUSH HELD under the
+// PERFECT-before-preview rule, spec Part 3b):
+// TPR-W2 — the unit is spelled from the one source (tracker.ts's
+// weightUnitWord): "pounds" on every visible word of this card, never
+// "lb" — the stepper aria-labels already said "pounds"; the visible
+// words now agree with them.
+// TPR-W5 — the card head tightens (top padding, head margins, cue box)
+// as the page head compresses toward the first screen; the teaching
+// stays intact and in the spec's order above.
+// TPR-W6 — the per-set effort openers are gone: the effort question is
+// asked at the two levels the method spec names (this exercise, and
+// the workout ask behind Finish), not per set.
+// TPR-W7 — on desktop the card composes across its measure: the sets
+// take the left columns and the teaching (how-to, target, keep-out)
+// takes the right measure beside them, from the card's own material.
+// DOM order stays the spec's order (teaching before sets); the grid
+// only places them side by side on wide screens.
+// TPR-W8 — the weekly cue carries its coach: the cue box names Gavin
+// Stanifer and the cue stands as his line, above the first card's
+// sets. Words only — the photograph is Gavin's gated step, unrendered,
+// no slot.
+// TPR-W9 — one set block states its weight once per state: before a
+// tap, the "Last time" line and the ghost carry it and the readout
+// retires; once logged, the line reads "✓ logged" with no number and
+// the readout — the steppers' working value — is the one statement.
 
 interface SetState {
   weightLb: number | null; // null = not yet confirmed (ghost still showing)
   reps: number;
-  effort: Effort | null;
-  showEffort: boolean;
 }
 
 const stepperClass =
@@ -33,17 +62,24 @@ const stepperClass =
 export default function ExerciseCard({
   exercise,
   weeklyCue,
+  footNote,
+  onLoggedCount,
 }: {
   exercise: SeedExercise;
   weeklyCue?: string;
+  /** A closing line at the card's foot (the first card carries the
+   *  page's preview disclosure, moved down from the title band by
+   *  TPR-W5 so the page head can compress). */
+  footNote?: ReactNode;
+  /** Reports this card's logged-set count up to the logger, whose
+   *  honest Finish (TPR-W3) reads the workout's total. */
+  onLoggedCount?: (count: number) => void;
 }) {
   const { formLane } = overhaulConfig.progression;
   const [sets, setSets] = useState<SetState[]>(() =>
     exercise.sets.map((s) => ({
       weightLb: null,
       reps: exercise.targetReps,
-      effort: null,
-      showEffort: false,
     }))
   );
   const [effort, setEffort] = useState<Effort | null>(null);
@@ -51,6 +87,14 @@ export default function ExerciseCard({
   const [showNote, setShowNote] = useState(false);
 
   const loggedCount = sets.filter((s) => s.weightLb !== null).length;
+
+  const lastReported = useRef<number | null>(null);
+  useEffect(() => {
+    if (lastReported.current !== loggedCount) {
+      lastReported.current = loggedCount;
+      onLoggedCount?.(loggedCount);
+    }
+  });
 
   const updateSet = (idx: number, patch: Partial<SetState>) =>
     setSets((prev) =>
@@ -65,33 +109,42 @@ export default function ExerciseCard({
   };
 
   return (
-    <article className="rounded-[var(--fl-radius-none)] border border-[color:var(--fl-color-line)] bg-[var(--fl-color-white)] p-6">
+    <article className="rounded-[var(--fl-radius-none)] border border-[color:var(--fl-color-line)] bg-[var(--fl-color-white)] px-6 pb-6 pt-4">
       <h2 className={`${typeClass.l1} text-[color:var(--fl-color-slate)]`}>
         {exercise.name}
       </h2>
 
       {/* 1 — the recommendation above */}
-      <p className={`${typeClass.l2} mt-3`}>
+      <p className={`${typeClass.l2} mt-2`}>
         {formLane.sets} sets of {formLane.repsMin} to {formLane.repsMax} reps
         — form first
       </p>
       {weeklyCue ? (
-        <p className="mt-3 rounded-[var(--fl-radius-none)] bg-[var(--fl-color-bone)] px-4 py-3">
-          {weeklyCue}
+        // TPR-W8: the cue carries its coach — his name, and the cue as
+        // his line — at the head of the workout, above the first
+        // card's sets. Words only; no photograph, no slot.
+        <p className="mt-2 rounded-[var(--fl-radius-none)] bg-[var(--fl-color-bone)] px-4 py-2">
+          <strong>From your coach, Gavin Stanifer:</strong> {weeklyCue}
         </p>
       ) : null}
 
-      {/* 2 — how to do the motion */}
-      <p className={`${typeClass.l3} mt-3`}>{exercise.howTo}</p>
+      {/* TPR-W7: on desktop the teaching and the sets compose side by
+          side — sets in the left measure, teaching in the right. On
+          the phone they stack in the spec's order, as written here. */}
+      <div className="lg:grid lg:grid-cols-5 lg:gap-8">
+        <div className="lg:col-span-2 lg:col-start-4 lg:row-start-1">
+          {/* 2 — how to do the motion */}
+          <p className={`${typeClass.l3} mt-2 lg:mt-0`}>{exercise.howTo}</p>
 
-      {/* 3 — the muscle, both ways */}
-      <p className={`${typeClass.l3} mt-3`}>
-        <strong>Target:</strong> {exercise.targetMuscle}
-      </p>
-      <p className={`${typeClass.l3} mt-1`}>{exercise.keepOut}</p>
+          {/* 3 — the muscle, both ways */}
+          <p className={`${typeClass.l3} mt-2`}>
+            <strong>Target:</strong> {exercise.targetMuscle}
+          </p>
+          <p className={`${typeClass.l3} mt-1`}>{exercise.keepOut}</p>
+        </div>
 
-      {/* 4 — the sets, with her log */}
-      <div className="mt-5 space-y-5">
+        {/* 4 — the sets, with her log */}
+        <div className="mt-4 space-y-5 lg:col-span-3 lg:col-start-1 lg:row-start-1 lg:mt-0">
         {sets.map((set, idx) => {
           const ghost = exercise.sets[idx];
           const confirmed = set.weightLb !== null;
@@ -104,13 +157,16 @@ export default function ExerciseCard({
               <div className="flex flex-wrap items-center gap-3">
                 <p className={`${typeClass.l2} min-w-16`}>Set {idx + 1}</p>
                 {confirmed ? (
+                  // TPR-W9: the logged line drops its repeated number —
+                  // the readout below is the block's one statement of
+                  // the weight once the set is logged.
                   <p className="font-bold text-[color:var(--fl-color-sage)]">
-                    ✓ {shownWeight} lb logged
+                    ✓ logged
                   </p>
                 ) : (
                   <p className={typeClass.l3}>
-                    Last time: {ghost.lastWeightLb} lb × {ghost.lastReps}{" "}
-                    reps
+                    Last time: {ghost.lastWeightLb} {weightUnitWord} ×{" "}
+                    {ghost.lastReps} reps
                   </p>
                 )}
               </div>
@@ -129,7 +185,7 @@ export default function ExerciseCard({
                     className="min-h-[48px] rounded-[var(--fl-radius-sm)] border border-dashed border-[color:var(--fl-color-line)] bg-[var(--fl-color-white)] px-4"
                   >
                     <span className="text-[color:var(--fl-color-ink-black)] opacity-70">
-                      {ghost.lastWeightLb} lb
+                      {ghost.lastWeightLb} {weightUnitWord}
                     </span>{" "}
                     <span className="font-bold text-[color:var(--fl-color-door)]">
                       Tap if the same
@@ -138,22 +194,26 @@ export default function ExerciseCard({
                 ) : null}
                 <button
                   type="button"
-                  aria-label={`Set ${idx + 1} weight down ${overhaulConfig.tracker.weightStepLb} pounds`}
+                  aria-label={`Set ${idx + 1} weight down ${overhaulConfig.tracker.weightStepLb} ${weightUnitWord}`}
                   onClick={() => stepSetWeight(idx, -1)}
                   className={stepperClass}
                 >
                   −{overhaulConfig.tracker.weightStepLb}
                 </button>
-                <span
-                  className={`min-w-20 text-center font-bold ${
-                    confirmed ? "" : "opacity-70"
-                  }`}
-                >
-                  {shownWeight} lb
-                </span>
+                {/* TPR-W9: the readout stands only once the set is
+                    logged — while the ghost stands, the "Last time"
+                    line and the ghost already state the weight, and a
+                    third statement retires. Stepping from the ghost
+                    confirms the set, and the readout appears with the
+                    stepped value. */}
+                {confirmed ? (
+                  <span className="min-w-20 text-center font-bold">
+                    {shownWeight} {weightUnitWord}
+                  </span>
+                ) : null}
                 <button
                   type="button"
-                  aria-label={`Set ${idx + 1} weight up ${overhaulConfig.tracker.weightStepLb} pounds`}
+                  aria-label={`Set ${idx + 1} weight up ${overhaulConfig.tracker.weightStepLb} ${weightUnitWord}`}
                   onClick={() => stepSetWeight(idx, 1)}
                   className={stepperClass}
                 >
@@ -191,27 +251,14 @@ export default function ExerciseCard({
                 </span>
               </div>
 
-              {/* Optional per-set effort — one tap to open, one tap to pick. */}
-              <div className="mt-3">
-                {set.showEffort ? (
-                  <EffortChips
-                    label={`Set ${idx + 1} — how hard did that feel?`}
-                    value={set.effort}
-                    onPick={(e) => updateSet(idx, { effort: e })}
-                  />
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => updateSet(idx, { showEffort: true })}
-                    className="min-h-[44px] font-bold text-[color:var(--fl-color-door)]"
-                  >
-                    Add effort for this set (you can skip it)
-                  </button>
-                )}
-              </div>
+              {/* TPR-W6: no per-set effort ask stands here any more —
+                  the effort question is asked at the exercise level
+                  below and at the workout level behind Finish, the
+                  two levels the method spec names. */}
             </div>
           );
         })}
+        </div>
       </div>
 
       <p className={`${typeClass.l4} mt-4`}>
@@ -256,6 +303,11 @@ export default function ExerciseCard({
           </button>
         )}
       </div>
+
+      {/* The card's foot — the first card carries the page's preview
+          disclosure here (TPR-W5: moved down from the title band so
+          the page head can compress). */}
+      {footNote}
     </article>
   );
 }

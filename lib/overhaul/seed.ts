@@ -63,8 +63,14 @@ export const seedWorkout: SeedWorkout = {
     {
       id: "goblet-squat",
       name: "Goblet Squat",
+      // TPR-W1 (The Look-Over, pass set #1 on /overhaul/workout): the
+      // steps are named in the Method's configured order — Stretch →
+      // Initiate → Squeeze → Stretch back out. This card once gave the
+      // fourth step's name to the opening descent and left the closing
+      // lowering unnamed, against the recap strip on the same screen;
+      // the motion words were right, the labels are now right too.
       howTo:
-        "Stand tall, feet under your hips, one weight held at your chest. Stretch back out: sit your hips back and down, slow, until your thighs are level. Initiate: fix your posture — chest up, back flat — and focus on your legs. Squeeze: push the floor away with your whole foot and squeeze your legs to stand, and hold at the end of the movement. Lower back down slow, under control.",
+        "Stand tall, feet under your hips, one weight held at your chest. Stretch: sit your hips back and down, slow, until your thighs are level. Initiate: fix your posture — chest up, back flat — and focus on your legs. Squeeze: push the floor away with your whole foot and squeeze your legs to stand, and hold at the end of the movement. Stretch back out: lower back down slow, under control.",
       targetMuscle: "Your legs — the fronts of your thighs and your seat.",
       keepOut: "Keep out: your lower back rounding, and your knees caving in.",
       targetReps: formLane.repsMax,
