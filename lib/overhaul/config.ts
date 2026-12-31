@@ -42,6 +42,22 @@ export const overhaulConfig = {
     // renders only within the daily pull's cadence — stale drops.
     poundsMethod:
       "Pounds count only from workouts logged here, set by set: weight times reps, added up. A workout that was not logged counts for nothing.",
+    // TPR-F3 (team page-review Plan A, step 6): the pounds line stays
+    // OFF the proof band until the counted member total is a number
+    // worth leading with. Below this threshold the band carries the
+    // counted client-hours alone — an honest 0 never prints as proof.
+    // When the total clears it, the line returns labelled "logged
+    // here" on its face. The value is data: a ruling changes it here,
+    // never in the band's code.
+    poundsDisplayThreshold: 10000,
+    // TPR-F3, same step: the how-we-count line on the band is ONE
+    // sentence (this), with the full published method one tap deep
+    // under the full-count label below it (PR-20: the method is
+    // published beside the number — the sentence is the beside form,
+    // the detail keeps every word of it on the same band).
+    methodShort:
+      "How we count: we count the minutes in the class books, split them by 60, and round down. Nothing is guessed.",
+    fullCountLabel: "Read the full count",
     freshWithinDays: 1,
     // F-09: the PT lane of the hours stat enters at 0 until a PT session
     // log exists — no estimate, no back-fill, ever. The lane's counted

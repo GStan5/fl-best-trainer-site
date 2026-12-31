@@ -131,6 +131,12 @@ export const homeCopy = {
     lead: "Learn to lift weights the safe way. Short sessions. Clear steps. Real help as you learn.",
     sub: "For older adults who want to stay strong, steady, and on their own two feet.",
     lockup: "Longboat Key, Florida",
+    // The hero's action scrolls to this page's own guide form — one
+    // element, one behaviour (the header keeps the site-wide /guide
+    // door; the hero's job is the form below it, and the form now
+    // truly delivers). Maze C13, team page-review Plan A step 2.
+    actionLabel: "Get the free guide",
+    actionHref: "#guide-form",
   },
   points: [
     {
@@ -143,20 +149,100 @@ export const homeCopy = {
     },
     {
       title: "Strong bones",
-      body: "Lift weights the safe way, one step at a time, to keep your bones strong.",
+      // TPR-F4 (Plan A step 4): PR-05's governed line, whole and
+      // unshortened — Gavin's ruling, 2026-12-30 (Business Record
+      // #289). The old "keep your bones strong" form is retired
+      // everywhere; any edit that drops the second sentence voids
+      // the claim (proof-claim-registry PR-05).
+      body: "Exercise has been shown to improve bone density slightly. It has not been shown to prevent fractures, and we won't claim it does.",
+      linkLabel: "Read more about bones",
+      linkHref: "/blog/osteoporosis-weight-lifting",
     },
   ],
   form: {
     heading: "Get the free guide",
     lead: "The free 7-day guide shows the first steps. Plain words. No cost.",
+    nameLabel: "Your first name",
+    namePlaceholder: "Type your first name",
     label: "Your email",
     placeholder: "Type your email",
     buttonLabel: "Send my guide",
+    sendingLabel: "Sending…",
     errorText: "This field is empty. Type your email to go on.",
+    nameErrorText: "This field is empty. Type your first name to go on.",
+    invalidEmailText: "That email looks off. Check it, then type it once more.",
+    sendErrorText:
+      "It did not send. Check your name and email, then tap the button once more.",
+    successHeading: "Your guide is on its way",
+    successBody:
+      "We sent the guide to {email}. Look in your inbox. If it is not there in a few minutes, look in your spam box.",
+    downloadLabel: "Save the guide now",
+    // Plan A step 2: her three questions, answered in plain words
+    // beside the field — what happens after she sends it, what it
+    // costs her later (nothing), where the guide comes from.
+    answers: [
+      {
+        title: "What happens next",
+        body: "The guide lands in your email at once. You can save it here too, on this page.",
+      },
+      {
+        title: "What it costs",
+        body: "It is free. It stays free. No card. No bill comes later.",
+      },
+      {
+        title: "Where it comes from",
+        body: "From Gavin, at FL Best Trainer, by email.",
+      },
+    ],
+    // TPR-F7 (Plan A step 5): the safety frame — the beginner/joints
+    // reassurance in Gavin's own words (his Method control line,
+    // dictated 2026-12-29) beside the offer, and the screening
+    // pointer (PR-13's mechanism, plain form) inside the guide flow,
+    // before any exercise content is promised.
+    safetyLine:
+      "New to lifting, or sore joints? Start light. Go slow. You are in control of the weight the whole time.",
+    screeningLine:
+      "First, a short health check. The guide starts with one. If it flags chest pain or dizzy spells, stop and see your doctor first.",
+  },
+  coach: {
+    // TPR-F5 (Plan A step 9): human proof — the teacher named with
+    // his credential as the business states it, and one Google
+    // review line, verbatim. The quote is a complete sentence from
+    // Ozzie Berling's Google review, word-for-word as published on
+    // the live blog (Post 6, 2026-12-11, verified against the live
+    // listing then); the credit names the review's own byline and
+    // links to the listing, with the rating and the review count
+    // printed together (proof-claim-registry rule for the listing:
+    // 5.0 stars, 5 reviews).
+    heading: "Your coach",
+    nameLine: "Gavin Stanifer — NASM-CPT",
+    line: "He leads the classes at the park. He wrote the guide.",
+    quote:
+      "I have been training with Gavin for over six months and have noticed a significant improvement in my strength, toning, balance, and flexibility.",
+    credit: "Ozzie Berling, Google review",
+    creditHref:
+      "https://www.google.com/maps/place/?q=place_id:ChIJBeKJaOk0m4URoAJ6kSwV3HQ",
+    ratingLine: "5.0 stars — 5 reviews on Google",
+  },
+  classes: {
+    // TPR-F6, class leg (Plan A step 7): the class door — hours and
+    // place ride from config (site.whereLines / site.hoursLines, the
+    // same source the footer reads); how to join resolves to the
+    // live booking link. The program leg is FENCED to the PLAN-029
+    // door build — nothing on this page names the Starter.
+    heading: "Train with us at the park",
+    lead: "Small group classes. Five people at most in each one.",
+    joinLine: "Book your first class online. Pick a time that suits you.",
+    linkLabel: "Book a class",
+    linkHref: "/booking",
   },
   tracker: {
     heading: "Your plan, day by day",
-    lead: "Log each workout with taps. See your counts grow. No typing, no fuss.",
+    // TPR-F10 (Plan A step 8): the band is labelled for a non-member,
+    // and carries the same sample disclosure the destination pages
+    // carry on their own faces.
+    memberLabel: "Member pages — here is a look inside.",
+    lead: "Members log each workout with taps and watch their counts grow. These pages show a sample member with sample numbers.",
     links: [
       { label: "Your page — today's workout and your numbers", href: "/overhaul/today" },
       { label: "The workout log — taps only, no typing", href: "/overhaul/workout" },

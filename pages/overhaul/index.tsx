@@ -95,10 +95,7 @@ export default function OverhaulGallery() {
         <Band tone="white">
           <div className="max-w-xl">
             <FormBlock
-              heading={homeCopy.form.heading}
-              label={homeCopy.form.label}
-              placeholder={homeCopy.form.placeholder}
-              buttonLabel={homeCopy.form.buttonLabel}
+              copy={homeCopy.form}
               errorText={homeCopy.form.errorText}
               fieldId="fl-gallery-guide-email-error"
             />

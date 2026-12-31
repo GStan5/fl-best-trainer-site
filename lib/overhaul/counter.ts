@@ -50,6 +50,16 @@ export function totalMemberPounds(workouts: LoggedWorkout[]): number {
   return total;
 }
 
+/**
+ * TPR-F3 (team page-review Plan A, step 6): the pounds line publishes
+ * on the proof band only when the counted total clears the config
+ * threshold — a number worth leading with. Below it the line is
+ * absent entirely: the band never prints a counted 0 as proof.
+ */
+export function memberPoundsPublishable(totalPounds: number): boolean {
+  return totalPounds >= overhaulConfig.counter.poundsDisplayThreshold;
+}
+
 /* ------------------------------------------------------------------ */
 /* Hours — the counter's second line (F-06) and its lanes (F-09/F-10)  */
 /* ------------------------------------------------------------------ */

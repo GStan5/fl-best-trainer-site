@@ -9,6 +9,7 @@ import {
   clientHoursByLane,
   countedMemberWorkouts,
   isCounterFresh,
+  memberPoundsPublishable,
   totalMemberPounds,
 } from "./counter.ts";
 import { overhaulConfig } from "./config.ts";
@@ -24,6 +25,19 @@ test("F-04/F-05: pounds sum weight x reps over logged workouts only — an unlog
     { logged: false, sets: [{ weightLb: 100, reps: 10 }] },
   ]);
   assert.equal(total, 40 * 10 + 25 * 12);
+});
+
+test("TPR-F3: the pounds line publishes only at or above the config threshold — the preview's counted 0 stays off the band", () => {
+  const threshold = overhaulConfig.counter.poundsDisplayThreshold;
+  assert.equal(memberPoundsPublishable(0), false);
+  assert.equal(memberPoundsPublishable(threshold - 1), false);
+  assert.equal(memberPoundsPublishable(threshold), true);
+  assert.equal(memberPoundsPublishable(threshold + 1), true);
+  // The preview's own counted total is below the line today.
+  assert.equal(
+    memberPoundsPublishable(totalMemberPounds(countedMemberWorkouts)),
+    false
+  );
 });
 
 test("F-06: the 845 is recomputed from its counted record — 50,700 recorded minutes across 306 classes, floored", () => {

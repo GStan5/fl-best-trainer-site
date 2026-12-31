@@ -20,12 +20,16 @@ const toneClass: Record<BandTone, string> = {
 export default function Band({
   tone = "white",
   children,
+  id,
 }: {
   tone?: BandTone;
   children: ReactNode;
+  /** Anchor target for in-page actions (e.g. the hero's guide door
+   *  scrolls to the form band, #guide-form). */
+  id?: string;
 }) {
   return (
-    <section className={toneClass[tone]}>
+    <section id={id} className={toneClass[tone]}>
       <div
         className="mx-auto px-4 py-10"
         style={{ maxWidth: "var(--fl-content-max)" }}

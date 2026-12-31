@@ -164,9 +164,13 @@ const MIN_TAP_PX = 44;
 /**
  * ROUTE MANIFEST — one entry per overhaul route. `elements` are the named
  * elements the visual layer counts exactly. `formTest` (optional) tells the
- * functional layer how to exercise the route's form: which field to fill
- * (by its label), which button submits, and the designed behaviour
- * (sendsNothing: any non-GET request on submit = FAIL).
+ * functional layer how to exercise the route's form: which fields to fill
+ * (by their labels), which button submits, and the designed behaviour —
+ * either sendsNothing (any non-GET request on submit = FAIL) or, since
+ * the Plan A build (2026-12-31), expectPost + successText: the submit
+ * must fire exactly one POST to the named route and land on the named
+ * confirmation state, and an empty submit must show the designed error
+ * (emptyErrorText) and send nothing.
  */
 const PAGES = [
   {
@@ -181,9 +185,20 @@ const PAGES = [
         count: 1,
       },
       {
-        name: "counter band showing member pounds counted (F-04)",
+        // TPR-F3 (Plan A step 6, 2026-12-31): the pounds line stays OFF
+        // the proof band until the counted total clears the config
+        // threshold — at the preview's counted 0 it must be ABSENT.
+        // Was count 1 ("counter band showing member pounds counted
+        // (F-04)") until this build; the pin now asserts the absence.
+        name: "pounds line off the proof band below the counted threshold (TPR-F3)",
         selector: "section",
         textIncludes: "pounds lifted by all members",
+        count: 0,
+      },
+      {
+        name: "PR-05 bone line, whole, on the points band (TPR-F4)",
+        selector: "section",
+        textIncludes: "improve bone density slightly",
         count: 1,
       },
       {
@@ -209,11 +224,15 @@ const PAGES = [
       { name: "page heading (h1)", selector: "h1", count: 1 },
     ],
     formTest: {
+      nameFieldLabel: "Your first name",
+      nameFillValue: "Marjorie",
       fieldLabel: "Your email",
       fillValue: "gate@example.com",
       submitLabel: "Send my guide",
       secondaryLabel: "Not now",
-      sendsNothing: true,
+      expectPost: "/api/guide-signup",
+      successText: "Your guide is on its way",
+      emptyErrorText: "This field is empty",
     },
   },
   {
@@ -230,9 +249,38 @@ const PAGES = [
         count: 1,
       },
       {
-        name: "counter band showing member pounds counted (F-04)",
+        // TPR-F3 (Plan A step 6, 2026-12-31): the pounds line stays OFF
+        // the proof band until the counted total clears the config
+        // threshold — at the preview's counted 0 it must be ABSENT.
+        // Was count 1 ("counter band showing member pounds counted
+        // (F-04)") until this build; the pin now asserts the absence.
+        name: "pounds line off the proof band below the counted threshold (TPR-F3)",
         selector: "section",
         textIncludes: "pounds lifted by all members",
+        count: 0,
+      },
+      {
+        name: "PR-05 bone line, whole, on the points band (TPR-F4)",
+        selector: "section",
+        textIncludes: "improve bone density slightly",
+        count: 1,
+      },
+      {
+        name: "coach named with his credential (TPR-F5)",
+        selector: "section",
+        textIncludes: "Gavin Stanifer",
+        count: 1,
+      },
+      {
+        name: "class band with the park and the booking door (TPR-F6)",
+        selector: "section",
+        textIncludes: "Bayfront Park",
+        count: 1,
+      },
+      {
+        name: "tracker band labelled for a non-member (TPR-F10)",
+        selector: "section",
+        textIncludes: "Member pages",
         count: 1,
       },
       { name: "point cards", selector: "article", count: 3 },
@@ -240,11 +288,15 @@ const PAGES = [
       { name: "page heading (h1)", selector: "h1", count: 1 },
     ],
     formTest: {
+      nameFieldLabel: "Your first name",
+      nameFillValue: "Marjorie",
       fieldLabel: "Your email",
       fillValue: "gate@example.com",
       submitLabel: "Send my guide",
       secondaryLabel: "Not now",
-      sendsNothing: true,
+      expectPost: "/api/guide-signup",
+      successText: "Your guide is on its way",
+      emptyErrorText: "This field is empty",
     },
   },
   {
@@ -1276,6 +1328,22 @@ async function runLoadOrder(pg, results) {
     for (const el of pg.elements) {
       if (!el.textIncludes) continue;
       const found = textOnly.includes(el.textIncludes);
+      if (el.count === 0) {
+        /* Absence pin (count 0 — first used by TPR-F3's pounds line,
+           Plan A 2026-12-31): the pin asserts the named text is NOT
+           on the page. LB-23's presence demand contradicts the pin;
+           the load-order form of an absence pin is that the text is
+           absent from the first HTML too — it may not sneak in with
+           the server document and hide behind a client-side removal. */
+        record(
+          `load order (LB-23): "${el.name}" is absent from the first HTML (absence pin)`,
+          !found ? "PASS" : "FAIL",
+          !found
+            ? `"${el.textIncludes}" absent from the server-rendered document, as the pin requires`
+            : `"${el.textIncludes}" IS in the first HTML — the absence pin (count 0) is broken at the source`
+        );
+        continue;
+      }
       record(
         `load order (LB-23): "${el.name}" is in the first HTML`,
         found ? "PASS" : "FAIL",
@@ -1467,6 +1535,46 @@ async function runFunctional(browser, pg, vp, results) {
   /* (i) exercise the manifest form. */
   if (pg.formTest) {
     const ft = pg.formTest;
+
+    /* (i-0) the empty submit: the designed error state at the field,
+       and nothing sent (TPR-F1 — the state the first pass set found
+       missing: the old form silently swallowed this submit). */
+    if (ft.emptyErrorText) {
+      const { context: c0, page: p0, bucket: b0 } = await newTestPage();
+      const sent0 = [];
+      p0.on("request", (req) => {
+        if (req.method() !== "GET" && req.method() !== "HEAD") {
+          sent0.push(`${req.method()} ${req.url()}`);
+        }
+      });
+      try {
+        await loadPage(p0, `${BASE}${pg.path}`);
+        const u0 = p0.url();
+        await p0.getByRole("button", { name: ft.submitLabel }).first().click({ timeout: 5000 });
+        await p0.waitForTimeout(600);
+        const errorVisible = await p0
+          .getByText(ft.emptyErrorText, { exact: false })
+          .first()
+          .isVisible()
+          .catch(() => false);
+        record(
+          "form: empty submit shows the designed error at the field",
+          errorVisible ? "PASS" : "FAIL",
+          errorVisible
+            ? `error text "${ft.emptyErrorText}…" is visible after an empty submit`
+            : `error text "${ft.emptyErrorText}…" NOT visible after an empty submit`
+        );
+        record(
+          "form: empty submit sends nothing and does not navigate",
+          sent0.length === 0 && p0.url() === u0 && b0.pageErrors.length === 0 ? "PASS" : "FAIL",
+          `requests: ${sent0.length ? sent0.join(" | ") : "none"}; URL before: ${u0} — after: ${p0.url()}${b0.pageErrors.length ? `; pageerrors: ${b0.pageErrors.join(" | ")}` : ""}`
+        );
+      } catch (e) {
+        record("form: empty submit", "FAIL", `threw: ${String(e.message).split("\n")[0]}`);
+      }
+      await c0.close();
+    }
+
     const { context, page, bucket } = await newTestPage();
     const sentRequests = [];
     page.on("request", (req) => {
@@ -1477,6 +1585,17 @@ async function runFunctional(browser, pg, vp, results) {
     try {
       await loadPage(page, `${BASE}${pg.path}`);
       const errorsBefore = bucket.pageErrors.length + bucket.consoleErrors.filter((e) => isLocalUrl(e.url) && !isVercelPlatformUrl(e.url)).length;
+
+      if (ft.nameFieldLabel) {
+        const nameField = page.getByLabel(ft.nameFieldLabel, { exact: false }).first();
+        await nameField.fill(ft.nameFillValue);
+        const nameValue = await nameField.inputValue();
+        record(
+          `form: field "${ft.nameFieldLabel}" fills`,
+          nameValue === ft.nameFillValue ? "PASS" : "FAIL",
+          `filled with "${ft.nameFillValue}", field now holds "${nameValue}"`
+        );
+      }
 
       const field = page.getByLabel(ft.fieldLabel, { exact: false }).first();
       await field.fill(ft.fillValue);
@@ -1491,7 +1610,21 @@ async function runFunctional(browser, pg, vp, results) {
       /* .first(): a gallery route may show the same form in two states
          (the state matrix) — the exercise fills and submits the first. */
       await page.getByRole("button", { name: ft.submitLabel }).first().click({ timeout: 5000 });
-      await page.waitForTimeout(800);
+      let successVisible = false;
+      if (ft.expectPost && ft.successText) {
+        /* Real delivery (Plan A): the submit posts to the designed
+           route and the confirmation state replaces the form. Wait
+           for the state itself, not a fixed pause — the route's saves
+           are best-effort and its answer time varies. */
+        successVisible = await page
+          .getByText(ft.successText, { exact: false })
+          .first()
+          .waitFor({ state: "visible", timeout: 15000 })
+          .then(() => true)
+          .catch(() => false);
+      } else {
+        await page.waitForTimeout(800);
+      }
       const errorsAfter = bucket.pageErrors.length + bucket.consoleErrors.filter((e) => isLocalUrl(e.url) && !isVercelPlatformUrl(e.url)).length;
 
       record(
@@ -1508,6 +1641,25 @@ async function runFunctional(browser, pg, vp, results) {
             : `non-GET request(s) fired on submit: ${sentRequests.join(" | ")}`
         );
       }
+      if (ft.expectPost) {
+        const posts = sentRequests.filter(
+          (r) => r.startsWith("POST ") && r.endsWith(ft.expectPost)
+        );
+        record(
+          `form: submit posts exactly once to the designed route (${ft.expectPost})`,
+          posts.length === 1 && sentRequests.length === 1 ? "PASS" : "FAIL",
+          sentRequests.length
+            ? `non-GET request(s) on submit: ${sentRequests.join(" | ")}`
+            : "no non-GET request fired on submit — the delivery is not wired"
+        );
+        record(
+          "form: confirmation state shows after submit",
+          successVisible ? "PASS" : "FAIL",
+          successVisible
+            ? `confirmation text "${ft.successText}" is visible`
+            : `confirmation text "${ft.successText}" NOT visible after submit`
+        );
+      }
       record(
         "form: submit produces no page errors",
         errorsAfter === errorsBefore ? "PASS" : "FAIL",
@@ -1521,14 +1673,25 @@ async function runFunctional(browser, pg, vp, results) {
         try {
           await loadPage(p2, `${BASE}${pg.path}`);
           const u2 = p2.url();
+          const submitsBefore = await p2.getByRole("button", { name: ft.submitLabel }).count();
           await p2.getByRole("button", { name: ft.secondaryLabel }).first().click({ timeout: 5000 });
           await p2.waitForTimeout(600);
+          const submitsAfter = await p2.getByRole("button", { name: ft.submitLabel }).count();
           const ok = p2.url() === u2 && b2.pageErrors.length === 0;
           record(
             `form: secondary button "${ft.secondaryLabel}" is safe to tap`,
             ok ? "PASS" : "FAIL",
             `URL before: ${u2} — after: ${p2.url()}${b2.pageErrors.length ? `; pageerrors: ${b2.pageErrors.join(" | ")}` : "; no page errors"}`
           );
+          if (ft.expectPost) {
+            /* TPR-F2: "Not now" dismisses the form — the tapped form's
+               submit button is gone from the page afterwards. */
+            record(
+              `form: secondary button "${ft.secondaryLabel}" dismisses the form (TPR-F2)`,
+              submitsAfter === submitsBefore - 1 ? "PASS" : "FAIL",
+              `"${ft.submitLabel}" buttons before: ${submitsBefore} — after "${ft.secondaryLabel}": ${submitsAfter}`
+            );
+          }
         } catch (e) {
           record(`form: secondary button "${ft.secondaryLabel}" is safe to tap`, "FAIL", `threw: ${String(e.message).split("\n")[0]}`);
         }

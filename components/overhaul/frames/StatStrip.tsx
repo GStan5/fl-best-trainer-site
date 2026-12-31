@@ -13,10 +13,18 @@ export interface Stat {
 export default function StatStrip({
   stats,
   method,
+  methodDetail,
+  methodDetailLabel,
   notes,
 }: {
   stats: Stat[];
   method?: string;
+  /** TPR-F3: the full published counting method, one tap deep on the
+   *  same band — the short method sentence prints beside the number
+   *  (PR-20), and every word of the full method stays on the band
+   *  under this disclosure, never on another page. */
+  methodDetail?: string;
+  methodDetailLabel?: string;
   /** Extra counted lines that ride on the same band, under the method
    *  line (e.g. the F-07 average-age line, present only when its rule
    *  allows it to publish). */
@@ -43,6 +51,14 @@ export default function StatStrip({
         ))}
         {method ? (
           <p className="w-full text-[color:var(--fl-color-white)]">{method}</p>
+        ) : null}
+        {methodDetail ? (
+          <details className="w-full">
+            <summary className="inline-flex min-h-[44px] cursor-pointer items-center font-bold text-[color:var(--fl-color-white)]">
+              {methodDetailLabel}
+            </summary>
+            <p className="mt-1 text-[color:var(--fl-color-white)]">{methodDetail}</p>
+          </details>
         ) : null}
         {notes?.map((n) => (
           <p key={n} className="w-full text-[color:var(--fl-color-white)]">

@@ -358,6 +358,80 @@ async function captureRoute(browser, route, packDir) {
     await ctx.close();
   }
 
+  /* --- menu Search, exercised (TPR-F11 coverage leg) ---
+     Pass set #1 could not judge the phone menu's Search: the pack
+     never used it. This exercise opens the menu at phone size, types
+     a real query ("guide") into the Search field, presses Enter, and
+     records exactly what the page does — results, navigation, or
+     nothing — as an interaction entry with its own screenshot, so
+     the next pass set judges the behaviour from evidence. */
+  {
+    const ctx = await browser.newContext({
+      viewport: { width: WALK_VIEWPORT.width, height: WALK_VIEWPORT.height },
+      isMobile: true,
+      hasTouch: true,
+    });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    const entry = {
+      n: manifest.interactions.length + 1,
+      tag: "input",
+      label: "Search (phone menu) — exercised with the query \"guide\"",
+      href: null,
+      type: "search",
+      expandedBefore: null,
+      expandedAfter: null,
+      urlAfter: null,
+      navigated: false,
+      screenshot: null,
+      errors,
+      note: "",
+    };
+    try {
+      await page.goto(`${BASE}${route}`, {
+        waitUntil: "networkidle",
+        timeout: 60000,
+      });
+      await page.waitForTimeout(400);
+      const before = page.url();
+      await page.getByRole("button", { name: "Menu" }).click({ timeout: 5000 });
+      await page.waitForTimeout(500);
+      const search = page.locator("#fl-menu-search");
+      if ((await search.count()) === 0) {
+        entry.note = "menu Search field (#fl-menu-search) not found after opening the menu";
+      } else {
+        await search.fill("guide");
+        await search.press("Enter");
+        await page.waitForTimeout(1000);
+        await page
+          .waitForLoadState("networkidle", { timeout: 8000 })
+          .catch(() => {});
+        entry.urlAfter = page.url();
+        entry.navigated = entry.urlAfter !== before;
+        const shot = "states/menu-search-exercised.png";
+        await page.screenshot({ path: path.join(packDir, shot) });
+        entry.screenshot = shot;
+        manifest.files.states.push(shot);
+        entry.visibleTextAfter = await page
+          .evaluate(() =>
+            (document.body.innerText || "")
+              .replace(/\s+/g, " ")
+              .trim()
+              .slice(0, 200)
+          )
+          .catch(() => "");
+        entry.note = entry.navigated
+          ? `search submitted: navigated to ${entry.urlAfter}`
+          : "search typed and submitted: the page did not navigate and showed no results — the field records nothing and answers nothing (the behaviour pass set #1 could not see)";
+      }
+    } catch (e) {
+      entry.note = `${entry.note} search exercise error: ${e.message.split("\n")[0]}`.trim();
+    }
+    manifest.interactions.push(entry);
+    await ctx.close();
+  }
+
   /* --- forms, filled as the persona --- */
   {
     const ctx = await browser.newContext({
