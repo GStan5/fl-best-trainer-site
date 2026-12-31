@@ -4,6 +4,9 @@ import Header from "../../components/overhaul/frames/Header";
 import Band from "../../components/overhaul/frames/Band";
 import Card from "../../components/overhaul/frames/Card";
 import FormBlock from "../../components/overhaul/frames/FormBlock";
+import PhotoFrame from "../../components/overhaul/frames/PhotoFrame";
+import VideoFrame from "../../components/overhaul/frames/VideoFrame";
+import TeachingFrame from "../../components/overhaul/frames/TeachingFrame";
 import { typeClass } from "../../lib/overhaul/tokens";
 import { GALLERY_ELEMENTS, homeCopy, type GalleryElement } from "../../lib/overhaul/gallery";
 import {
@@ -218,6 +221,46 @@ export default function OverhaulGallery() {
           <Card on="white" title="Card frame">
             Square edge. No shade. One line edge all round.
           </Card>
+        </div>
+      </Band>
+
+      {/* Gallery Plan A "Frames for the missing media" (owner-verdict
+          diagnosis 2026-12-31, RANK 1): the bench gains the frames
+          the system lacked. Photo frame in BOTH states — filled with
+          brandphoto11.jpg (Gavin's standing headshot; shot list item
+          2's interim seat, named honestly as such) and a placeholder
+          naming shot list item 1. Video frame as a placeholder
+          naming shot list item 5 (no real video exists yet).
+          Teaching frame: the method + the lat pulldown worked end
+          to end, from the seed's own exercise record. */}
+      <ElementLabel el={byId("photo-frame")} />
+      <Band tone="bone">
+        <div className="grid gap-6 md:grid-cols-2">
+          <div data-element="photo-frame" data-zone="system">
+            <PhotoFrame
+              src="/images/brandphoto11.jpg"
+              alt="Gavin Stanifer, head and shoulders, smiling at the camera."
+              width={3024}
+              height={4032}
+              awaiting="Gavin portrait"
+              caption="Filled state — a real photo: brandphoto11.jpg, Gavin's standing headshot. It seats here until he replaces it with a new portrait (shot list item 2)."
+            />
+          </div>
+          <PhotoFrame awaiting="Gavin coaching at Bayfront Park, wide" caption="Placeholder state — shot list item 1: Gavin in frame at the park, the class setting readable, clients out of frame. Class clients are never photographed." />
+        </div>
+      </Band>
+
+      <ElementLabel el={byId("video-frame")} />
+      <Band tone="white">
+        <div data-element="video-frame" data-zone="system" className="max-w-xl">
+          <VideoFrame awaiting="A short hello video, 20 to 30 seconds — Gavin to camera, the today-page greeting in his own words" caption="Placeholder state — shot list item 5. No real video exists yet, so the placeholder is the proof." />
+        </div>
+      </Band>
+
+      <ElementLabel el={byId("teaching-frame")} />
+      <Band tone="bone">
+        <div data-element="teaching-frame" data-zone="system">
+          <TeachingFrame />
         </div>
       </Band>
 

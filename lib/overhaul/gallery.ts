@@ -141,6 +141,49 @@ export const GALLERY_ELEMENTS: GalleryElement[] = [
     component: "components/overhaul/frames/Card.tsx",
   },
   {
+    // Gallery Plan A "Frames for the missing media" (owner-verdict
+    // diagnosis 2026-12-31, RANK 1; Part 2b Gate 2): the photo frame
+    // the library lacked. Proved in both states — filled with a real
+    // brand photo (brandphoto11.jpg, Gavin's standing headshot, shot
+    // list item 2's interim seat) and as a labelled placeholder
+    // naming shot list item 1.
+    id: "photo-frame",
+    name: "Photo frame",
+    zone: "system",
+    graduatesTo: "All pages",
+    selling: false,
+    lane: "showcase",
+    states: ["filled — real photo", "placeholder — shot named"],
+    component: "components/overhaul/frames/PhotoFrame.tsx",
+  },
+  {
+    // Gallery Plan A (as above; Part 2b Gate 2): the video frame.
+    // No real video exists yet, so the proof is the placeholder
+    // state, naming shot list item 5.
+    id: "video-frame",
+    name: "Video frame",
+    zone: "system",
+    graduatesTo: "All pages",
+    selling: false,
+    lane: "showcase",
+    states: ["placeholder — video named"],
+    component: "components/overhaul/frames/VideoFrame.tsx",
+  },
+  {
+    // Gallery Plan A (as above; Part 2b Gate 3): the teaching frame —
+    // the method as a reusable element, extracted from the workout
+    // page, with the lat pulldown worked end to end from the seed's
+    // own exercise record.
+    id: "teaching-frame",
+    name: "Teaching frame",
+    zone: "system",
+    graduatesTo: "All pages",
+    selling: false,
+    lane: "showcase",
+    states: ["default — method + lat pulldown worked example"],
+    component: "components/overhaul/frames/TeachingFrame.tsx",
+  },
+  {
     // TPR-G1 + TPR-G3: the counter frame of record. The band's
     // composition (gold display numeral, the counting method on
     // the surface) is a system-zone record now, not a selling

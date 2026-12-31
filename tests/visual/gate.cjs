@@ -241,6 +241,34 @@ const PAGES = [
         count: 2,
       },
       { name: "page heading (h1)", selector: "h1", count: 1 },
+      {
+        // Gallery Plan A "Frames for the missing media" (2026-12-31):
+        // the photo frame's placeholder state, naming shot list
+        // item 1 — exactly one placeholder photo slot on the bench.
+        name: "photo frame placeholder naming its shot (gallery Plan A)",
+        selector: "section",
+        textIncludes: "photograph to come",
+        count: 1,
+      },
+      {
+        name: "video frame placeholder naming its video (gallery Plan A)",
+        selector: "section",
+        textIncludes: "video to come",
+        count: 1,
+      },
+      {
+        name: "teaching frame method line (gallery Plan A)",
+        selector: "section",
+        textIncludes: "Squeeze, HOLD",
+        count: 1,
+      },
+      {
+        // The photo frame's filled state: exactly one real <img> on
+        // the bench (brandphoto11.jpg, shot list item 2 interim).
+        name: "photo frame filled state — one real image (gallery Plan A)",
+        selector: "img",
+        count: 1,
+      },
     ],
     formTest: {
       nameFieldLabel: "Your first name",
