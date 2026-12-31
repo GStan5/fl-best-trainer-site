@@ -48,6 +48,19 @@ import { homeCopy } from "../../lib/overhaul/gallery";
 // home page. No photograph is rendered anywhere by this build —
 // both photo slots stay fenced on Gavin supplying a real one
 // (TPR-F8), and no empty slot stands in their place.
+//
+// Plan A loop 4 ("One proof, spoken once", pass set #3's top-ranked
+// plan, built 2026-12-31) is applied in these same shared sections:
+// TPR-F16 — the Ozzie Berling review is spoken once. The hero carries
+// a short verified excerpt of the review (cut in code from the one
+// coach copy source in lib/overhaul/gallery.ts, never retyped); the
+// coach band retains the full review, whole, with its link and
+// rating. Everything set #3 scored stays untouched in substance —
+// the Avatar Fit PASS is protected (no display numeral, counter
+// band, or member tour returns; the hero's teacher line and excerpt
+// keep the first screen's human elements). The program door
+// (PLAN-029) and both photographs (Gavin) stay fenced, unbuilt,
+// with no slot rendered.
 
 export function HeroBand({ asPageHeadline = false }: { asPageHeadline?: boolean }) {
   const { hero, coach } = homeCopy;
@@ -66,13 +79,18 @@ export function HeroBand({ asPageHeadline = false }: { asPageHeadline?: boolean 
       <p className={`${typeClass.l3} mt-2 max-w-xl`}>{hero.sub}</p>
       {/* TPR-F14 (Plan A round 2, step 1): the first screen carries a
           person — the named-teacher line in the support lines, and
-          the verified review line as the second human element (the
-          coach band below carries the same line with its listing
-          link and rating, one source). No photo slot is rendered:
-          the coaching photograph stays fenced on Gavin (TPR-F8). */}
+          the verified review line as the second human element. No
+          photo slot is rendered: the coaching photograph stays
+          fenced on Gavin (TPR-F8).
+          TPR-F16 (Plan A loop 4, "One proof, spoken once"): the
+          hero's line is now the SHORT EXCERPT of the review, cut in
+          code from the one coach copy source — the full review is
+          read once, in the coach band below, with its listing link
+          and rating. The excerpt keeps the first screen's second
+          human element; nothing else in the hero changes. */}
       <p className={`${typeClass.l3} mt-2 max-w-xl`}>{hero.teacherLine}</p>
       <p className={`${typeClass.l3} mt-2 max-w-xl`}>
-        “{coach.quote}” — {coach.credit}
+        “{coach.quoteExcerpt}…” — {coach.credit}
       </p>
       <a
         href={hero.actionHref}
@@ -209,6 +227,9 @@ export function CoachBand() {
         {coach.nameLine}
       </p>
       <p className={`${typeClass.l3} mt-2`}>{coach.line}</p>
+      {/* TPR-F16 (Plan A loop 4): the FULL review stands here, whole —
+          this band is its one home on the page; the hero carries the
+          short excerpt only, so the proof is spoken once. */}
       <blockquote className="mt-5 max-w-xl">
         <p className={typeClass.l3}>“{coach.quote}”</p>
         <p className="mt-2">

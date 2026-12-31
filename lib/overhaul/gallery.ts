@@ -125,6 +125,21 @@ export const GALLERY_ELEMENTS: GalleryElement[] = [
  * words at these exact lengths; the home page assembles them unchanged.
  * In her words, at a 3rd-grade reading level (Q-08).
  */
+
+// TPR-F16 (Plan A loop 4, "One proof, spoken once", pass set #3's
+// top-ranked plan, built 2026-12-31): Ozzie Berling's Google review is
+// held ONCE, here — the full sentence the coach band quotes. The
+// hero's line is an excerpt OF THIS STRING, cut from it in code (the
+// first clause, up to " and have noticed"), never retyped and never
+// paraphrased, so the two appearances can never drift apart and the
+// full review is read exactly once on the page (KANE3-1).
+const berlingReviewFull =
+  "I have been training with Gavin for over six months and have noticed a significant improvement in my strength, toning, balance, and flexibility.";
+const berlingReviewExcerpt = berlingReviewFull.slice(
+  0,
+  berlingReviewFull.indexOf(" and have noticed"),
+);
+
 export const homeCopy = {
   hero: {
     headline: "Strong for life, at home",
@@ -137,6 +152,9 @@ export const homeCopy = {
     // first screen carries a person before any apparatus. The hero's
     // second human element is the verified review line itself,
     // read from the coach copy below (one source, never retyped).
+    // TPR-F16 (loop 4): that line is now the short excerpt of the
+    // review (quoteExcerpt below); the full review stands in the
+    // coach band only, so the proof is spoken once.
     teacherLine: "Gavin Stanifer teaches older adults in Longboat Key.",
     // The hero's action scrolls to this page's own guide form — one
     // element, one behaviour (the header keeps the site-wide /guide
@@ -231,8 +249,12 @@ export const homeCopy = {
     // at render, never typed here. The one-sentence how-we-count and
     // the full count ride with this sentence (config counter keys).
     hoursSentence: "hours of classes taught, counted one by one.",
-    quote:
-      "I have been training with Gavin for over six months and have noticed a significant improvement in my strength, toning, balance, and flexibility.",
+    quote: berlingReviewFull,
+    // The hero's excerpt of the same review (TPR-F16): the first
+    // clause only, cut from the full text above in code — her words,
+    // attributed the same way. The full review is kept in the coach
+    // band (the quote field above) and read nowhere else on the page.
+    quoteExcerpt: berlingReviewExcerpt,
     credit: "Ozzie Berling, Google review",
     creditHref:
       "https://www.google.com/maps/place/?q=place_id:ChIJBeKJaOk0m4URoAJ6kSwV3HQ",

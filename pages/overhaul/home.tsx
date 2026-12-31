@@ -25,6 +25,17 @@ import {
 // band's verbatim review. No photograph is rendered — both photo
 // slots stay fenced on Gavin (TPR-F8), with no empty slot shown.
 //
+// Team page-review Plan A loop 4 (pass set #3's top-ranked plan,
+// built 2026-12-31): "One proof, spoken once" — TPR-F16: the hero
+// now carries a short verified excerpt of the Ozzie Berling review
+// (cut in code from the one coach copy source, never retyped); the
+// full review is retained in the coach band and read nowhere else
+// on the page. Set #3's Avatar Fit PASS is protected — no display
+// numeral, counter band, or member tour returns, and the first
+// screen's human elements (teacher line + excerpt) remain. The
+// program door stays fenced to PLAN-029; both photographs stay
+// fenced on Gavin, with no slot rendered.
+//
 // Team page-review Plan A (built 2026-12-31): the guide form is wired
 // to the business's live guide delivery route (/api/guide-signup —
 // the route the live /guide form uses), with its designed states;
