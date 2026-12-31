@@ -12,12 +12,21 @@ import { typeClass } from "../../../lib/overhaul/tokens";
 import EffortChips, { type Effort } from "./EffortChips";
 
 // THE EXERCISE CARD — the workout logger's core (method spec, 2026-12-29).
-// Content in the spec's exact order:
+// Content in the method spec's order, AS AMENDED on the record by The
+// Look-Over (pass set #2 on /overhaul/workout, Plan A "The tool first,
+// adopted", 2026-12-30 — see the build record below):
 //   1. the recommendation ABOVE (sets x reps, plus the weekly cue slot)
-//   2. the explanation — how to do the motion
-//   3. the target muscle AND the muscles to keep out of it
-//   4. the sets, with her log
-// (Item 5, the system recap, is the page-level strip — always on screen.)
+//   2. the sets, with her log
+//   3. the teaching, below the sets, as "the method for this one" —
+//      the explanation, then the target muscle AND the muscles to
+//      keep out of it, intact and in their internal order
+// (Item 5 of the spec, the system recap, is the page-level strip —
+// always on screen, unchanged.)
+// The spec as first written (2026-12-29) ran the teaching (its items
+// 2 + 3) above the sets; the amendment moves the sets above it. The
+// amendment text rides this build's landing packet and is written
+// into the method spec itself by the Landing role in the same landing
+// (Stan's condition: page and spec never silently diverge).
 //
 // THE LOGGER — taps, never typing: last session's weight sits greyed out
 // (the ghost); one tap confirms it. Weight moves in config-step taps
@@ -50,6 +59,33 @@ import EffortChips, { type Effort } from "./EffortChips";
 // tap, the "Last time" line and the ghost carry it and the readout
 // retires; once logged, the line reads "✓ logged" with no number and
 // the readout — the steppers' working value — is the one statement.
+//
+// THE LOOK-OVER, pass set #2 Plan A — "The tool first, adopted"
+// (2026-12-30; built on grim/overhaul-loop, PUSH HELD under the
+// PERFECT-before-preview rule, spec Part 3b):
+// TPR-W5 — answered whole by the deliberate card-order amendment:
+// the sets lead each card and the teaching stands below them as
+// "the method for this one," intact and unreworded. Set #2 judged
+// the set #1 build's compression an honest limit — the first ghost
+// still stood 380px below the first screen, the remaining distance
+// being the teaching block itself — and took up the tool-first
+// order (set #1's Plan C substance; Krug's set #1 dissent) as this
+// round's Plan A. Bell's dissent for the smaller amendment is
+// carried in the plan's own terms, not dismissed: the coach's cue
+// box stays at the card's head, above the sets, so the person —
+// and his weekly safety cue — still opens the card; the system
+// recap strip stays on screen at all times at her feet; and the
+// teaching, keep-out lines included, stands whole on the same card
+// directly below the sets, under its own name — not cut, not
+// collapsed, not behind a tap. Stan's condition binds: the
+// amendment is written into the method spec itself in the same
+// build — its text rides this build's landing packet for the
+// Landing role to land in
+// ~/workspace/stan/strength-for-life-method-2026-12-29.md.
+// The desktop composition (TPR-W7) is kept: at lg the grid sets
+// the sets in the left measure and the teaching in the right,
+// side by side; the DOM order is now the amended order, so the
+// phone stacks head → sets → teaching.
 
 interface SetState {
   weightLb: number | null; // null = not yet confirmed (ghost still showing)
@@ -128,23 +164,15 @@ export default function ExerciseCard({
         </p>
       ) : null}
 
-      {/* TPR-W7: on desktop the teaching and the sets compose side by
-          side — sets in the left measure, teaching in the right. On
-          the phone they stack in the spec's order, as written here. */}
+      {/* TPR-W7 composition, in the amended order (TPR-W5): at lg
+          the sets and the teaching compose side by side — sets in
+          the left measure, teaching in the right. The DOM order is
+          the amended spec order — the sets lead, the teaching below
+          them — so on the phone the card stacks head → sets →
+          teaching. */}
       <div className="lg:grid lg:grid-cols-5 lg:gap-8">
-        <div className="lg:col-span-2 lg:col-start-4 lg:row-start-1">
-          {/* 2 — how to do the motion */}
-          <p className={`${typeClass.l3} mt-2 lg:mt-0`}>{exercise.howTo}</p>
-
-          {/* 3 — the muscle, both ways */}
-          <p className={`${typeClass.l3} mt-2`}>
-            <strong>Target:</strong> {exercise.targetMuscle}
-          </p>
-          <p className={`${typeClass.l3} mt-1`}>{exercise.keepOut}</p>
-        </div>
-
-        {/* 4 — the sets, with her log */}
-        <div className="mt-4 space-y-5 lg:col-span-3 lg:col-start-1 lg:row-start-1 lg:mt-0">
+        {/* The sets, with her log — they lead the card now */}
+        <div className="mt-2 space-y-5 lg:col-span-3 lg:col-start-1 lg:row-start-1 lg:mt-0">
         {sets.map((set, idx) => {
           const ghost = exercise.sets[idx];
           const confirmed = set.weightLb !== null;
@@ -258,6 +286,23 @@ export default function ExerciseCard({
             </div>
           );
         })}
+        </div>
+
+        {/* The teaching, below the sets — "the method for this one."
+            Its words and its internal order (the explanation, the
+            target muscle, the muscles to keep out of it) are the
+            spec's, intact and unreworded; only their place on the
+            card moved (TPR-W5, the tool-first amendment). */}
+        <div className="mt-6 lg:col-span-2 lg:col-start-4 lg:row-start-1 lg:mt-0">
+          <h3 className={typeClass.l2}>The method for this one</h3>
+          {/* how to do the motion */}
+          <p className={`${typeClass.l3} mt-2`}>{exercise.howTo}</p>
+
+          {/* the muscle, both ways */}
+          <p className={`${typeClass.l3} mt-2`}>
+            <strong>Target:</strong> {exercise.targetMuscle}
+          </p>
+          <p className={`${typeClass.l3} mt-1`}>{exercise.keepOut}</p>
         </div>
       </div>
 

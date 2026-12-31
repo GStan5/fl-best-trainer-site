@@ -423,6 +423,10 @@ const PAGES = [
     // effort openers absent (TPR-W6), and the coach named on the cue
     // (TPR-W8). The flow rows (TPR-W3/W4) are post-click states — the
     // capture pack's states prove them, not load-time pins.
+    // Pass set #2's Plan A ("The tool first, adopted", 2026-12-31) adds
+    // one pin: the teaching stands below the sets under its own name on
+    // each card (TPR-W5 — the method-spec card-order amendment, on the
+    // record). The order itself is read from the pack's words, not pins.
     path: "/overhaul/workout",
     slug: "overhaul-workout",
     elements: [
@@ -493,6 +497,16 @@ const PAGES = [
         selector: "p",
         textIncludes: "From your coach, Gavin Stanifer",
         count: 1,
+      },
+      {
+        // TPR-W5 (pass set #2 Plan A, "The tool first, adopted"): the
+        // teaching stands below the sets under its own name — the
+        // method-spec card-order amendment, on the record. One
+        // heading per card, both cards.
+        name: "the method named below the sets on each card (TPR-W5)",
+        selector: "article",
+        textIncludes: "The method for this one",
+        count: 2,
       },
     ],
   },

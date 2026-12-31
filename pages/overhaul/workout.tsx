@@ -24,6 +24,17 @@ import { seedWorkout } from "../../lib/overhaul/seed";
 // screen as the teaching above them allows. The teaching itself is
 // intact and in the method spec's order; nothing was cut to make the
 // distance.
+//
+// THE LOOK-OVER, pass set #2 Plan A — "The tool first, adopted"
+// (2026-12-30; built on grim/overhaul-loop, PUSH HELD, Part 3b):
+// set #2 judged that compression an honest limit (the first ghost
+// still stood 380px below the first screen) and amended the method
+// spec's card order on the record: the sets now lead each card and
+// the teaching stands below them as "the method for this one"
+// (TPR-W5 answered whole; the amendment text rides the build's
+// landing packet into the method spec itself — Stan's condition).
+// The page head's compression above stands as built; what changed
+// is the card's order, in ExerciseCard.
 
 export default function OverhaulWorkout() {
   return (
