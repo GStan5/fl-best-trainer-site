@@ -42,6 +42,7 @@ const NAV = [
 
 export default function Header({
   demoPhoneMenuOpen = false,
+  headerAction: headerActionOverride,
 }: {
   /**
    * Gallery demo instance (showcase only): renders THIS component with
@@ -61,10 +62,21 @@ export default function Header({
    * only inside this demo instance.
    */
   demoPhoneMenuOpen?: boolean;
+  /**
+   * Per-page header action (workout Plan A, 2026-12-31): a page
+   * whose audience is not the guide's audience may name its own
+   * one action — the config action ("Get the free guide") courts
+   * a stranger; a member mid-workout is already in, and her
+   * header action is the door her work feeds (her entries).
+   * Pages that pass nothing get the config action, unchanged.
+   */
+  headerAction?: { label: string; href: string };
 }) {
   const [menuOpen, setMenuOpen] = useState(demoPhoneMenuOpen);
   const { pathname } = useRouter();
-  const { headerAction, whereLines, hoursLines } = overhaulConfig.site;
+  const { headerAction: configHeaderAction, whereLines, hoursLines } =
+    overhaulConfig.site;
+  const headerAction = headerActionOverride ?? configHeaderAction;
 
   /* The demo hold (TPR-G5): in the demo instance, link clicks are
      held on the bench. Undefined on the real header — every page's

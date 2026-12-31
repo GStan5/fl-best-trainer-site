@@ -9,6 +9,7 @@ import {
 } from "../../../lib/overhaul/tracker";
 import type { SeedExercise } from "../../../lib/overhaul/seed";
 import { typeClass } from "../../../lib/overhaul/tokens";
+import DemoSlot from "./DemoSlot";
 import EffortChips, { type Effort } from "./EffortChips";
 
 // THE EXERCISE CARD — the workout logger's core (method spec, 2026-12-29).
@@ -86,6 +87,26 @@ import EffortChips, { type Effort } from "./EffortChips";
 // the sets in the left measure and the teaching in the right,
 // side by side; the DOM order is now the amended order, so the
 // phone stacks head → sets → teaching.
+//
+// THE OWNER-VERDICT BUILD — workout Plan A "Show the movement"
+// (owner-verdict diagnosis 2026-12-31; Gavin's FAIL on the pushed
+// pages, Business Record #478's diagnosis — built 2026-12-31):
+// TPR-W10 — a demonstration slot at every card's head (DemoSlot:
+// the movement's start and finish positions, labelled with the
+// shot each awaits; shot list items 3 and 4). The method text
+// stands UNTOUCHED — it passed the diagnosis as his actual
+// teaching.
+// TPR-W11 — the scaffolding compresses: a set she has logged
+// collapses to one line ("Set 1 — 40 pounds × 10 ✓"), so the
+// page's length is the work, not the repetition. Presentation
+// only: the line is one tap to reopen, the steppers and the
+// ghost behave exactly as before, and a set she confirms by
+// stepping stays open while she is mid-adjustment — it
+// collapses when she taps "Done changing" or confirms by the
+// ghost ("Tap if the same" = this set stands as it was).
+// TPR-W9's one-statement rule survives the collapse: the line
+// states the set's weight and reps once, and the readout
+// stands only inside the reopened block.
 
 interface SetState {
   weightLb: number | null; // null = not yet confirmed (ghost still showing)
@@ -121,6 +142,11 @@ export default function ExerciseCard({
   const [effort, setEffort] = useState<Effort | null>(null);
   const [note, setNote] = useState("");
   const [showNote, setShowNote] = useState(false);
+  // TPR-W11: a logged set stands collapsed to one line unless she
+  // has reopened it to change it. A set confirmed by stepping
+  // opens itself (she is mid-adjustment); a set confirmed by the
+  // ghost never opens — it collapses on the tap.
+  const [openSets, setOpenSets] = useState<Record<number, boolean>>({});
 
   const loggedCount = sets.filter((s) => s.weightLb !== null).length;
 
@@ -138,9 +164,14 @@ export default function ExerciseCard({
     );
 
   /** Steppers work from the ghost value when she has not confirmed yet —
-   *  using one IS the confirmation (the weight becomes hers). */
+   *  using one IS the confirmation (the weight becomes hers). A set
+   *  confirmed this way stays open (TPR-W11): she is mid-adjustment,
+   *  and the block folds only when she says she is done changing it. */
   const stepSetWeight = (idx: number, direction: 1 | -1) => {
     const current = sets[idx].weightLb ?? exercise.sets[idx].lastWeightLb;
+    if (sets[idx].weightLb === null) {
+      setOpenSets((prev) => ({ ...prev, [idx]: true }));
+    }
     updateSet(idx, { weightLb: stepWeight(current, direction) });
   };
 
@@ -164,6 +195,12 @@ export default function ExerciseCard({
         </p>
       ) : null}
 
+      {/* TPR-W10 — the demonstration slot at the card's head: the
+          movement's start and finish positions, each frame labelled
+          with the shot it awaits (workout Plan A — on this page the
+          slot is the teaching's medium). */}
+      <DemoSlot exercise={exercise} />
+
       {/* TPR-W7 composition, in the amended order (TPR-W5): at lg
           the sets and the teaching compose side by side — sets in
           the left measure, teaching in the right. The DOM order is
@@ -177,6 +214,39 @@ export default function ExerciseCard({
           const ghost = exercise.sets[idx];
           const confirmed = set.weightLb !== null;
           const shownWeight = set.weightLb ?? ghost.lastWeightLb;
+          if (confirmed && !openSets[idx]) {
+            // TPR-W11 — the completed set, collapsed to one line:
+            // the set, its weight and reps, and the done mark —
+            // stated once (TPR-W9's rule, carried into the line).
+            // The line is a button: one tap reopens the set's
+            // block, steppers and all, exactly as it stood.
+            return (
+              <div
+                key={idx}
+                className="border-t border-[color:var(--fl-color-line)] pt-4"
+              >
+                <button
+                  type="button"
+                  onClick={() =>
+                    setOpenSets((prev) => ({ ...prev, [idx]: true }))
+                  }
+                  aria-label={`Set ${idx + 1} logged: ${shownWeight} ${weightUnitWord}, ${set.reps} reps. Tap to change it.`}
+                  className="flex min-h-[48px] w-full flex-wrap items-center gap-3 text-left"
+                >
+                  <span className={typeClass.l2}>
+                    Set {idx + 1} — {shownWeight} {weightUnitWord} ×{" "}
+                    {set.reps}{" "}
+                    <span className="text-[color:var(--fl-color-sage)]">
+                      ✓
+                    </span>
+                  </span>
+                  <span className="font-bold text-[color:var(--fl-color-door)]">
+                    Change
+                  </span>
+                </button>
+              </div>
+            );
+          }
           return (
             <div
               key={idx}
@@ -283,6 +353,21 @@ export default function ExerciseCard({
                   the effort question is asked at the exercise level
                   below and at the workout level behind Finish, the
                   two levels the method spec names. */}
+
+              {confirmed ? (
+                // TPR-W11: a reopened (or stepper-confirmed) set
+                // folds back to its one line when she is done
+                // changing it — the collapse is hers to close.
+                <button
+                  type="button"
+                  onClick={() =>
+                    setOpenSets((prev) => ({ ...prev, [idx]: false }))
+                  }
+                  className="mt-3 min-h-[48px] font-bold text-[color:var(--fl-color-door)]"
+                >
+                  Done changing
+                </button>
+              ) : null}
             </div>
           );
         })}

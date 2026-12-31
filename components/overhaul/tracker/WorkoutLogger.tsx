@@ -36,6 +36,18 @@ import ExerciseCard from "./ExerciseCard";
 // never unmounted) behind every later phase, so going back returns to
 // the sets exactly as she left them — an accidental Finish tap no
 // longer strands the logging state.
+//
+// THE OWNER-VERDICT BUILD — workout Plan A "Show the movement"
+// (owner-verdict diagnosis 2026-12-31, /overhaul/workout (e): the
+// only door was "Finish workout" — a completion, not an invitation —
+// and it led nowhere):
+// TPR-W12 — Finish gains its payoff panel. The done state opens with
+// what she just did, counted in one sentence (her logged sets, the
+// entries they earned, her new balance), and the door to her entries
+// stands as the panel's invitation, its promise stated in the door's
+// own words: "See what today added to your record" (Part 2b Gate 4 —
+// every door earns its click; this one is earned by the work counted
+// in the sentence above it).
 
 type Phase = "logging" | "confirm-end" | "feedback" | "done" | "ended-empty";
 
@@ -228,6 +240,9 @@ export default function WorkoutLogger() {
       ) : null}
 
       {phase === "done" ? (
+        // TPR-W12 — the payoff panel: what she just did, counted in
+        // one sentence, then the entries door carrying its promise
+        // in its own words as the panel's invitation.
         <div className={phaseCardClass}>
           <p
             className={`${typeClass.l1} text-[color:var(--fl-color-sage)]`}
@@ -236,15 +251,15 @@ export default function WorkoutLogger() {
             ✓ {overhaulConfig.counter.completionPhrase}
           </p>
           <p className={`${typeClass.l3} mt-3`}>
-            You earned {earned} entries for this workout. Your balance is
-            now {newBalance} entries.
+            Today you logged {totalLogged} sets, earned {earned} entries
+            for them, and your balance is now {newBalance} entries.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
+            <a href="/overhaul/entries" className={primaryButtonClass}>
+              See what today added to your record
+            </a>
             <a href="/overhaul/today" className={secondaryButtonClass}>
               Back to your page
-            </a>
-            <a href="/overhaul/entries" className={secondaryButtonClass}>
-              See your entries
             </a>
           </div>
         </div>

@@ -19,7 +19,15 @@ import { overhaulConfig } from "../../lib/overhaul/config";
 // overhaul's :focus outline to it (Door, the approved tappable colour) so
 // the legacy --royal-light outline never reaches an overhaul surface.
 
-export default function Shell({ children }: { children: ReactNode }) {
+export default function Shell({
+  children,
+  headerAction,
+}: {
+  children: ReactNode;
+  /** A page may name its own header action (see Header's prop —
+   *  workout Plan A, 2026-12-31). Omitted: the config action. */
+  headerAction?: { label: string; href: string };
+}) {
   const { whereLines, hoursLines, legalLine } = overhaulConfig.site;
   return (
     <div
@@ -39,7 +47,7 @@ export default function Shell({ children }: { children: ReactNode }) {
           content="default"
         />
       </Head>
-      <Header />
+      <Header headerAction={headerAction} />
       <main className="pt-16">{children}</main>
       <InstallOffer />
       <footer className="bg-[var(--fl-color-bone)] p-3">

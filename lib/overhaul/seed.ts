@@ -27,6 +27,13 @@ export interface SeedExercise {
   /** Reps she aims for each set (her lane's target; pre-fills the logger). */
   targetReps: number;
   sets: SeedSet[];
+  /** The demonstration this card's slot awaits, named as the shot list
+   *  names it (workout Plan A "Show the movement", owner-verdict
+   *  diagnosis 2026-12-31): the start position and the finish position.
+   *  Each exercise names its own demonstration, so a new exercise
+   *  carries its slot's words with it — never hardcoded in the card. */
+  demoStart: string;
+  demoFinish: string;
 }
 
 export interface SeedWorkout {
@@ -59,6 +66,10 @@ export const seedWorkout: SeedWorkout = {
         { lastWeightLb: 40, lastReps: 10 },
         { lastWeightLb: 40, lastReps: 9 },
       ],
+      // Shot list item 3 — lat pulldown demonstration (start + finish
+      // stills, or one short video; the slot takes the stills' form).
+      demoStart: "Lat pulldown demonstration — start position",
+      demoFinish: "Lat pulldown demonstration — finish position",
     },
     {
       id: "goblet-squat",
@@ -79,6 +90,10 @@ export const seedWorkout: SeedWorkout = {
         { lastWeightLb: 25, lastReps: 11 },
         { lastWeightLb: 25, lastReps: 10 },
       ],
+      // Shot list item 4 — goblet squat demonstration (start + finish
+      // stills, or one short video; the slot takes the stills' form).
+      demoStart: "Goblet squat demonstration — start position",
+      demoFinish: "Goblet squat demonstration — finish position",
     },
   ],
 };

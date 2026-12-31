@@ -501,7 +501,9 @@ const PAGES = [
   },
   {
     // Wave 1 — the workout logger (F-03 + the method spec): two seeded
-    // exercise cards, the system recap strip on screen, the finish flow.
+    // exercise cards, the finish flow. (The system recap strip that
+    // stood on screen here is cut by workout Plan A — TPR-W13, the
+    // absence pin below.)
     // The functional layer clicks every control — ghost confirm, steppers,
     // effort chips, note toggles, and Finish workout itself.
     // The Look-Over pass set #1 Plan A (2026-12-31) adds the pins below:
@@ -514,6 +516,15 @@ const PAGES = [
     // one pin: the teaching stands below the sets under its own name on
     // each card (TPR-W5 — the method-spec card-order amendment, on the
     // record). The order itself is read from the pack's words, not pins.
+    // Workout Plan A "Show the movement" (owner-verdict diagnosis
+    // 2026-12-31) pin deltas, each attributed in place below: the foot
+    // method strip pin flips to an ABSENCE pin (TPR-W13 — the strip is
+    // cut; the method stands on every card), the demonstration slots
+    // are pinned by their labels (TPR-W10), and the header's action on
+    // this page is pinned as the entries door with the guide action
+    // absent (TPR-W14). The collapse (TPR-W11) and the payoff panel
+    // (TPR-W12) are post-tap states — the capture pack's states prove
+    // them, not load-time pins, as with TPR-W3/W4 before them.
     path: "/overhaul/workout",
     slug: "overhaul-workout",
     elements: [
@@ -521,10 +532,67 @@ const PAGES = [
       { name: "page heading (h1)", selector: "h1", count: 1 },
       { name: "exercise cards", selector: "article", count: 2 },
       {
-        name: "system recap strip (the method, always on screen)",
+        // TPR-W13 absence pin (workout Plan A, 2026-12-31): the foot
+        // method strip is CUT — it restated as a slogan what every
+        // card already teaches. Was count 1 ("system recap strip
+        // (the method, always on screen)", textIncludes "Initiate")
+        // until this build; the pin now asserts the strip's absence
+        // by its own slogan line — the strip's control line, which
+        // stands nowhere else on this page (the step names
+        // themselves live on in every card's teaching, as they
+        // should, so they cannot carry an absence pin).
+        name: "no foot method strip (TPR-W13)",
         selector: "aside",
-        textIncludes: "Initiate",
+        textIncludes: "You are in control of the weight the whole time",
+        count: 0,
+      },
+      {
+        // TPR-W10 (workout Plan A): the lat pulldown card's
+        // demonstration slot names the start position it awaits —
+        // shot list item 3, in the seed's own words.
+        name: "lat pulldown demonstration slot, start position (TPR-W10)",
+        selector: "article",
+        textIncludes: "Lat pulldown demonstration — start position",
         count: 1,
+      },
+      {
+        // TPR-W10: the same card's finish position (shot list item 3).
+        name: "lat pulldown demonstration slot, finish position (TPR-W10)",
+        selector: "article",
+        textIncludes: "Lat pulldown demonstration — finish position",
+        count: 1,
+      },
+      {
+        // TPR-W10: the goblet squat card's start position —
+        // shot list item 4, in the seed's own words.
+        name: "goblet squat demonstration slot, start position (TPR-W10)",
+        selector: "article",
+        textIncludes: "Goblet squat demonstration — start position",
+        count: 1,
+      },
+      {
+        // TPR-W10: the same card's finish position (shot list item 4).
+        name: "goblet squat demonstration slot, finish position (TPR-W10)",
+        selector: "article",
+        textIncludes: "Goblet squat demonstration — finish position",
+        count: 1,
+      },
+      {
+        // TPR-W14 (workout Plan A): the header's one action on this
+        // page is the entries door — she is already in; the guide
+        // link courts a stranger.
+        name: "header action is the entries door on this page (TPR-W14)",
+        selector: "header",
+        textIncludes: "See your entries",
+        count: 1,
+      },
+      {
+        // TPR-W14 absence pin: the guide action stands nowhere in
+        // this page's header.
+        name: "no guide action in this page's header (TPR-W14)",
+        selector: "header",
+        textIncludes: "Get the free guide",
+        count: 0,
       },
       {
         name: "finish workout button",

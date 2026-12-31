@@ -1,15 +1,15 @@
 import Head from "next/head";
 import Shell from "../../components/overhaul/Shell";
 import Band from "../../components/overhaul/frames/Band";
-import SystemRecapStrip from "../../components/overhaul/tracker/SystemRecapStrip";
 import WorkoutLogger from "../../components/overhaul/tracker/WorkoutLogger";
 import { typeClass } from "../../lib/overhaul/tokens";
 import { seedWorkout } from "../../lib/overhaul/seed";
 
 // THE WORKOUT LOGGER (Wave 1) — the central action of the whole business
 // (F-03). Built on the Strength for Life Method spec (2026-12-29): the
-// exercise cards in the spec's order, the tap-only logger, and the system
-// recap strip on screen at all times. Preview build with seeded sample
+// exercise cards in the spec's order and the tap-only logger. (The
+// system recap strip that stood on screen at all times is cut by
+// workout Plan A — TPR-W13 below.) Preview build with seeded sample
 // exercises only — the real exercise library comes later, and nothing
 // here touches the live database (V-14).
 //
@@ -35,10 +35,40 @@ import { seedWorkout } from "../../lib/overhaul/seed";
 // landing packet into the method spec itself — Stan's condition).
 // The page head's compression above stands as built; what changed
 // is the card's order, in ExerciseCard.
+//
+// THE OWNER-VERDICT BUILD — workout Plan A "Show the movement"
+// (owner-verdict diagnosis 2026-12-31 — Gavin's FAIL on the pushed
+// pages; built 2026-12-31). This page carries three of the plan's
+// steps; the rest stand in the tracker components (TPR-W10/W11 in
+// ExerciseCard, TPR-W12 in WorkoutLogger):
+// TPR-W13 — the foot method strip is CUT. The diagnosis (workout
+// (a)): the strip at the page's foot restates as a slogan what she
+// has already read on every card — the method stands whole on each
+// card under "The method for this one," and the slogan restatement
+// goes. This supersedes the method spec's card item 5 as this page
+// carried it (the strip's always-on-screen place), on the owner's
+// verdict authority; the SystemRecapStrip component is not deleted
+// — it leaves this page, and the spec divergence is named in the
+// set record for the Landing role. FLAG-WORKOUT-2 (the strip's
+// live overlap, Bell's flag since set #1) is settled by the
+// removal: its subject no longer exists on the page. The white
+// band's bottom padding, which existed to clear the fixed strip,
+// goes with it.
+// TPR-W14 — the header's guide link is the wrong audience on this
+// page (diagnosis, workout (e)): "Get the free guide" courts a
+// stranger, and she is already in. REPLACED, not removed: the
+// header's one action on this page is the entries door — "See
+// your entries," the destination today's work feeds — because a
+// member page's header action should be a door for the person on
+// the page, and removing it would leave the header with no
+// action at all. The choice and this reason stand in the set
+// record, per the commission.
 
 export default function OverhaulWorkout() {
   return (
-    <Shell>
+    <Shell
+      headerAction={{ label: "See your entries", href: "/overhaul/entries" }}
+    >
       <Head>
         <title>Today's Workout — FL Best Trainer (Preview)</title>
       </Head>
@@ -52,13 +82,8 @@ export default function OverhaulWorkout() {
       </Band>
 
       <Band tone="white" tight>
-        {/* Bottom padding clears the fixed system recap strip. */}
-        <div className="pb-36">
-          <WorkoutLogger />
-        </div>
+        <WorkoutLogger />
       </Band>
-
-      <SystemRecapStrip />
     </Shell>
   );
 }
