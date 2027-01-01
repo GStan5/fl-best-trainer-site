@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
+import { event as gaEvent } from "../utils/gtag";
 import Layout from "../components/shared/Layout";
 import SEO from "@/components/shared/SEO";
 import { recordFirstValue } from "../lib/pwa/installPrompt";
@@ -48,6 +49,21 @@ export default function StartPage() {
   const [firstName, setFirstName] = useState("");
   const [email, setEmail] = useState("");
   const [state, setState] = useState<FormState>("idle");
+  // GA4 funnel events (traffic-truth fix, 2027-01-01): guide_signup_start
+  // fires once, at first interaction with the form; guide_signup fires when
+  // a signup completes. Before this, no GA4 event fired anywhere on the
+  // guide path, so GA4 conversions read 0 no matter how many signed up.
+  const signupStartedRef = useRef(false);
+  function markSignupStart() {
+    if (signupStartedRef.current) return;
+    signupStartedRef.current = true;
+    gaEvent({
+      action: "guide_signup_start",
+      category: "guide",
+      label: "start_page",
+      params: { magnet_id: "fl-guide", placement_id: "start_page" },
+    });
+  }
   const [errorMsg, setErrorMsg] = useState("");
   // Attribution (analytics, 2026-11-24): carried from the URL into
   // the signup so the lead is attributed to the post that sent the
@@ -107,6 +123,18 @@ export default function StartPage() {
         return;
       }
       setState("success");
+      gaEvent({
+        action: "guide_signup",
+        category: "guide",
+        label: "start_page",
+        params: {
+          magnet_id: "fl-guide",
+          placement_id: "start_page",
+          ...(attribution.utm_source ? { utm_source: attribution.utm_source } : {}),
+          ...(attribution.utm_medium ? { utm_medium: attribution.utm_medium } : {}),
+          ...(attribution.utm_campaign ? { utm_campaign: attribution.utm_campaign } : {}),
+        },
+      });
       // First value (PWA §4): the guide is in hand from this moment, so
       // this device may now be offered the home-screen install — never
       // before. Device-local only; nothing is sent anywhere.
@@ -293,7 +321,7 @@ export default function StartPage() {
                     Starting costs nothing. I only need your first name and
                     email to send it.
                   </p>
-                  <form onSubmit={handleSubmit} noValidate>
+                  <form onSubmit={handleSubmit} onFocus={markSignupStart} noValidate>
                     <label
                       htmlFor="firstName"
                       className="block text-white/80 text-base font-medium mb-2"

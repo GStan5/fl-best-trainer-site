@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
+import { event as gaEvent } from "../utils/gtag";
 import { FaTimes, FaDownload, FaEnvelope } from "react-icons/fa";
 import { firstTouchPayload } from "../utils/firstTouch";
 
@@ -48,6 +49,20 @@ export default function GuidePopup() {
   const [firstName, setFirstName] = useState("");
   const [email, setEmail] = useState("");
   const [state, setState] = useState<FormState>("idle");
+  // GA4 funnel events (traffic-truth fix, 2027-01-01): same pair as the
+  // /start form — guide_signup_start at first interaction, guide_signup on
+  // completion. Before this, no GA4 event fired on the guide path at all.
+  const signupStartedRef = useRef(false);
+  function markSignupStart() {
+    if (signupStartedRef.current) return;
+    signupStartedRef.current = true;
+    gaEvent({
+      action: "guide_signup_start",
+      category: "guide",
+      label: "guide_popup",
+      params: { magnet_id: "fl-guide", placement_id: "guide_popup" },
+    });
+  }
   const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
@@ -101,6 +116,12 @@ export default function GuidePopup() {
       }
       markSeen();
       setState("success");
+      gaEvent({
+        action: "guide_signup",
+        category: "guide",
+        label: "guide_popup",
+        params: { magnet_id: "fl-guide", placement_id: "guide_popup" },
+      });
     } catch {
       setErrorMsg("Something went wrong. Please try again in a moment.");
       setState("error");
@@ -158,7 +179,7 @@ export default function GuidePopup() {
             10–15 minutes a day. Just a chair, a wall, and water bottles. No
             gym, no cost.
           </p>
-          <form onSubmit={handleSubmit} noValidate>
+          <form onSubmit={handleSubmit} onFocus={markSignupStart} noValidate>
             <label htmlFor="popupFirstName" className="sr-only">
               First name
             </label>
