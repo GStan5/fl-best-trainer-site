@@ -321,7 +321,7 @@ export default function StartPage() {
                     Starting costs nothing. I only need your first name and
                     email to send it.
                   </p>
-                  <form onSubmit={handleSubmit} onFocus={markSignupStart} noValidate>
+                  <form onSubmit={handleSubmit} onFocus={markSignupStart} data-journey-form="guide_form" noValidate>
                     <label
                       htmlFor="firstName"
                       className="block text-white/80 text-base font-medium mb-2"

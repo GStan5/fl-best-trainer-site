@@ -24,7 +24,46 @@ function rateLimited(ip: string): boolean {
   return entry.count > 60;
 }
 
-async function recordEvent(page: string, event: string): Promise<void> {
+// Journey fields (Traffic Truth, 2027-01-01 — catalogue:
+// stan/journey-event-catalogue.json). All optional; absent fields store
+// NULL and the row behaves exactly like the pre-journey (page, event).
+interface JourneyFields {
+  sid: string | null;
+  seq: number | null;
+  dwellMs: number | null;
+  detail: string | null;
+}
+
+const SID_PATTERN = /^[a-z0-9-]{8,40}$/;
+const DETAIL_PATTERN = /^[a-z0-9_:-]{0,80}$/;
+
+function parseJourney(body: unknown): JourneyFields {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const sid =
+    typeof b.sid === "string" && SID_PATTERN.test(b.sid) ? b.sid : null;
+  const seq =
+    typeof b.seq === "number" && Number.isInteger(b.seq) && b.seq >= 0 && b.seq <= 100000
+      ? b.seq
+      : null;
+  const dwellMs =
+    typeof b.dwell_ms === "number" &&
+    Number.isFinite(b.dwell_ms) &&
+    b.dwell_ms >= 0 &&
+    b.dwell_ms <= 86_400_000
+      ? Math.round(b.dwell_ms)
+      : null;
+  const detail =
+    typeof b.detail === "string" && DETAIL_PATTERN.test(b.detail)
+      ? b.detail
+      : null;
+  return { sid, seq, dwellMs, detail };
+}
+
+async function recordEvent(
+  page: string,
+  event: string,
+  journey?: JourneyFields
+): Promise<void> {
   if (!process.env.DATABASE_URL) return;
   try {
     const { getSql, ensureProgramTables } = await import(
@@ -33,9 +72,16 @@ async function recordEvent(page: string, event: string): Promise<void> {
     const sql = await getSql();
     if (!sql) return;
     await ensureProgramTables(sql);
-    await sql`
-      INSERT INTO events (page, event) VALUES (${page}, ${event})
-    `;
+    if (journey && (journey.sid || journey.seq !== null)) {
+      await sql`
+        INSERT INTO events (page, event, sid, seq, dwell_ms, detail)
+        VALUES (${page}, ${event}, ${journey.sid}, ${journey.seq}, ${journey.dwellMs}, ${journey.detail})
+      `;
+    } else {
+      await sql`
+        INSERT INTO events (page, event) VALUES (${page}, ${event})
+      `;
+    }
   } catch (err) {
     console.error("[track] event insert failed (ignored):", err);
   }
@@ -67,7 +113,7 @@ export default async function handler(
   // Only allowlisted funnel pages are stored; anything else is a
   // successful no-op so callers never need to care.
   if (TRACKED_PAGES.includes(page)) {
-    await recordEvent(page, event);
+    await recordEvent(page, event, parseJourney(req.body));
   }
 
   return res.status(200).json({ ok: true });

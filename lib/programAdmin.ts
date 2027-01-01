@@ -68,6 +68,16 @@ export async function ensureProgramTables(sql: SqlTag): Promise<void> {
       created_at timestamptz default now()
     )
   `;
+  // Journey columns (Traffic Truth, 2027-01-01 — the first-party event
+  // layer: stan/journey-event-catalogue.json). Additive + nullable: old
+  // rows and old callers are untouched. sid is a pseudonymous per-tab
+  // session id (no cookie, no identity); seq orders one visit's story;
+  // dwell_ms is time on the page an event closes; detail carries a
+  // catalogue value (scroll milestone / element name / form name).
+  await sql`ALTER TABLE events ADD COLUMN IF NOT EXISTS sid text`;
+  await sql`ALTER TABLE events ADD COLUMN IF NOT EXISTS seq int`;
+  await sql`ALTER TABLE events ADD COLUMN IF NOT EXISTS dwell_ms int`;
+  await sql`ALTER TABLE events ADD COLUMN IF NOT EXISTS detail text`;
   await sql`
     CREATE TABLE IF NOT EXISTS form_checks (
       id serial primary key,

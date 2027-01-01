@@ -179,7 +179,7 @@ export default function GuidePopup() {
             10–15 minutes a day. Just a chair, a wall, and water bottles. No
             gym, no cost.
           </p>
-          <form onSubmit={handleSubmit} onFocus={markSignupStart} noValidate>
+          <form onSubmit={handleSubmit} onFocus={markSignupStart} data-journey-form="guide_form" noValidate>
             <label htmlFor="popupFirstName" className="sr-only">
               First name
             </label>
